@@ -1,0 +1,13 @@
+Index: mapd/src/topologySrv/topologySrv.c
+===================================================================
+--- mapd.orig/src/topologySrv/topologySrv.c
++++ mapd/src/topologySrv/topologySrv.c
+@@ -3320,6 +3320,8 @@ int _1905_2_wapp_cert_channel_setting_ev
+ 			radio = topo_srv_get_radio(_1905_device,ch_pref->identifier);
+ 			if(!radio){
+ 				err("radio is NULL");
++				os_free(buf);
++    				return -1;
+ 			} else {
+ 				curr_op_bw = chan_mon_get_bw_from_op_class(radio->operating_class);
+ 				err("current operating BW %d, opclass %d", curr_op_bw, radio->operating_class);

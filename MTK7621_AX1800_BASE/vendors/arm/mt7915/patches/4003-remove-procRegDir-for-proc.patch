@@ -1,0 +1,32 @@
+Index: mt_wifi/mt_wifi/os/linux/rt_proc.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/os/linux/rt_proc.c
++++ mt_wifi/mt_wifi/os/linux/rt_proc.c
+@@ -84,8 +84,9 @@ static const struct file_operations csid
+ #endif
+ 
+ #if defined(CONFIG_PROC_FS) //&& defined(VIDEO_TURBINE_SUPPORT)
++#if defined(VIDEO_TURBINE_SUPPORT)
+ extern struct proc_dir_entry *procRegDir;
+-
++#endif
+ /*T&W 2013-12-20 start  linsd copy code from chenqi for associated status*/
+ static struct proc_dir_entry *wlconfig; // 2013-12-20 for associated status
+ extern int wlconfig_assoc_flag_2g; // 20191014 for 2g associated status
+@@ -911,14 +912,14 @@ int wl_video_proc_exit(void)
+ #endif
+ int wl_proc_init(void)
+ {
++#ifdef VIDEO_TURBINE_SUPPORT
+ 	if (procRegDir == NULL)
+ 		procRegDir = proc_mkdir(PROCREG_DIR, NULL);
+ 
+ 	if (procRegDir) {
+-#ifdef VIDEO_TURBINE_SUPPORT
+ 		wl_video_proc_init();
+-#endif /* VIDEO_TURBINE_SUPPORT */
+ 	}
++#endif /* VIDEO_TURBINE_SUPPORT */
+ 
+ 	return 0;
+ }

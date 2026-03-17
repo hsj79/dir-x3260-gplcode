@@ -1,0 +1,111 @@
+Index: mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/ap/ap_cfg.c
++++ mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+@@ -16229,6 +16229,14 @@ INT Set_ApCli_WirelessMode_Proc(
+ 	if (!APCLI_IF_UP_CHECK(pAd, ifIndex))
+ 		return FALSE;
+ 
++	if (WMODE_CAP_5G(PhyMode) != WMODE_CAP_5G(wdev->PhyMode)) 
++	{
++		MTWF_LOG(DBG_CAT_CLIENT, CATCLIENT_APCLI, DBG_LVL_ERROR,
++					("%s():phymode changed from %d to %d fail! cant be changed to different band!!\n",
++					__func__, wdev->PhyMode, PhyMode));
++		return FALSE;
++	}
++
+ 	/* apcli always follow per band's channel */
+ 	if (WMODE_CAP_5G(PhyMode))
+ 		wdev->channel = HcGetChannelByRf(pAd, RFIC_5GHZ);
+Index: mt_wifi/mt_wifi/embedded/common/cmm_info.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/common/cmm_info.c
++++ mt_wifi/mt_wifi/embedded/common/cmm_info.c
+@@ -600,6 +600,13 @@ INT	Set_Cmm_WirelessMode_Proc(
+ 		}
+ 
+ 		wdev = &pAd->ApCfg.MBSSID[IfIdx].wdev;
++		if (WMODE_CAP_5G(wmode) != WMODE_CAP_5G(wdev->PhyMode)) 
++		{
++			MTWF_LOG(DBG_CAT_CLIENT, CATCLIENT_APCLI, DBG_LVL_ERROR,
++						("%s():phymode changed from %d to %d fail! cant be changed to different band!!\n",
++						__func__, wdev->PhyMode, wmode));
++			return FALSE;
++		}
+ 		wdev->PhyMode = wmode;
+ #ifdef MBSS_SUPPORT
+ 		success = RT_CfgSetMbssWirelessMode(pAd, arg);
+@@ -661,6 +668,13 @@ INT	Set_Cmm_WirelessMode_Proc(
+ 
+ 		pStaCfg = &pAd->StaCfg[IfIdx];
+ 		wdev = &pAd->StaCfg[IfIdx].wdev;
++		if (WMODE_CAP_5G(wmode) != WMODE_CAP_5G(wdev->PhyMode)) 
++		{
++			MTWF_LOG(DBG_CAT_CLIENT, CATCLIENT_APCLI, DBG_LVL_ERROR,
++						("%s():phymode changed from %d to %d fail! cant be changed to different band!!\n",
++						__func__, wdev->PhyMode, wmode));
++			return FALSE;
++		}
+ 		wdev->PhyMode = wmode;
+ 		ScanInfo = &wdev->ScanInfo;
+ 		ScanTab = get_scan_tab_by_wdev(pAd, wdev);
+Index: mt_wifi/mt_wifi/embedded/hw_ctrl/hdev/radio_ctrl.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/hw_ctrl/hdev/radio_ctrl.c
++++ mt_wifi/mt_wifi/embedded/hw_ctrl/hdev/radio_ctrl.c
+@@ -766,10 +766,6 @@ struct radio_dev *RcAcquiredBandForObj(
+ 	UCHAR is_default = 0;
+ 	RADIO_CTRL *pRadioCtrl = NULL;
+ 
+-	/*Release first*/
+-	if (obj->state == HOBJ_STATE_USED)
+-		RcReleaseBandForObj(ctrl, obj);
+-
+ 	rdev = rcGetHdevByPhyMode(ctrl, PhyMode, Channel);
+ 
+ 	/*can't get hdev by phymode, use default band*/
+@@ -781,6 +777,17 @@ struct radio_dev *RcAcquiredBandForObj(
+ 		is_default = 1;
+ 	}
+ 
++	/*Don't release, if rdev changed will return false*/
++	if (obj->state == HOBJ_STATE_USED && rdev != obj->rdev) 
++	{		
++		/* RcReleaseBandForObj(ctrl, obj);*/
++		MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_ERROR,
++			("%s(): can't change to BandIdx:%d,PhyMode=%d,Channel=%d,from BandIdx:%d,PhyMode=%d,Channel=%d\n",
++			__func__, rdev->pRadioCtrl->BandIdx, PhyMode, Channel, obj->rdev->pRadioCtrl->BandIdx,
++			obj->rdev->pRadioCtrl->PhyMode, obj->rdev->pRadioCtrl->Channel));
++		return NULL;
++	}
++	
+ 	/*update phy mode for radio control*/
+ 	pRadioCtrl = rdev->pRadioCtrl;
+ 	/*Can get rdev. change phyCtrl to INUSED state*/
+@@ -803,8 +810,10 @@ struct radio_dev *RcAcquiredBandForObj(
+ 	/*update hdev_obj information*/
+ 	obj->Idx = obj_idx;
+ 	obj->Type = ObjType;
+-	obj->OmacIdx = GetOmacIdx(ctrl, ObjType, rdev, obj_idx);
+-	HdevObjAdd(rdev, obj);
++	if (obj->state == HOBJ_STATE_NONE) {
++		obj->OmacIdx = GetOmacIdx(ctrl, ObjType, rdev, obj_idx);
++		HdevObjAdd(rdev, obj);
++	}
+ 	MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_INFO,
+ 		("%s(): BandIdx:%d, PhyMode=%d,Channel=%d,OMACIDX=%d,pHdevObj=%p, tx_mode=%d\n",
+ 		__func__, pRadioCtrl->BandIdx, pRadioCtrl->PhyMode, pRadioCtrl->Channel, obj->OmacIdx, obj, obj->tx_mode));
+Index: mt_wifi/mt_wifi/embedded/hw_ctrl/hdev_ctrl.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/hw_ctrl/hdev_ctrl.c
++++ mt_wifi/mt_wifi/embedded/hw_ctrl/hdev_ctrl.c
+@@ -143,6 +143,9 @@ INT32 HcAcquireRadioForWdev(RTMP_ADAPTER
+ 	rdev = RcAcquiredBandForObj(ctrl, obj, wdev->wdev_idx,
+ 				    wdev->PhyMode, wdev->channel, wdev->wdev_type);
+ 
++	if (!rdev)
++		return HC_STATUS_FAIL;
++	
+ 	/*correct wdev configure, if configure is not sync with hdev */
+ 	if (!wmode_band_equal(wdev->PhyMode, RcGetPhyMode(rdev))) {
+ 		wdev->PhyMode = RcGetPhyMode(rdev);

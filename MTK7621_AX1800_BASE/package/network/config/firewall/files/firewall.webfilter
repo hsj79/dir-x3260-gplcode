@@ -1,0 +1,83 @@
+#!/bin/sh
+
+. $IPKG_INSTROOT/lib/functions.sh
+
+weburl_filter_rule_add() {
+	echo "enter_weburl_filter_rule_add" > /dev/console
+	local url_enable url
+
+	#get other options
+	config_get mode $1 mode 
+	config_get url_enable $1 enabled 
+	config_get url $1 url
+
+	echo "mode:"$mode 
+	echo "url_enable:"$url_enable 
+	echo "url:"$url 
+	#check url is enable
+
+	if [ $url_enable = "1" ]
+	then
+		
+		#drop expected http packet
+		for per_url in $url
+		do
+			per_url=`echo $per_url|cut -d ',' -f2`
+					
+			tmp=`echo $per_url | grep http://`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F '//' {'print $2'}`
+			fi
+
+			tmp=`echo $per_url | grep https://`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F '//' {'print $2'}`
+			fi
+			
+			tmp=`echo $per_url | grep /`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F '/' {'print $1'}`
+			fi
+
+			tmp=`echo $per_url | grep ?`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F '?' {'print $1'}`
+			fi
+
+			tmp=`echo $per_url | grep www.`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F 'www.' {'print $2'}`
+			fi
+
+			tmp=`echo $per_url | grep .`
+			if [ $tmp != "" ]
+			then
+				per_url=`echo $per_url | awk -F '.' {'print $1'}`
+			fi
+			
+			iptables -w -t filter -A weburl_filter_forward -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+			iptables -w -t filter -A weburl_filter_input -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+			iptables -w -t filter -A weburl_filter_forward -p tcp --dport 80 -m weburl --contains $per_url -j DROP
+			
+		done
+	fi
+}
+
+#insert weburl filter main chain to forwarding_lan_rule/input_lan_rule chain
+iptables -w -t filter -N weburl_filter_forward
+iptables -w -t filter -F weburl_filter_forward
+iptables -w -t filter -I forwarding_lan_rule -j weburl_filter_forward
+iptables -w -t filter -N weburl_filter_input
+iptables -w -t filter -F weburl_filter_input
+iptables -w -t filter -I input_lan_rule -j weburl_filter_input
+
+#load weburl filter config
+config_load webfilter
+
+#foreach weburl_filter_rule and add rules
+config_foreach weburl_filter_rule_add urllist

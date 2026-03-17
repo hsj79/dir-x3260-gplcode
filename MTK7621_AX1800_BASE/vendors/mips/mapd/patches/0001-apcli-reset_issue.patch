@@ -1,0 +1,14 @@
+Index: mapd/src/topologySrv/topologySrv.c
+===================================================================
+--- mapd.orig/src/topologySrv/topologySrv.c	2020-10-29 09:20:19.000000000 +0800
++++ mapd/src/topologySrv/topologySrv.c	2020-11-03 11:52:00.335277653 +0800
+@@ -3539,7 +3539,8 @@
+ 	}
+ 
+ 	if (dev->supported_services == 0) {
+-		map_start_auto_role_detection_srv(ctx);
++		if(status != 0xff)
++			map_start_auto_role_detection_srv(ctx);
+ 	}
+ 
+ 	ctx->current_connect_priority = MAX_POSSIBLE_BH_PRIORITY;

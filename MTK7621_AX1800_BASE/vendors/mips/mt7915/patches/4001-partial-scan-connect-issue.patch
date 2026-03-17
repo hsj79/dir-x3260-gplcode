@@ -1,0 +1,25 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
+@@ -11516,6 +11516,8 @@ INT Set_PartialScan_Proc(RTMP_ADAPTER *p
+ 		wdev->ScanInfo.LastScanChannel = 0;
+ 	}
+ 	ScanCtrl->PartialScan.bScanning = bPartialScanning ? TRUE : FALSE;
++	if (!ScanCtrl->PartialScan.bScanning)
++		ScanCtrl->ScanType = SCAN_ACTIVE;
+ 
+ 	MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_OFF,
+ 			("%s(): bScanning = %u\n", __func__, ScanCtrl->PartialScan.bScanning));
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/scan.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/common/scan.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/scan.c
+@@ -1050,6 +1050,7 @@ BOOLEAN scan_next_channel(
+ 				} else {
+ 					ScanCtrl->PartialScan.bScanning = FALSE;
+ 					ScanCtrl->PartialScan.pwdev = NULL;
++					ScanCtrl->ScanType = SCAN_ACTIVE;
+ 				}
+ 			}
+ 		}

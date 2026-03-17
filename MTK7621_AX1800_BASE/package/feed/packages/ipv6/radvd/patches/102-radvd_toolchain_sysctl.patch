@@ -1,0 +1,30 @@
+Index: radvd-1.9.1/includes.h
+===================================================================
+--- radvd-1.9.1.orig/includes.h	2020-07-27 20:10:58.538464631 +0800
++++ radvd-1.9.1/includes.h	2020-07-27 20:12:05.878462637 +0800
+@@ -72,7 +72,7 @@
+ 
+ #include <arpa/inet.h>
+ 
+-#include <sys/sysctl.h>
++#include <linux/sysctl.h>
+ 
+ #include <net/if.h>
+ 
+Index: radvd-1.9.1/radvd.c
+===================================================================
+--- radvd-1.9.1.orig/radvd.c	2020-07-27 19:52:29.606497460 +0800
++++ radvd-1.9.1/radvd.c	2020-07-27 20:14:56.826457576 +0800
+@@ -785,8 +785,12 @@
+ 	                        "or the kernel interface has changed?");
+ #endif /* __linux__ */
+ 
++#if 1
++	if (!fp) {
++#else
+ 	if (!fp && sysctl(forw_sysctl, sizeof(forw_sysctl)/sizeof(forw_sysctl[0]),
+ 	    &value, &size, NULL, 0) < 0) {
++#endif
+ 		flog(LOG_DEBUG, "Correct IPv6 forwarding sysctl branch not found, "
+ 			"perhaps the kernel interface has changed?");
+ 		return(0);	/* this is of advisory value only */

@@ -1,0 +1,11 @@
+#!/bin/sh
+
+enable=`uci get quickvpn.strongswan.enabled`
+if [ "$enable" = "0" ];then
+	return;
+fi
+
+if [ "$INTERFACE" = "wan" ] && [ "$ACTION" = "ifup" ]; then
+	/etc/init.d/quickvpn restart
+fi
+

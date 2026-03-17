@@ -1,0 +1,41 @@
+--- miniupnpd-2.1.20180706/genconfig.sh	2018-05-09 05:34:44.000000000 +0800
++++ miniupnpd-2.1.20180706/genconfig.sh	2018-08-24 20:44:06.189566861 +0800
+@@ -314,7 +314,9 @@ case $OS_NAME in
+ 		V6SOCKETS_ARE_V6ONLY=`/sbin/sysctl -n net.ipv6.bindv6only`
+ 		;;
+ 	OpenWRT)
+-		OS_URL=http://www.openwrt.org/
++		OS_NAME=`cat ../../../package/base-files/files/etc/config/version |grep modelname | awk -F "'" '{print $2}'`
++		OS_VERSION="SDK 2.1"
++		OS_URL=http://www.dlink.com
+ 		echo "#define USE_IFACEWATCHER 1" >> ${CONFIGFILE}
+ 		FW=netfilter
+ 		;;
+
+--- miniupnpd-1.8.20130426/upnpdescstrings.h
++++ miniupnpd-1.8.20130426/upnpdescstrings.h
+@@ -11,10 +11,10 @@
+ 
+ /* strings used in the root device xml description */
+ #define ROOTDEV_FRIENDLYNAME		OS_NAME " router"
+-#define ROOTDEV_MANUFACTURER		OS_NAME
++#define ROOTDEV_MANUFACTURER		"D-Link Corporation"
+ #define ROOTDEV_MANUFACTURERURL		OS_URL
+-#define ROOTDEV_MODELNAME			OS_NAME " router"
+-#define ROOTDEV_MODELDESCRIPTION	OS_NAME " router"
++#define ROOTDEV_MODELNAME			"D-Link Router" 
++#define ROOTDEV_MODELDESCRIPTION	OS_NAME 
+ #define ROOTDEV_MODELURL			OS_URL
+ 
+ #define WANDEV_FRIENDLYNAME			"WANDevice"
+--- miniupnpd-1.8.20130426/upnpglobalvars.c
++++ miniupnpd-1.8.20130426/upnpglobalvars.c
+@@ -67,7 +67,7 @@ char presentationurl[PRESENTATIONURL_MAX
+ 
+ #ifdef ENABLE_MANUFACTURER_INFO_CONFIGURATION
+ /* friendly name for root devices in XML description */
+-char friendly_name[FRIENDLY_NAME_MAX_LEN] = OS_NAME " router";
++char friendly_name[FRIENDLY_NAME_MAX_LEN] = OS_NAME ;
+ 
+ /* manufacturer name for root devices in XML description */
+ char manufacturer_name[MANUFACTURER_NAME_MAX_LEN] = ROOTDEV_MANUFACTURER;

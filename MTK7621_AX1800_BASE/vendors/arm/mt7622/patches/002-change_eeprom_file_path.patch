@@ -1,0 +1,13 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/include/eeprom.h
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/include/eeprom.h
++++ mt7622_mt_wifi/mt_wifi/embedded/include/eeprom.h
+@@ -98,7 +98,7 @@
+ 
+ #ifndef EEPROM_DEFAULT_FILE_PATH
+ /* RFIC 2820 */
+-#define EEPROM_DEFAULT_FILE_PATH                     "/etc_ro/wlan/RT2880_RT2820_AP_2T3R_V1_6.bin"
++#define EEPROM_DEFAULT_FILE_PATH                     "/etc/wireless/mediatek/MT7622_eeprom.bin"
+ 
+ #ifdef MT7615
+ #undef EEPROM_DEFAULT_FILE_PATH

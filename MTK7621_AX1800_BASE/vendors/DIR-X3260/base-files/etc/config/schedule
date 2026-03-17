@@ -1,0 +1,5 @@
+# Copyright (C) 2006 OpenWrt.org
+
+config schedulelist
+        option scheduleinfonum '0'
+        option schedulename 'Always'

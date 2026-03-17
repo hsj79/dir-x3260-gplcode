@@ -1,0 +1,15 @@
+--- a/src/net.c	2019-07-16 08:36:55.461925236 +0800
++++ b/src/net.c	2019-07-16 08:38:11.169046341 +0800
+@@ -1848,9 +1848,9 @@
+ 
+       debug("request for unknown resource 0x%02x%02x%02x%02x, return 4.04\n",
+ 	key[0], key[1], key[2], key[3]);
+-      response =
+-	coap_new_error_response(pdu, COAP_RESPONSE_CODE(404),
+-	  opt_filter);
++    //  response =
++//	coap_new_error_response(pdu, COAP_RESPONSE_CODE(404),
++//	  opt_filter);
+     }
+ 
+     if (response && (no_response(pdu, response) != RESPONSE_DROP)) {

@@ -1,0 +1,47 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=99
+STOP=01
+
+start() {
+	. /lib/functions.sh
+
+	config_load system
+
+	local scheule
+	local hour
+	local minute
+	local wdays=""
+
+	config_get schedule reboot schedule 'N'
+	config_get hour reboot hour '00'
+	config_get minute reboot minute '00'
+
+	if [ ! "${schedule}" = "N" ] ;then
+		case ${schedule} in
+			"0")
+				wdays="*"
+				;;
+			"7")
+				wdays="0"
+				;;
+			*)
+				wdays="${schedule}"
+				;;
+		esac
+		echo "${minute} ${hour} * * ${wdays} /sbin/reboot" >> /etc/crontabs/root
+	fi
+	
+	/etc/init.d/cron restart
+}
+
+stop() {
+	sed -i /reboot/d /etc/crontabs/root
+	/etc/init.d/cron restart
+}
+
+restart() {
+	sed -i /reboot/d /etc/crontabs/root
+	start
+}

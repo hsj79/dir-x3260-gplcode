@@ -1,0 +1,38 @@
+#!/bin/sh
+# this script is for config dns_relay dnsmasq
+
+NO_RELAY=$(uci get dhcp.@dnsmasq[0].no_dns_relay)
+
+if [ "$NO_RELAY" == "0" ];then
+	#unset relay
+	uci set dhcp.lan.dhcp_option=
+	uci set dhcp.guest.dhcp_option=
+	#save dnsmasq conf
+	uci commit dhcp
+else
+	#foreach dns addr
+	dns=""
+	DNS_SERVER=""
+	tmp=""
+	for line in $(awk '/nameserver/{print $2}' /tmp/resolv.conf.auto|sort); do 
+		tmp=$(echo "$line"|grep ":")
+		[ "x$tmp" == "x" -a "$line" != "$dns" ] && {
+			dns="$line"
+			DNS_SERVER="$DNS_SERVER,$dns"
+		}
+	done
+		
+	if [ "$DNS_SERVER" == "" ];then
+		uci set dhcp.lan.dhcp_option=
+		uci set dhcp.guest.dhcp_option=
+	else
+		#set dhcp dns server
+		uci set dhcp.lan.dhcp_option=$(echo 6$DNS_SERVER)
+		uci set dhcp.guest.dhcp_option=$(echo 6$DNS_SERVER)
+	fi
+	#save dnsmasq conf
+	uci commit dhcp
+	/etc/init.d/dnsmasq restart &
+fi 
+
+

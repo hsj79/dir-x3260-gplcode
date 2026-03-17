@@ -1,0 +1,46 @@
+#ifndef __TWPRODUCT_H__
+#define __TWPRODUCT_H__
+
+#define CUSTOM_VENDOR_DIRX3260 1
+#define CUSTOM_VENDOR_NAME "D-Link"
+#define CONFIG_CUSTOM_PRODUCT "DIR-X3260"
+#define TW_SW_VERSION "AP-MTK036-0001-dlink-sdk-ac01ae"
+#define CUSTOM_SW_EX_VERSION "1.00"
+#define CUSTOM_SW_IN_VERSION "B09"
+#define CUSTOM_HW_VERSION "A1"
+#define BUILD_TIME "2021-06-28 08:36:53"
+#define BUILD_TIME_EN "28,Jun,2021"
+#define PRODUCT_SVN "ac01ae"
+
+#define CHIP_ID_CPU "mt7622"
+#define CHIP_ID_2G "MT7622"
+#define CHIP_ID_5G "MT7915"
+
+#define GPIO_LED_POWER_OK "16"
+#define GPIO_LED_POWER_NG "19"
+#define GPIO_LED_INTERNET_OK "20"
+#define GPIO_LED_INTERNET_NG "17"
+#define GPIO_BUTTON_WIFI_ONOFF ""
+#define GPIO_BUTTON_RESET "0"
+#define GPIO_BUTTON_WPS "102"
+
+#define INTERFACE_2G_HOST "ra0"
+#define INTERFACE_2G_GUEST1 "ra1"
+#define INTERFACE_2G_BACKHAUL ""
+#define APCLI_IF_2G "apcli0"
+#define INTERFACE_5G_HOST "rai0"
+#define INTERFACE_5G_GUEST1 "rai1"
+#define INTERFACE_5G_BACKHAUL "rai2"
+#define APCLI_IF_5G "apclii0"
+
+#define HOSTNAME_PRE "dlinkrouter"
+
+#define CONFIG_USE_NAND_FLASH 1
+#define CONFIG_DEFAULT_WAN_IFNAME "eth1"
+#define CONFIG_WAN_PORT 0
+#define CONFIG_LAN_PORT_NUM 4
+#define CONFIG_LAN1_PORT_INTERFACE "LAN4"
+#define MAX_STAD 31
+#define CHECK_SUM "be8c7a28"
+
+#endif

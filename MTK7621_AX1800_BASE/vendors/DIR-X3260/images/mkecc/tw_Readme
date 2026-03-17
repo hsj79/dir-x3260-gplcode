@@ -1,0 +1,6 @@
+1、准备文件：
+将DIR-X3260_uImage和u-boot-mtk.bin拷贝到mkecc文件夹
+
+2、运行./tw_single_img.sh
+
+3、DIR-X3260_uImage.bin.ecc为烧录软件

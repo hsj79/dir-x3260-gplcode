@@ -1,0 +1,87 @@
+image: "registry.gitlab.com/wpspd/d-link-easy-mesh-daemon"
+
+stages:
+    - build
+    - test_files
+
+build:
+    stage: build
+    script:
+        - echo "Compiling D-link Easy Mesh Daemon Tool Project for All Targets"
+        - make TARGET=ALL
+    artifacts:
+        paths:
+            - scripts/
+            - release/
+
+test_files:
+    stage: test_files
+    script:
+        - echo "Testing Compiled Binaries Availability for supported targets"
+        - test -f release/DIR_X1860/usr/lib/libdl-ae.so
+        - test -f release/DIR_X1860/usr/bin/mosquitto
+        - test -f release/DIR_X1860/usr/bin/EasyMeshDaemon
+        - test -f release/Intel-PC_32/usr/lib/libdl-ae.so
+        - test -f release/Intel-PC_32/usr/bin/mosquitto
+        - test -f release/Intel-PC_32/usr/bin/EasyMeshDaemon
+        - test -f release/COVR_C1210/usr/lib/libdl-ae.so
+        - test -f release/COVR_C1210/usr/bin/mosquitto
+        - test -f release/COVR_C1210/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_4360/usr/lib/libdl-ae.so
+        - test -f release/DIR_4360/usr/bin/mosquitto
+        - test -f release/DIR_4360/usr/bin/EasyMeshDaemon
+        - test -f release/DAP_X1860/usr/lib/libdl-ae.so
+        - test -f release/DAP_X1860/usr/bin/mosquitto
+        - test -f release/DAP_X1860/usr/bin/EasyMeshDaemon
+        - test -f release/Universal-MIPS_32/usr/lib/libdl-ae.so
+        - test -f release/Universal-MIPS_32/usr/bin/mosquitto
+        - test -f release/Universal-MIPS_32/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_X1560/usr/lib/libdl-ae.so
+        - test -f release/DIR_X1560/usr/bin/mosquitto
+        - test -f release/DIR_X1560/usr/bin/EasyMeshDaemon
+        - test -f release/COVR_1100/usr/lib/libdl-ae.so
+        - test -f release/COVR_1100/usr/bin/mosquitto
+        - test -f release/COVR_1100/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_2150/usr/lib/libdl-ae.so
+        - test -f release/DIR_2150/usr/bin/mosquitto
+        - test -f release/DIR_2150/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_853/usr/lib/libdl-ae.so
+        - test -f release/DIR_853/usr/bin/mosquitto
+        - test -f release/DIR_853/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_1950/usr/lib/libdl-ae.so
+        - test -f release/DIR_1950/usr/bin/mosquitto
+        - test -f release/DIR_1950/usr/bin/EasyMeshDaemon
+        - test -f release/Universal-ARM_32/usr/lib/libdl-ae.so
+        - test -f release/Universal-ARM_32/usr/bin/mosquitto
+        - test -f release/Universal-ARM_32/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_882/usr/lib/libdl-ae.so
+        - test -f release/DIR_882/usr/bin/mosquitto
+        - test -f release/DIR_882/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_2660/usr/lib/libdl-ae.so
+        - test -f release/DIR_2660/usr/bin/mosquitto
+        - test -f release/DIR_2660/usr/bin/EasyMeshDaemon
+        - test -f release/Universal-MIPS_64/usr/lib/libdl-ae.so
+        - test -f release/Universal-MIPS_64/usr/bin/mosquitto
+        - test -f release/Universal-MIPS_64/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_1750/usr/lib/libdl-ae.so
+        - test -f release/DIR_1750/usr/bin/mosquitto
+        - test -f release/DIR_1750/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_X6060/usr/lib/libdl-ae.so
+        - test -f release/DIR_X6060/usr/bin/mosquitto
+        - test -f release/DIR_X6060/usr/bin/EasyMeshDaemon
+        - test -f release/Universal-ARM_64/usr/lib/libdl-ae.so
+        - test -f release/Universal-ARM_64/usr/bin/mosquitto
+        - test -f release/Universal-ARM_64/usr/bin/EasyMeshDaemon
+        - test -f release/COVR_2200/usr/lib/libdl-ae.so
+        - test -f release/COVR_2200/usr/bin/mosquitto
+        - test -f release/COVR_2200/usr/bin/EasyMeshDaemon
+        - test -f release/DIR_2680/usr/lib/libdl-ae.so
+        - test -f release/DIR_2680/usr/bin/mosquitto
+        - test -f release/DIR_2680/usr/bin/EasyMeshDaemon
+        - test -f release/Intel-PC_64/usr/lib/libdl-ae.so
+        - test -f release/Intel-PC_64/usr/bin/mosquitto
+        - test -f release/Intel-PC_64/usr/bin/EasyMeshDaemon
+        - test -f release/COVR_X1870/usr/lib/libdl-ae.so
+        - test -f release/COVR_X1870/usr/bin/mosquitto
+        - test -f release/COVR_X1870/usr/bin/EasyMeshDaemon
+

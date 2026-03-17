@@ -1,0 +1,8 @@
+﻿version number: andlink_v3.1.0_beta
+support Andlink v2.5, IF3+IF6+IF5
+
+Driver Base Version:
+7603:
+    MT7603e_LinuxAP_V4.1.1.0_20180502.tar.bz2
+7612:
+    MT76x2E_MT7620_LinuxAP_V3.0.4.0_P3_DPA_2016120

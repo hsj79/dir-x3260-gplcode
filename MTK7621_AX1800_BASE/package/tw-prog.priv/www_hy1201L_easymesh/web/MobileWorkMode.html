@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<style>
+.internet_bg {
+    background: rgba(0, 0, 0, 0) url("../image/mobile/icon_hulianwang.png") no-repeat scroll left top;
+    height: 305px;
+    left: 0;
+    position: relative;
+    top: 0;
+	background-size: 364px 305px;
+	width:364px;
+	margin:0 auto;
+	position: relative;
+}
+.styled-text {
+	color: #3a4046;
+    font-size: 1.6em;
+    height: 32px;
+	padding-left:3.33%;
+    width: 90%;
+	border:0;
+}
+.input_div{
+	height:44px;
+	line-height:44px;
+	width:93.33%;
+	margin:12px 0 9px;
+	text-align:left;
+	border:1px solid #bbbbbb;
+	border-radius:3px;
+}
+</style>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var workmode_value = "router";//工作模式
+var SetDataTimer = null;
+var main_ssid_2g = "";
+var main_ssid_5g = "";
+var domain_name = I18N("j","Login_Router_Domain");
+var title_word = "";
+var success_word = "";
+var EasyMeshenable = "1";
+var EasyMeshRole = "1";
+
+$(document).ready( function() {
+
+	document.getElementById("savebutton").value = I18N("j","Mode_Switch_Work");//切换
+	document.getElementById("btn_retry").value = I18N("j","Commom_Retry");//重试
+	document.getElementById("btn_easymesh_conflict_confirm").value = I18N("j","Commom_Confirm");//确认
+	
+	GetXML();
+	checkTimeout();
+});
+function GetXML()	
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetNetworkModeSettings");
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetDeviceDomainName");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshRoleSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{	
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_1st");	
+		}	
+	}
+}
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var workmode = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkModeSettingsResponse/global_network_mode");
+		EasyMeshenable = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshSettingsResponse/EasyMeshenable");
+		EasyMeshRole = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshRoleSettingsResponse/EasyMeshRole");
+		if(workmode == "bridge")
+		{
+			changeBridgeMode();
+		}
+		else if(workmode == "repeater")
+		{
+			changeRepeaterMode();
+		}
+		else
+		{
+			changeRouteMode();
+		}
+		main_ssid_2g = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_ssid");
+		main_ssid_5g = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_ssid");
+		domain_name = result_xml.Get("GetMultipleHNAPsResponse/GetDeviceDomainNameResponse/device_domain_name");
+	} 
+	else{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+	//点击切换工作模式按钮
+function BtnChangeMode()
+{
+	if(EasyMeshenable == "1" && workmode_value == "repeater")
+	{
+		document.getElementById("easymesh_conflict_text").innerHTML = I18N("j","Mode_EasyMesh_Repeater_Conflict");
+		document.getElementById("CreatePopAlert_EasyMesh_Disable_Repeater").style.display = "";
+		return;
+	}
+	if(EasyMeshRole == "2" && workmode_value == "router")
+	{
+		document.getElementById("easymesh_conflict_text").innerHTML = I18N("j","Mode_EasyMesh_Router_Conflict");
+		document.getElementById("CreatePopAlert_EasyMesh_Disable_Repeater").style.display = "";
+		return;
+	}
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetXML() 
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	SetXML_1st();
+}
+
+function SetXML_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		$.cookie('work_mode', workmode_value , { path: '/' });//设置工作模式的cookie
+		result_xml.Set("SetNetworkModeSettings/global_network_mode", workmode_value);
+		HNAP.SetXMLAsync("SetNetworkModeSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		
+		SetDataTimer = setTimeout("waitSettingFinished()", 20*1000);//设置定时器
+		
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetXML_1st");
+		}	
+	}
+}
+function SetResult_2nd(result_xml) {
+	;
+}
+function waitSettingFinished()
+{
+	setInnerText(document.getElementById("completessid_24"), main_ssid_2g);
+	setInnerText(document.getElementById("completessid_5"), main_ssid_5g);
+	document.getElementById("domain").innerHTML = domain_name;
+	document.getElementById("savesettings").style.display = "none";
+	document.getElementById("Save_ok").style.display = "";
+	if(domain_name != "")
+	{
+		document.getElementById("loading_big").style.height ="250px" ;
+	}
+	else
+	{
+		$(".domain_name_part").hide();//从设备不显示域名
+	}
+}
+
+//切换成功后点击确定
+function ChangeModeSuccessConfrim()
+{
+	window.location.href = "http://" + domain_name;
+}
+function changemode()
+{
+	$("#router").removeClass("wizardboxMode-select");
+	$("#bridge").removeClass("wizardboxMode-select");
+	$("#repeater").removeClass("wizardboxMode-select");
+	$("#routermap").removeClass("wizardRouterMode-select");
+	$("#bridgemap").removeClass("wizardBridgeMode-select");
+	$("#repeatermap").removeClass("wizardRepeaterMode-select");
+	$("#routertext").removeClass("wizardMode-text-select");
+	$("#bridgetext").removeClass("wizardMode-text-select");
+	$("#repeatertext").removeClass("wizardMode-text-select");
+}
+function changeRouteMode()
+{
+	workmode_value = "router";
+	changemode();
+	$("#bridge").addClass("wizardboxMode");
+	$("#bridgemap").addClass("wizardBridgeMode");
+	$("#bridgetext").addClass("wizardMode-text");
+	$("#repeater").addClass("wizardboxMode");
+	$("#repeatermap").addClass("wizardRouterMode");
+	$("#repeatertext").addClass("wizardMode-text");
+	$("#router").addClass("wizardboxMode-select");
+	$("#routermap").addClass("wizardRouterMode-select");
+	$("#routertext").addClass("wizardMode-text-select");
+	document.getElementById("routerImg").src = "./image/mobile/but_radio_pre.png";
+	document.getElementById("bridgeImg").src = "./image/mobile/but_radio.png";
+	document.getElementById("repeaterImg").src = "./image/mobile/but_radio.png";
+}
+function changeBridgeMode()
+{
+	workmode_value = "bridge";
+	changemode();
+	$("#router").addClass("wizardboxMode");
+	$("#routermap").addClass("wizardRouterMode");
+	$("#routertext").addClass("wizardMode-text");
+	$("#repeater").addClass("wizardboxMode");
+	$("#repeatermap").addClass("wizardRouterMode");
+	$("#repeatertext").addClass("wizardMode-text");
+	$("#bridge").addClass("wizardboxMode-select");
+	$("#bridgemap").addClass("wizardBridgeMode-select");
+	$("#bridgetext").addClass("wizardMode-text-select");
+	document.getElementById("bridgeImg").src = "./image/mobile/but_radio_pre.png";
+	document.getElementById("routerImg").src = "./image/mobile/but_radio.png";
+	document.getElementById("repeaterImg").src = "./image/mobile/but_radio.png";
+}
+function changeRepeaterMode()
+{
+	workmode_value = "repeater";
+	changemode();
+	$("#router").addClass("wizardboxMode");
+	$("#routermap").addClass("wizardRouterMode");
+	$("#routertext").addClass("wizardMode-text");
+	$("#bridge").addClass("wizardboxMode");
+	$("#bridgemap").addClass("wizardRouterMode");
+	$("#bridgetext").addClass("wizardMode-text");
+	$("#repeater").addClass("wizardboxMode-select");
+	$("#repeatermap").addClass("wizardRepeaterMode-select");
+	$("#repeatertext").addClass("wizardMode-text-select");
+	document.getElementById("bridgeImg").src = "./image/mobile/but_radio.png";
+	document.getElementById("routerImg").src = "./image/mobile/but_radio.png";
+	document.getElementById("repeaterImg").src = "./image/mobile/but_radio_pre.png";
+}
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+
+//EasyMesh弹窗点击确定
+function EasyMeshDisableRepeaterComfirm()
+{
+	document.getElementById("CreatePopAlert_EasyMesh_Disable_Repeater").style.display="none";
+}
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white">
+<!-------------------- Logo menu------------------------->
+
+<div align="center" id="content">
+	<div style="padding:0 3.33%;text-align: center;background-color:#2bbdd4;" class="headerline" align="center">
+		<script>I18N("h","Mode_Switch");</script><!-- 工作模式切换 -->
+		<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;height:23px;width:23px " src="/image/mobile/icon_back.png" align="left">
+		<div style="float:right;width:23px;height:1px;visibility:hidden"><script>I18N("h","Commom_Save");</script><!-- 保存 -->
+		</div>
+	</div>
+	
+	<div id="main">
+		<div style="background-color:#edeff2;padding-left:3.33%">
+			<div style="height:13px">
+			</div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","Mode_Mode_Select");</script><!-- 选择工作模式 -->
+			</div>
+		</div>
+		<div style="background-color:#ffffff;"></div>
+		<div style="">
+			<div>
+				<div align="center" id="bridge" class="wizardboxMode-select" onclick="changeBridgeMode();">
+					<div id="bridgemap" class="wizardBridgeMode-select">
+					</div>
+					<div id="bridgetext" class="wizardMode-text-select">
+						<img id="bridgeImg" src="./image/mobile/but_radio_pre.png"><script>I18N("h","Mode_Bridge");</script>
+					</div>
+				</div>
+			</div>
+			<div>
+				<div align="center" id="router" class="wizardboxMode" onclick="changeRouteMode();">
+					<div id="routermap" class="wizardRouterMode">
+					</div>
+					<div id="routertext" class="wizardMode-text">
+						<img id="routerImg" src="./image/mobile/but_radio.png"><script>I18N("h","Mode_Router");</script>
+					</div>
+				</div>
+			</div>
+			<div>
+				<div align="center" id="repeater" class="wizardboxMode" onclick="changeRepeaterMode();">
+					<div id="repeatermap" class="wizardRepaterMode">
+					</div>
+					<div id="repeatertext" class="wizardMode-text">
+						<img id="repeaterImg" src="./image/mobile/but_radio.png"><script>I18N("h","Wizard_Repeater_Mode");</script>
+					</div>
+				</div>
+			</div>
+		</div>
+		 <div align="center" style="margin:31px 0 35px">
+			<input type="button" value="切换" id="savebutton" class="styled_button_s" onClick="BtnChangeMode();">
+		  </div>
+	</div>
+		<div id="CreatePopAlertMessage" style="display:none">
+			<div id="AlertPopRect" style="top:25%;">
+		  
+				<div id="AlertPopBody">
+					<img class="loading_big" id="loading_big" src="/image/mobile/white_background.png"></img>
+					<div class="myAlertPop_div_b" id="savesettings" border="0" cellspacing="0" style="top:45px;display:">
+					  <center>
+						<div>
+							<img style="width:42px;height:42px" src="/image/mobile/Wait.gif"></img>
+						</div>
+						<div style="font-size: 1.4em;padding:18px 33px 0">
+							<script>I18N("h","Mode_Mode_Switching");</script><!-- 正在切换模式 -->
+						</div>
+						
+					  </center>
+				
+					</div>
+					<div align="center" class="myAlertPop_div_b" id="Save_ok" border="0" cellspacing="0" style="top:35px;display:none">
+						<div height=63px>
+						<div style="line-height:21px;font-size:1.4em;color:#3a4046;padding:0px 33px;text-align:left"><script>I18N("h","Mode_Mode_OK");</script><!-- 您需要重新连接WiFi才能继续对路由器进行管理。您的Wi-Fi名称为 -->
+						</div>
+						</div>
+						<div id="completessid_24" class="div_new_ssid" style="font-size:1.4em;text-align:center;padding-top:5px;line-height:21px;color:#82878d">
+							CMCC-2.4G_xxxx
+						</div>
+						<div id="completessid_5" class="div_new_ssid" style="font-size:1.4em;line-height:21px;text-align:center;color:#82878d">
+							CMCC-5G_xxxx
+						</div>
+						<div class="domain_name_part" style="font-size:1.4em;color:#3a4046;text-align:center;margin-top:22px;">
+							<script>I18N("h","Mode_Domain_Name");</script>
+						</div>
+						<div class="domain_name_part" style="font-size:1.4em;color:#399de3;margin-top:10px;">
+							<span id="domain"><script>I18N("h","Login_Router_Domain");</script></span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="CreatePopAlert_EasyMesh_Disable_Repeater" class="CreatePopAlertMessage_repeat" style="display:none;">
+			<div class="AlertPopRect_repeat" style="top:25%">
+				<div class="AlertPopBody_repeat">
+					<img class="loading_big" src="/image/mobile/white_background.png" />
+					<div class="myAlertPop_div_b" style="top:10px;">
+						<center style="padding:0 10px;">
+							<div class="fail_word" style="margin-bottom:0px;"><script>I18N("h","AdvWlanAccess_Tips");</script></div>
+							<div align="center" style="font-size:1.4em;line-height:21px;padding:24px 0px">
+								<div id="easymesh_conflict_text"><script>I18N("h","Mode_EasyMesh_Repeater_Conflict");</script></div>
+							</div>
+						</center>
+						<div style="height:44px;" align="center">
+							<input type="button" id="btn_easymesh_conflict_confirm" value="确认" class="styled_button_retry" onClick="EasyMeshDisableRepeaterComfirm();">
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	<div style="display:none" id="DetectRouterConnection">
+		<div id="AlertPopRect">
+			<div id="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png">
+				<div class="myAlertPop_div_b">
+			
+			  <div style="height:62px;padding:17px 18px;text-align:left;font-size: 1.4em;">
+				<div>
+					<script>I18N("h","MobileNetwork_Router_not_Connected1");</script><!-- 当前没有连接上路由器，或路由器 -->
+				</div>
+				<div align="left" style="padding-top:7px">
+					<script>I18N("h","MobileNetwork_Router_not_Connected2");</script><!-- 的WEB SERVER异常，保存失败 -->
+				</div>
+				
+			  </div>
+				<div style="height:;" align="center">
+				 <!-- <span><input type="button" value="重试" class="styled_button_retry" onClick="SaveWan();"></span> -->
+				 <span><input type="button" id="btn_retry" value="重试" class="styled_button_retry" onClick="CheckHTMLStatus('');"></span>
+				
+				</div>
+			</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>

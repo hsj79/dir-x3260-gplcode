@@ -1,0 +1,2 @@
+/* gitbranch:special/DIR-X3260_1.00a $ Revision:1647326 $ Date:2021-03-19_11:37:53 $ */
+function SOAPGetAdministrationSettings(){this.HTTPS="",this.RemoteMgt="",this.RemoteMgtPort="",this.RemoteMgtHTTPS="",this.InboundFilter="",this.InboundIPRange=""}function SOAPSetAdministrationSettings(){this.HTTPS="",this.RemoteMgt="",this.RemoteMgtPort="",this.RemoteMgtHTTPS="",this.InboundFilter="",this.InboundIPRange=""}

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style type="text/css">
+.table_list
+{
+	width:450px;
+}
+.table_list td
+{
+	min-height:30px;
+	height:30px;
+	padding:0 5px;
+	min-width:65px;
+	font-size:14px;
+	color:#3a4046;
+}
+.nav-bar
+{
+	display:none;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+function Load_HTML()
+{
+	GetXML();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetCompileVersionInfo");
+		HNAP.SetXMLAsync("GetCompileVersionInfo", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetCompileVersionInfoResponse/GetCompileVersionInfoResult");
+	if (GetResult_2nd == "OK"){
+		var compile_svn = result_xml.Get("GetCompileVersionInfoResponse/compile_svn");
+		var compile_proc_info = result_xml.Get("GetCompileVersionInfoResponse/compile_proc_info");
+		//编译版本
+		document.getElementById("html_compile_svn").innerHTML = compile_svn;
+		//编译服务器
+		var server_str = compile_proc_info.split("@")[1].split(")")[0];
+		document.getElementById("html_compile_server").innerHTML = (server_str == "donghao-Lenovo" ? "10.28.101.145" : server_str.replace(/-/g, "."));
+		//编译作者
+		document.getElementById("html_compile_author").innerHTML = compile_proc_info.split("@")[0].split("(")[1];
+		//编译时间
+		document.getElementById("html_compile_time").innerHTML = compile_proc_info.split("SMP ")[1];
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	checkTimeout();
+});
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Ver_Compile_Info");</script></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div align="left">
+						<table border="0" cellspacing="0" cellpadding="0" align="left" class="table_list routertableinfo">
+							<tbody>
+								<tr>
+									<td style="width:130px;"><script>I18N("h","Ver_Compile_SVN");</script></td>
+									<td id="html_compile_svn"></td>
+								</tr>
+								<tr>
+									<td><script>I18N("h","Ver_Compile_Server");</script></td>
+									<td id="html_compile_server"></td>
+								</tr>
+								<tr>
+									<td><script>I18N("h","Ver_Compile_Author");</script></td>
+									<td id="html_compile_author"></td>
+								</tr>
+								<tr>
+									<td><script>I18N("h","Ver_Compile_Time");</script></td>
+									<td id="html_compile_time"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="clearboth"></div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

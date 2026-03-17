@@ -1,0 +1,11 @@
+config ble_agent ble
+	option enabled  0
+	option lock_enabled 1
+	option servc_limit 1
+	option ble_debug 1
+	option service_debug 1
+	
+config ble_agent ble_test
+	option enabled  0
+	option mtu_size 0
+	option direct_mode 0

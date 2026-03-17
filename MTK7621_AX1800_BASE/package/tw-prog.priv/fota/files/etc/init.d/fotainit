@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=99
+
+SERVICE_USE_PID=1
+
+start ()
+{
+	/bin/fota_config init
+	
+	pgrep fota
+	[ $? == 1 ] && {
+	enabled=`uci get fota.fota.enabled`
+	if [ $enabled -eq 1 ]; then
+		/bin/fota 
+	fi
+	}
+}
+
+stop()
+{
+	pgrep fota
+	[ $? == 1 ] && return
+	killall fota
+	sleep 1
+	pgrep fota
+	while [ $? == 0 ]; do
+		killall fota
+		sleep 1
+		pgrep fota
+	done
+}

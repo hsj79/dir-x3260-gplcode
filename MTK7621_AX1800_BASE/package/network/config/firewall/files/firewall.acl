@@ -1,0 +1,89 @@
+#!/bin/sh
+
+. /lib/network/config.sh
+
+wan_ping_enable=`uci get acl.wan_acl.ping_enable`
+wan_web_enable=`uci get acl.wan_acl.web_enable`
+wan_telnet_enable=`uci get acl.wan_acl.telnet_enable`
+
+remote_port=`uci get system.@system[0].RemotePort`
+
+json_init
+json_load "$(ubus -S call network.interface.wan status)"
+json_get_var wan_ifname device
+json_get_var wan_ifname_l3 l3_device 
+json_select ipv4-address
+json_select 1
+json_get_var wan_ipaddr address
+
+json_load "$(ubus -S call network.interface.lan status)"
+json_select ipv4-address
+json_select 1
+json_get_var lan_ipaddr address
+
+#wan acl
+iptables -w -t filter -N wan_acl
+iptables -w -t filter -F wan_acl
+iptables -w -t filter -A input_wan_rule -j wan_acl
+iptables -w -t nat -N dnat_acl
+iptables -w -t nat -F dnat_acl
+iptables -w -t nat -A prerouting_dnat_rule -j dnat_acl
+
+ip6tables -w -t filter -N wan_acl
+ip6tables -w -t filter -F wan_acl
+ip6tables -w -t filter -A input_wan_rule -j wan_acl
+ip6tables -w -t nat -N dnat_acl
+ip6tables -w -t nat -F dnat_acl
+ip6tables -w -t nat -A PREROUTING -j dnat_acl
+
+if [ $wan_ping_enable = '1' ]
+then
+	iptables -w -t filter -A wan_acl -p icmp -j ACCEPT
+else
+
+	iptables -w -t filter -A wan_acl -p icmp -j DROP
+fi
+
+echo "wan_ifname=$wan_ifname"
+echo "wan_ifname_l3=$wan_ifname_l3"
+
+if [ $wan_web_enable = '1' ]
+then
+	iptables -w -t filter -I wan_acl -p TCP -d $wan_ipaddr --dport 80 -j DROP
+	iptables -w -t filter -I wan_acl -p TCP -d $wan_ipaddr --dport 443 -j DROP
+	iptables -w -t nat -A dnat_acl -p TCP -d $wan_ipaddr --dport $remote_port -j DNAT --to-destination $lan_ipaddr:443
+	iptables -w -t filter -A wan_acl -p TCP --dport 443 -j ACCEPT
+
+	wan6_proto=`uci get network.wan6.proto`
+	if [ "$wan6_proto" = "pppoe" ];then
+		wan6_ifname="pppoe-wan6"
+	else
+		wan6_proto=`uci get network.wan6.spec`
+		if [ "$wan6_proto" = "sharepppoe" -o "$wan6_proto" = "detect" ];then
+			wan6_ifname=$wan_ifname_l3
+		else
+			wan6_ifname=$wan_ifname
+		fi
+	fi
+
+	echo "wan6_ifname=$wan6_ifname"
+
+	wan6_ipaddr=`ifconfig $wan6_ifname | grep Scope:Global | awk -F " " '{print $3}' | awk -F "/" '{print $1}'`
+	echo "wan6_ipaddr=$wan6_ipaddr"
+	ip6tables -t nat -A dnat_acl -d $wan6_ipaddr -p TCP --dport $remote_port -j DNAT --to-destination :443
+	ip6tables -t nat -A dnat_acl -d $wan6_ipaddr -p TCP --dport 443 -j DROP
+	ip6tables -w -t filter -A wan_acl -d $wan6_ipaddr -p TCP --dport 443 -j ACCEPT
+	
+else
+	iptables -w -t filter -I wan_acl -p TCP -d $wan_ipaddr --dport 80 -j DROP
+	iptables -w -t filter -I wan_acl -p TCP -d $wan_ipaddr --dport 443 -j DROP
+fi
+
+if [ $wan_telnet_enable = '1' ]
+then
+	iptables -w -t filter -A wan_acl -p tcp --dport 23 -j ACCEPT
+else
+	iptables -w -t filter -A wan_acl -p tcp --dport 23 -j DROP
+fi
+
+

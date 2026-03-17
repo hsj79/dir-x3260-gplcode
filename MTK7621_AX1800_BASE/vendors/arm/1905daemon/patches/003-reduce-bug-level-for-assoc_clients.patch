@@ -1,0 +1,13 @@
+Index: 1905daemon/src/multi_ap.c
+===================================================================
+--- 1905daemon.orig/src/multi_ap.c
++++ 1905daemon/src/multi_ap.c
+@@ -11069,7 +11069,7 @@ int parse_assoc_clients_tlv(struct p1905
+ 				}
+ 			}
+ 			os_memcpy(p_client->bssid, bssid, ETH_ALEN);
+-			debug(DEBUG_ERROR, "add sta(%02x:%02x:%02x:%02x:%02x:%02x) bssid(%02x:%02x:%02x:%02x:%02x:%02x)\n",
++			debug(DEBUG_INFO, "add sta(%02x:%02x:%02x:%02x:%02x:%02x) bssid(%02x:%02x:%02x:%02x:%02x:%02x)\n",
+ 				PRINT_MAC(mac), PRINT_MAC(bssid));
+ 		}
+ 	}

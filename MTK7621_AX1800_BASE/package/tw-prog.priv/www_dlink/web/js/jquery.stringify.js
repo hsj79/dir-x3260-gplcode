@@ -1,0 +1,2 @@
+/* gitbranch:special/DIR-X3260_1.00a $ Revision:1647326 $ Date:2021-03-19_11:37:53 $ */
+jQuery.extend({stringify:function(r){var t=typeof r;if("object"!=t||null===r)return"string"==t&&(r='"'+r+'"'),String(r);var n,i,e=[],u=r&&r.constructor==Array;for(n in r)"string"==(t=typeof(i=r[n]))?i='"'+i+'"':"object"==t&&null!==i&&(i=jQuery.stringify(i)),e.push((u?"":'"'+n+'":')+String(i));return(u?"[":"{")+String(e)+(u?"]":"}")}});

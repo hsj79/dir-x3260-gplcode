@@ -1,0 +1,59 @@
+#!/bin/sh
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+
+. /lib/network/config.sh
+. /lib/functions.sh
+
+RESOLV_PATH="/tmp/resolv.conf.auto"
+TMP_DNS="/tmp/dhcp.dns"
+
+#set ppp status
+echo down > /var/ppp.status
+
+vpn=$(uci get network.vpn.proto) 
+    
+if [ -n "$vpn" ];then
+    vpn=1
+else
+    vpn=0
+    exit
+fi
+
+
+set_wan_dns() {
+
+    echo "# Interface wan" >> $RESOLV_PATH
+    
+    local proto=$(uci get network.wan.proto)  
+    if [ "$proto" == "dhcp" ] && [ "$(uci get network.wan.dns)" == "" ];then
+        awk '{
+            
+            print "echo","nameserver "$0,">>","'$RESOLV_PATH'" |"/bin/sh"   
+            
+        }' $TMP_DNS
+    else
+        uci get network.wan.dns | awk '{
+            for (i=1;i<=NF;i++)
+            {
+                print "echo","nameserver "$i,">>","'$RESOLV_PATH'" |"/bin/sh"   
+            }
+        }'
+        
+    fi
+}
+
+set_wan_route() {
+    local wan_route=$(ubus call network.interface.wan status | grep nexthop | grep -oE '([0-9]{1,3}.){3}.[0-9]{1,3}')
+    route add default gw $wan_route
+}
+
+if [ "$vpn" == "1" ];then
+    #set dns
+    echo "# Interface vpn" > $RESOLV_PATH
+    echo "nameserver $5" >> $RESOLV_PATH
+    #set wan dns
+    set_wan_dns
+    set_wan_route
+fi
+
+

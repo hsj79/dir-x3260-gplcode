@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style type="text/css">
+.table_list
+{
+	width:450px;
+}
+.table_list td
+{
+	min-height:30px;
+	height:30px;
+	padding:0 5px;
+	min-width:65px;
+	font-size:14px;
+	color:#3a4046;
+}
+.nav-bar
+{
+	display:none;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+function Load_HTML()
+{
+	GetXML();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetHidepageAndlinkStatus");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var version = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/software_version");
+		var andlink_area_code = result_xml.Get("GetMultipleHNAPsResponse/GetHidepageAndlinkStatusResponse/andlink_area_code");
+		
+		//客户固件版本
+		document.getElementById("customer_firmware_version").innerHTML = version.split(" ")[2];
+		
+		//厂商固件版本
+		document.getElementById("vendor_firmware_version").innerHTML = version.split(" ")[1];
+		
+		//区域码
+		document.getElementById("region_code").innerHTML = version.split("_")[3];
+		//document.getElementById("region_code").innerHTML = andlink_area_code;
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	checkTimeout();
+});
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Ver_Version_Info");</script></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div align="left">
+						<table border="0" cellspacing="0" cellpadding="0" align="left" class="table_list routertableinfo">
+							<tbody>
+								<tr>
+									<td style="width:130px;"><script>I18N("h","Ver_Cutomer_Version");</script></td>
+									<td id="customer_firmware_version"></td>
+								</tr>
+								<tr>
+									<td><script>I18N("h","Ver_Vendor_Version");</script></td>
+									<td id="vendor_firmware_version"></td>
+								</tr>
+								<tr>
+									<td><script>I18N("h","Ver_Area_Code");</script></td>
+									<td id="region_code"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="clearboth"></div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

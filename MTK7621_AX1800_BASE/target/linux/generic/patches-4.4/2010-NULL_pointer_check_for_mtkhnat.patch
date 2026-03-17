@@ -1,0 +1,14 @@
+Index: linux-4.4.198/drivers/net/ppp/ppp_generic.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/ppp/ppp_generic.c	2020-11-17 11:53:40.981543175 +0800
++++ linux-4.4.198/drivers/net/ppp/ppp_generic.c	2020-11-26 19:51:29.048518821 +0800
+@@ -1169,6 +1169,9 @@
+ 
+         pch = list_first_entry(&ppp->channels, struct channel, clist);
+         chan = pch->chan;
++        // Add by sungeyu: chan==NULL while at bt test case
++        if (!chan)
++                return -EOPNOTSUPP;
+         if (!chan->ops->hnat_check)
+                 return -EOPNOTSUPP;
+ 

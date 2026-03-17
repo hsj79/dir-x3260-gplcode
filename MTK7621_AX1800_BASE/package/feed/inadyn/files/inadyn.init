@@ -1,0 +1,161 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=95
+USE_PROCD=1
+#PROCD_DEBUG=1
+#INIT_TRACE=1
+PROG="/usr/sbin/inadyn"
+CONFIGFILE="/var/inadyn.conf"
+PIDFILE="/var/run/inadyn.pid"
+CACHEDIR="/var/cache"
+
+xappend() {
+    local value="$1"
+    echo "${value#--}" >> $CONFIGFILE
+}
+
+inadyn_start() {
+    local srv domain user pass timeout time_sec forced_time_sec wan_name vendor_name device_name
+    
+    config_get svr myddns service_name
+    config_get domain myddns domain
+    config_get user myddns username
+    config_get pass myddns password
+    config_get timeout myddns timeout
+    config_get timeout myddns timeout
+    
+    time_sec=$(($timeout * 3600))
+    forced_time_sec=$(($timeout * 3600 -1))
+	wan_proto=`uci get network.wan.tw_proto 2>/dev/null`
+	case "$wan_proto" in
+		DHCP)
+		    wan_name=eth1
+		;;
+		DHCPPPPoE)
+		    wan_name=pppoe-wan
+		;;
+		Static)
+		    wan_name=eth1
+		;;
+		DynamicPPTP)
+		    wan_name=pptp-vpn
+		;;
+		DynamicL2TP)
+		    wan_name=l2tp-vpn
+		;;
+		DsLite)
+		    wan_name=eth1
+		;;
+		*)
+			wan_name=`uci get network.wan.ifname 2>/dev/null`
+		;;
+	esac
+	    
+    vendor_name=`uci get system.@system[0].vendorname 2>/dev/null`
+    device_name=`uci get system.@system[0].devicename 2>/dev/null`
+    
+    xappend "period=$time_sec"
+    xappend "forced-update=$forced_time_sec"
+    xappend "iface=$wan_name"
+    xappend "allow-ipv6=true"
+    xappend "user-agent=\"$vendor_name $device_name\""
+
+    case "$svr" in
+        dyndns.org|dyndns.com)
+            xappend "provider default@dyndns.org {"
+            xappend "ssl         = false"
+            xappend "wildcard    = true"
+            xappend "username    = $user"
+            xappend "password    = $pass"
+            xappend "hostname    = $domain"
+            xappend "}"
+            ;;
+        oray.cn|oray.com)
+            xappend "custom oray.cn {"
+            xappend "ssl         = false"
+            xappend "wildcard    = true"
+            xappend "ddns-server     = ddns.oray.com"
+            xappend "ddns-path       = '/ph/update?&hostname=%%h'"
+            xappend "username    = $user"
+            xappend "password    = $pass"
+            xappend "hostname    = $domain"
+            xappend "}"
+            ;;
+        dlinkddns.org|dlinkddns.com)
+            xappend "provider default@dlinkddns.com {"
+            xappend "ssl         = false"
+            xappend "wildcard    = true"
+            xappend "username    = $user"
+            xappend "password    = $pass"
+            xappend "hostname    = $domain"
+            xappend "}"
+            ;;
+        *no-ip*)
+            xappend "provider no-ip.com {"
+            xappend "wildcard    = true"
+            xappend "username    = $user"
+            xappend "password    = $pass"
+            xappend "hostname    = $domain"
+            xappend "}"
+            ;;
+        "")
+            return 0
+            ;;
+        *)
+            xappend "custom $svr {"
+            xappend "ssl         = false"
+            xappend "wildcard    = true"
+            xappend "ddns-server     = $svr"
+            xappend "ddns-path       = '/update?hostname=%%h'"
+            xappend "username    = $user"
+            xappend "password    = $pass"
+            xappend "hostname    = $domain"
+            xappend "}"
+            ;;
+    esac
+
+    procd_open_instance
+    procd_set_param command $PROG
+    procd_append_param command "-f" "$CONFIGFILE"
+    procd_append_param command "-P" "$PIDFILE"
+    procd_append_param command "--cache-dir=/var/cache"
+    procd_append_param command "-e" "/usr/sbin/inadyn.sh"
+    procd_append_param command "-l" "debug"
+    procd_append_param command "-n"
+    procd_set_param respawn
+    procd_close_instance
+
+   echo 1 > /tmp/ddnstate
+}
+
+start_service() {
+    isFactoryMode=`uci get system.@system[0].factory_mode 2>/dev/null`
+    if [ "$isFactoryMode" = "1" ]; then
+        echo "script[S95inadyn] current mode is Factory Mode , So exti. "  >/dev/console
+        return 1;
+    fi
+    echo 0 > /tmp/ddnstate
+
+    local work_mode=$(uci get system.@system[0].CurrentOPMode2 2>/dev/null)
+    if [ "$work_mode" = "WirelessAp" ] ; then
+        echo "We work in AP mode, do not start inadyn." > /dev/console;
+        return 0;
+    fi
+
+    config_load inadyn
+
+    config_get_bool enabled myddns enabled '0'
+    [ "$enabled" -eq 0 ] && return 0
+
+    inadyn_start
+}
+
+stop_service() {
+    rm -f $CONFIGFILE
+    rm -f $PIDFILE
+    rm -f /var/run/inadyn*.pid
+    rm -f /var/cache/*
+    rm -f /var/cache-inadyn/*
+    echo 0 > /tmp/ddnstate
+}

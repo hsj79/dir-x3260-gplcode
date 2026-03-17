@@ -1,0 +1,10 @@
+--- a/src/rfc2131.c
++++ b/src/rfc2131.c
+@@ -1481,7 +1481,6 @@ size_t dhcp_reply(struct dhcp_context *c
+ 	    time = 0xffffffff;
+ 	  else
+ 	    time = (unsigned int)difftime(lease->expires, now);
+-	  option_put(mess, end, OPTION_LEASE_TIME, 4, time);
+ 	}
+ 
+       do_options(context, mess, end, req_options, hostname, get_domain(mess->ciaddr),

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<style type="text/css">
+.readonly_virtual
+{
+	background-color:#f5f6f9;
+}
+.styled_button_s_readonly
+{
+	background-color:#f5f6f9;
+	border: 1px solid #82878d;
+	border-radius: 2px;
+	color: #82878d;
+	height:40px;
+	width:280px;
+	display: inline-block;
+	font-size: 14px;
+	position: relative;
+	text-align: center;
+	text-decoration: none;
+	top: 0;
+	outline:0;
+}
+</style>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var CycleReportTime=43200;
+
+function Load_HTML()
+{	
+	GetTr069SettingsXML();
+}
+
+function GetTr069SettingsXML()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetEditEnabledSettings");
+		result_xml.Set("GetMultipleHNAPs/GetTr069Settings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetTr069SettingsXML_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetTr069SettingsXML");	}	}
+}
+function GetTr069SettingsXML_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+	
+		var edit_enabled = result_xml.Get("GetMultipleHNAPsResponse/GetEditEnabledSettingsResponse/edit_enabled");
+		if(edit_enabled == "0" || edit_enabled == "")
+		{
+			$("#server_url").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#username").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#password_1").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#password_2").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#div_password1").addClass("readonly_virtual");
+			$("#div_password2").addClass("readonly_virtual");
+			$("#for_radio_certificate_yes").removeAttr("onclick");
+			$("#for_radio_certificate_no").removeAttr("onclick");
+			$("#for_radio_cycle_enable").removeAttr("onclick");
+			$("#for_radio_cycle_disable").removeAttr("onclick");
+			$("#reprot_time").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#connect_username").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#connect_password_1").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#connect_password_2").attr("readonly","readonly").addClass("readonly_virtual");
+			$("#div_connect_password1").addClass("readonly_virtual");
+			$("#div_connect_password2").addClass("readonly_virtual");
+			$("#savebutton5").removeClass("styled_button_s").addClass("styled_button_s_readonly");
+			$("#savebutton5").removeAttr("onclick");
+		}
+		
+		document.getElementById("server_url").value = result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_url");//服务器URL
+		document.getElementById("username").value = result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_username");//用户名
+		var userpassword = AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_password"));//密码
+		document.getElementById("password_1").value = userpassword;
+		document.getElementById("password_2").value = userpassword;
+		if(userpassword == "")
+		{
+			document.getElementById("pwdstr_1").style.display = "inline";
+			document.getElementById("pwdstr_2").style.display = "inline";
+		}
+		else 
+		{
+			document.getElementById("pwdstr_1").style.display = "none";
+			document.getElementById("pwdstr_2").style.display = "none";
+		}
+
+		if(result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_connection_request_enable") == "1")//启用证书
+		{
+			ChangeCertificateStatus(1);
+		}
+		else
+		{
+			ChangeCertificateStatus(0);
+		}
+
+		var interval = result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_periodic_inform_interval");//周期上报时间间隔
+		if(interval != "")
+		{
+			CycleReportTime = interval;
+		}
+		document.getElementById("reprot_time").value = CycleReportTime;
+		if(result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_periodic_inform_enable") == "1")//周期上报
+		{
+			ChangeCycleReportStatus(1);
+		}
+		else
+		{
+			ChangeCycleReportStatus(0);
+		}
+		
+		document.getElementById("connect_username").value = result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_connection_request_username");//连接请求用户名
+		var connect_password = AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetTr069SettingsResponse/tr069_connection_request_password"));//连接请求密码
+		document.getElementById("connect_password_1").value = connect_password;
+		document.getElementById("connect_password_2").value = connect_password;
+		if(connect_password == "")
+		{
+			document.getElementById("connect_pwdstr_1").style.display = "inline";
+			document.getElementById("connect_pwdstr_2").style.display = "inline";
+		}
+		else 
+		{
+			document.getElementById("connect_pwdstr_1").style.display = "none";
+			document.getElementById("connect_pwdstr_2").style.display = "none";
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetTr069SettingsXML_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	checkTimeout();
+	
+	//当按tab输入密码时，提示消失
+	$("#password_1").bind('input propertychange',function(){
+		document.getElementById("pwdstr_1").style.display = "none";
+	});
+	$("#password_2").bind('input propertychange',function(){
+		document.getElementById("pwdstr_2").style.display = "none";
+	});
+	
+	document.getElementById("password_1").onclick = function()
+	{
+		document.getElementById("pwdstr_1").style.display = "none";
+	};
+	document.getElementById("password_1").onblur = function()
+	{
+		document.getElementById("password_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr_1").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password_2").onclick = function()
+	{
+		document.getElementById("pwdstr_2").style.display = "none";
+	};
+	document.getElementById("password_2").onblur = function()
+	{
+		document.getElementById("password_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr_2").style.display = "inline";
+		}
+	};
+	
+	//当按tab输入连接请求的密码时，提示消失
+	$("#connect_password_1").bind('input propertychange',function(){
+		document.getElementById("connect_pwdstr_1").style.display = "none";
+	});
+	$("#connect_password_2").bind('input propertychange',function(){
+		document.getElementById("connect_pwdstr_2").style.display = "none";
+	});
+	
+	document.getElementById("connect_password_1").onclick = function()
+	{
+		document.getElementById("connect_pwdstr_1").style.display = "none";
+	};
+	document.getElementById("connect_password_1").onblur = function()
+	{
+		document.getElementById("connect_password_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("connect_pwdstr_1").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("connect_password_2").onclick = function()
+	{
+		document.getElementById("connect_pwdstr_2").style.display = "none";
+	};
+	document.getElementById("connect_password_2").onblur = function()
+	{
+		document.getElementById("connect_password_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("connect_pwdstr_2").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+});
+
+
+function SaveData()
+{
+	var ret=verifyInputData();
+	if(ret)
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});
+	}
+}
+function SetXML()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetXML_1st();
+}
+function SetXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("SetTr069Settings/tr069_url", document.getElementById("server_url").value);//服务器URL
+		result_xml.Set("SetTr069Settings/tr069_username", document.getElementById("username").value);//用户名
+		result_xml.Set("SetTr069Settings/tr069_password", AES_Encrypt128(document.getElementById("password_1").value));//密码
+		
+		if(document.getElementById("radio_certificate_yes").checked == true)//启用证书
+		{
+			result_xml.Set("SetTr069Settings/tr069_connection_request_enable", "1");
+		}
+		else
+		{
+			result_xml.Set("SetTr069Settings/tr069_connection_request_enable", "0");
+		}
+		
+		if(document.getElementById("radio_cycle_enable").checked == true)//周期上报
+		{
+			result_xml.Set("SetTr069Settings/tr069_periodic_inform_enable", "1");
+		}
+		else
+		{
+			result_xml.Set("SetTr069Settings/tr069_periodic_inform_enable", "0");
+		}
+		
+		result_xml.Set("SetTr069Settings/tr069_periodic_inform_interval", document.getElementById("reprot_time").value);//周期上报时间间隔
+		result_xml.Set("SetTr069Settings/tr069_connection_request_username", document.getElementById("connect_username").value);//连接请求用户名
+		result_xml.Set("SetTr069Settings/tr069_connection_request_password", AES_Encrypt128(document.getElementById("connect_password_1").value));//连接请求密码
+		
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetTr069Settings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}	
+	}
+}
+function SetResult_2nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get("SetTr069SettingsResponse/SetTr069SettingsResult");
+	if (SetResult_1st == "OK")
+	{
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR")
+	{
+		if (DebugMode == 1) { alert("[!!SetXML Error!!] Function: SetResult_2nd");	}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished()
+{
+	window.location.reload();
+}
+
+function ChangeCertificateStatus(tag)
+{
+	if(tag==0)
+	{
+		document.getElementById("for_radio_certificate_yes").className = "ic-radio";
+		document.getElementById("for_radio_certificate_no").className = "ic-radio-press";
+		document.getElementById("radio_certificate_yes").checked=false;
+		document.getElementById("radio_certificate_no").checked=true;
+	}
+	else if(tag==1)
+	{
+		document.getElementById("for_radio_certificate_yes").className = "ic-radio-press";
+		document.getElementById("for_radio_certificate_no").className = "ic-radio";
+		document.getElementById("radio_certificate_yes").checked=true;
+		document.getElementById("radio_certificate_no").checked=false;
+	}
+}
+
+function ChangeCycleReportStatus(tag)
+{
+	if(tag==0)
+	{
+		document.getElementById("for_radio_cycle_enable").className = "ic-radio";
+		document.getElementById("for_radio_cycle_disable").className = "ic-radio-press";
+		document.getElementById("radio_cycle_enable").checked=false;
+		document.getElementById("radio_cycle_disable").checked=true;
+		document.getElementById("reprot_time").value = CycleReportTime;
+		$("#error_4").hide();
+		$(".tr_cycle_report").hide();
+	}
+	else if(tag==1)
+	{
+		document.getElementById("for_radio_cycle_enable").className = "ic-radio-press";
+		document.getElementById("for_radio_cycle_disable").className = "ic-radio";
+		document.getElementById("radio_cycle_enable").checked=true;
+		document.getElementById("radio_cycle_disable").checked=false;
+		$(".tr_cycle_report").show();
+	}
+}
+
+function verifyInputData()//验证DHCP设置
+{
+	$("#error_1").hide();//服务器URL
+	$("#error_2").hide();//用户名
+	$("#error_3").hide();//密码
+	$("#error_4").hide();//周期上报间隔时间
+	$("#error_5").hide();//连接请求用户名
+	$("#error_6").hide();//连接请求密码
+	
+	var urlvalue=document.getElementById("server_url").value;
+	if(urlvalue == "")
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_TR069_URL_Empty"));
+		return false;
+	}
+	else
+	{
+		var verifySpaceResult=checkInputStr(urlvalue);//验证URL有效性，不含有空格
+		if(CORRECT==verifySpaceResult)//不含有空格
+		{
+			if(checkParentControlIpFormat(urlvalue))//形如ip
+			{
+				if(CORRECT!=checkIpAddr(urlvalue))
+				{
+					showErr("error_1","errorinfo_1",I18N("j","Err_TR069_URL_Format"));
+					return false;
+				}
+			}
+			else//其他格式
+			{
+				if(!IsValidUrl(urlvalue))
+				{
+					showErr("error_1","errorinfo_1",I18N("j","Err_TR069_URL_Format"));
+					return false;
+				}	
+			}
+		}
+		else//含有空格
+		{
+			showErr("error_1","errorinfo_1",I18N("j","Err_TR069_URL_Space"));
+			return false;
+		}
+		var index=urlvalue.indexOf('\:\/\/');
+		if(-1==index)//如果没有http://或https://前缀，默认加入http://
+		{
+			document.getElementById("server_url").value="http://"+urlvalue;
+		}
+	}
+	
+	//用户名
+	var usernamevalue=$("#username").val();
+	if(""==usernamevalue)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_TR069_UsrNameBlank"));
+		return false;
+	}
+	else if(CORRECT!=checkSpecialInputStr(usernamevalue))
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_TR069_UserNameSpecialChar"));
+		return false;
+	}
+	else if(checkDoubleByteStr(usernamevalue))
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_TR069_UserNameIvalid"));
+		return false;
+	}
+	else if(CORRECT!=checkInputStr(usernamevalue))
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_TR069_UserNameSpace"));
+		return false;
+	}
+
+	//密码
+	var userpassword=$("#password_1").val();
+	if(""==userpassword)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_TR069_PwdBlank"));
+		return false;
+	}
+	else if(checkDoubleByteStr(userpassword))
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_TR069_PwdInvalid"));
+		return false;
+	}
+	else if(ERR_INPUT_INVALID == checkInputStr(userpassword))
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_TR069_PwdSpace"));
+		return false;
+	}
+	else if(!isKeyboardInput(userpassword))
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_TR069_PwdInvalid"));
+		return false;
+	}
+
+	//周期上报间隔时间
+	if(document.getElementById("radio_cycle_enable").checked == true)
+	{
+		var report_timeValue=$("#reprot_time").val();
+		if(""==report_timeValue)
+		{
+			showErr("error_4","errorinfo_4",I18N("j","Err_TR069_ReportTimeEmpty"));
+			return false;
+		}
+		if("0"==report_timeValue)
+		{
+			showErr("error_4","errorinfo_4",I18N("j","Err_TR069_ReportTimeRange"));
+			return false;
+		}
+		else if(!checkNum(report_timeValue))
+		{
+			showErr("error_4","errorinfo_4",I18N("j","Err_TR069_ReportTimeFormat"));
+			return false;
+		}
+		else if(!checkDigitRange(report_timeValue,1,1,1000000000))
+		{
+			showErr("error_4","errorinfo_4",I18N("j","Err_TR069_ReportTimeRange"));
+			return false;
+		}
+	}
+	
+	//连接请求用户名
+	var connect_usernamevalue=$("#connect_username").val();
+	if(""==connect_usernamevalue)
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_TR069_ConnectUsrNameBlank"));
+		return false;
+	}
+	else if(CORRECT!=checkSpecialInputStr(connect_usernamevalue))
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_TR069_ConnectUserNameSpecialChar"));
+		return false;
+	}
+	else if(checkDoubleByteStr(connect_usernamevalue))
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_TR069_ConnectUserNameIvalid"));
+		return false;
+	}
+	else if(CORRECT!=checkInputStr(connect_usernamevalue))
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_TR069_ConnectUserNameSpace"));
+		return false;
+	}
+
+	//连接请求密码
+	var connect_userpassword=$("#connect_password_1").val();
+	if(""==connect_userpassword)
+	{
+		showErr("error_6","errorinfo_6",I18N("j","Err_TR069_ConnectPwdBlank"));
+		return false;
+	}
+	else if(checkDoubleByteStr(connect_userpassword))
+	{
+		showErr("error_6","errorinfo_6",I18N("j","Err_TR069_ConnectPwdInvalid"));
+		return false;
+	}
+	else if(ERR_INPUT_INVALID == checkInputStr(connect_userpassword))
+	{
+		showErr("error_6","errorinfo_6",I18N("j","Err_TR069_ConnectPwdSpace"));
+		return false;
+	}
+	else if(!isKeyboardInput(connect_userpassword))
+	{
+		showErr("error_6","errorinfo_6",I18N("j","Err_TR069_ConnectPwdInvalid"));
+		return false;
+	}
+	return true;
+}
+
+function passwordType(tag)
+{
+	if(tag==0)//显示密码
+	{
+		document.getElementById("div_password1").style.display="none";
+		document.getElementById('div_password2').style.display="";
+		if (document.getElementById("password_2").value.length == 0)
+		{
+			document.getElementById("pwdstr_2").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstr_2").style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById('div_password1').style.display="";
+		document.getElementById('div_password2').style.display="none";
+		if (document.getElementById("password_1").value.length == 0)
+		{
+			document.getElementById("pwdstr_1").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstr_1").style.display = "none";
+		}
+	}
+}
+
+function ConnectPasswordType(tag)
+{
+	if(tag==0)//显示密码
+	{
+		document.getElementById("div_connect_password1").style.display="none";
+		document.getElementById('div_connect_password2').style.display="";
+		if (document.getElementById("connect_password_2").value.length == 0)
+		{
+			document.getElementById("connect_pwdstr_2").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("connect_pwdstr_2").style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById('div_connect_password1').style.display="";
+		document.getElementById('div_connect_password2').style.display="none";
+		if (document.getElementById("connect_password_1").value.length == 0)
+		{
+			document.getElementById("connect_pwdstr_1").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("connect_pwdstr_1").style.display = "none";
+		}
+	}
+}
+
+function IsValidUrl(str)
+{ 
+	//var regu="/^((\w)+:\/\/)?(\w+(-\w+)*)((\.|\/)(\w+(-\w+)*))*(:\d{1,5})?(\/\w+(\.\w+)?)*(\?\S*)?(\/)?$/gi";
+	var regu="^(http://|https://)?"
+	+"(([0-9a-zA-Z_!~*'().&=+$%-]+: )?[0-9a-zA-Z_!~*'().&=+$%-]+@)?"
+	+"(([0-9]{1,3}\\.){3}[0-9]{1,3}|([0-9a-zA-Z][0-9a-zA-Z-]{0,61})"
+	+"(\\.[a-zA-Z0-9][-a-zA-Z0-9]{0,61})*)((:[0-9]{1,4})|(:[1-5][0-9]{1,4})|"
+	+"(:6[0-4][0-9]{3})|(:65[0-4][0-9]{2})|(:655[0-2][0-9])|(:6553[0-5]))?"
+	+"((/?)|(/[0-9a-zA-Z_!~*'().;?:@&=+$,%#-]+)+/?)$";
+	var re=new RegExp(regu);
+	if(!re.test(str))
+	{ 
+		return false;
+	}
+	return true;
+}
+
+</script>
+</head>
+
+<body>
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"> 
+					<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table class="clearboth tablemoreheader" cellspacing="0" cellpadding="0" border="0" style="display:block; " align="left">
+						<tbody>
+							<tr>
+								<th align="left"><script>I18N("h","TR069_Header");</script></th>
+							</tr>
+						</tbody>
+					</table>					
+					<div class="moreline1 clearboth"></div>
+					<div class="moredescription"><script>I18N("h","TR069_Description");</script></div>
+					<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;width:444px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","TR069_Server_URL");</script></th>
+								<td>
+									<input type="text" id="server_url" size="30" maxlength="128" name="server_url" class="styled-text">
+								</td>
+							</tr>
+							<tr id="error_1" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_1" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","DDNS_User_Name");</script></th>
+								<td>
+									<input type="text" id="username" size="30" maxlength="64" name="username" class="styled-text">
+								</td>
+							</tr>
+							<tr id="error_2" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_2" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","DDNS_User_Password");</script></th>
+								<td>
+									<div id="div_password1" class="text_eye_div">
+										<input type="password" id="password_1" size="30" maxlength="63" name="password_1" class="text_eye_input hiddeneye" >
+										<div class="ui-input-rightimg_eye1" onClick="passwordType(0);"><img id="offline_ppp_eyehide_img" src="/image/icon_xianshi.png" height="16" width="16"></div>
+										<label id="pwdstr_1" for="password_1" class="inputpwdlable"><script>I18N("h","DDNS_Password_Input");</script></label>
+									</div>
+									<div id="div_password2" class="text_eye_div" style="display:none;">
+										<input type="text" id="password_2" size="30" maxlength="63" name="password_2" class="text_eye_input hiddenclean">
+										<div class="ui-input-rightimg_eye1" onClick="passwordType(1);"><img id="offline_ppp_eyehide_img" src="/image/icon_yingcang.png" height="16" width="16"></div>
+										<label id="pwdstr_2" for="password_2" class="inputpwdlable" style="display:none;"><script>I18N("h","DDNS_Password_Input");</script></label>
+									</div>
+								</td>
+							</tr>
+							<tr id="error_3" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_3" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","TR069_Certificate_Enable");</script></th>
+								<td>
+									<div class="pull-left" style="position:relative;margin-right:30px;">
+										<input style="visibility:hidden;" id="radio_certificate_yes" name="certificate_group" value="1" type="radio" checked="checked" />
+										<div style="position:absolute;left:14px;top:12px;" class="ic-radio-press" onClick="ChangeCertificateStatus(1);" id="for_radio_certificate_yes"></div>
+									</div>
+									<div class="pull-left words2"><script>I18N("h","TR069_Certificate_Yes");</script></div>
+									<div class="pull-left" style="position:relative;margin-right:16px;margin-left:54px;">
+										<input style="visibility:hidden;" id="radio_certificate_no" name="certificate_group" value="0" type="radio" />
+										<div style="position:absolute;left:0;top:12px;" class="ic-radio" onClick="ChangeCertificateStatus(0);" id="for_radio_certificate_no"></div>
+									</div>
+									<div class="pull-left words2"><script>I18N("h","TR069_Certificate_No");</script></div>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","TR069_Cycle_Report");</script></th>
+								<td>
+									<div class="pull-left" style="position:relative;margin-right:30px;">
+										<input style="visibility:hidden;" id="radio_cycle_enable" name="cycle_report_group" value="1" type="radio" checked="checked" />
+										<div style="position:absolute;left:14px;top:12px;" class="ic-radio-press" onClick="ChangeCycleReportStatus(1);" id="for_radio_cycle_enable"></div>
+									</div>
+									<div class="pull-left words2"><script>I18N("h","TR069_Cycle_Report_Enable");</script></div>
+									<div class="pull-left" style="position:relative;margin-right:16px;margin-left:40px;">
+										<input style="visibility:hidden;" id="radio_cycle_disable" name="cycle_report_group" value="0" type="radio" />
+										<div style="position:absolute;left:0;top:12px;" class="ic-radio" onClick="ChangeCycleReportStatus(0);" id="for_radio_cycle_disable"></div>
+									</div>
+									<div class="pull-left words2"><script>I18N("h","TR069_Cycle_Report_Disable");</script></div>
+								</td>
+							</tr>
+							<tr class="tr_cycle_report space"></tr>
+							<tr class="tr_cycle_report">
+								<th><script>I18N("h","TR069_Cycle_Report_Time");</script></th>
+								<td>
+									<input type="text" id="reprot_time" size="30" maxlength="10" name="reprot_time" class="styled-text">
+								</td>
+							</tr>
+							<tr id="error_4" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_4" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","TR069_Connect_Username");</script></th>
+								<td>
+									<input type="text" id="connect_username" size="30" maxlength="64" name="connect_username" class="styled-text" >
+								</td>
+							</tr>
+							<tr id="error_5" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_5" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","TR069_Connect_Password");</script></th>
+								<td>
+									<div id="div_connect_password1" class="text_eye_div">
+										<input type="password" id="connect_password_1" size="30" maxlength="63" name="connect_password_1" class="text_eye_input hiddeneye" >
+										<div class="ui-input-rightimg_eye1" onClick="ConnectPasswordType(0);"><img id="offline_ppp_eyehide_img" src="/image/icon_xianshi.png" height="16" width="16"></div>
+										<label id="connect_pwdstr_1" for="connect_password_1" class="inputpwdlable"><script>I18N("h","TR069_Connect_Password_Tips");</script></label>
+									</div>
+									<div id="div_connect_password2" class="text_eye_div" style="display:none;">
+										<input type="text" id="connect_password_2" size="30" maxlength="63" name="connect_password_2" class="text_eye_input hiddenclean">
+										<div class="ui-input-rightimg_eye1" onClick="ConnectPasswordType(1);"><img id="offline_ppp_eyehide_img" src="/image/icon_yingcang.png" height="16" width="16"></div>
+										<label id="connect_pwdstr_2" for="connect_password_2" class="inputpwdlable" style="display:none;"><script>I18N("h","TR069_Connect_Password_Tips");</script></label>
+									</div>
+								</td>
+							</tr>
+							<tr id="error_6" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_6" style="line-height:20px;"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="clearboth"></div>
+					<div style="margin-left:162px; margin-top:36px;" align="left">
+						<input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveData();">
+					</div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+		<div class="footer_placeholder"></div>
+    </div>
+	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+</body>
+<script type="text/javascript">
+Initial();
+</script>
+</html>

@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=99
+
+start ()
+{	
+	ble_enable=`uci get ble_agent.ble.enabled 2>/dev/null`
+	if [ "$ble_enable" != "1" ]; then
+		echo "BLE not enable , So exit. "  >/dev/console
+		return 1;
+	fi
+	service_debug=`uci get ble_agent.ble.service_debug 2>/dev/null`
+	if [ "$service_debug" = "1" ]; then
+		cp -rf /etc/bluedroid/bt_stack.conf.debug /etc/bluedroid/bt_stack.conf
+	else
+		cp -rf /etc/bluedroid/bt_stack.conf.normal /etc/bluedroid/bt_stack.conf
+	fi
+	/usr/sbin/ble_start.sh&
+}
+
+stop()
+{
+	killall -9 btservice
+	killall -9 ble_agent
+}

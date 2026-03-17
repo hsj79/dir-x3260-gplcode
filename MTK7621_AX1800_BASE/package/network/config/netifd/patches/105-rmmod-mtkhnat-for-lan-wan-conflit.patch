@@ -1,0 +1,20 @@
+Index: netifd-2017-01-25-650758b1/scripts/netifd-proto.sh
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/scripts/netifd-proto.sh	2021-02-18 10:02:29.938492479 +0800
++++ netifd-2017-01-25-650758b1/scripts/netifd-proto.sh	2021-02-18 10:39:05.586369116 +0800
+@@ -215,6 +215,7 @@
+                        uci_set network lan netmask "255.255.255.0"
+                        uci_commit network
+                        echo 0 >/tmp/DisConnectAllSta
++                       rmmod mtkhnat
+                }        
+                }
+                [ $len_mask -ge 3 ] && [ "$(ipcalc -n $lan_ip $mask|grep NETWORK)" == "$(ipcalc -n $wan_ip $mask|grep NETWORK)" ] && {
+@@ -241,6 +242,7 @@
+                                uci_set network lan netmask "255.255.255.0"
+                                uci_commit network
+                                echo 0 >/tmp/DisConnectAllSta
++                               rmmod mtkhnat
+                                }    
+                }
+       #echo exit------------- > /dev/console

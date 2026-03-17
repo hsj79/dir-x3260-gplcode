@@ -1,0 +1,39 @@
+Index: mapd/src/dot11_if/wapp_if.c
+===================================================================
+--- mapd.orig/src/dot11_if/wapp_if.c	2020-08-14 20:15:03.000000000 +0800
++++ mapd/src/dot11_if/wapp_if.c	2021-02-02 19:31:33.877675893 +0800
+@@ -22,6 +22,7 @@
+ #include "mapd_user_iface.h"
+ #endif
+ #include "steer_action.h"
++#include "chan_mon.h" 
+ 
+ #ifdef MAP_R2
+ #define MAX_PKT_LEN 8192
+@@ -955,6 +956,10 @@
+ 					tlv_msg->length + TLV_BUFFER_OFFSET);
+ 	mapd_printf(MSG_INFO, "%s: ENTERED Num of ch in rep=%d", __func__,
+ 					chan_rpt->ch_rep_num);
++	if(chan_rpt->info->op_class==0)
++    {
++        chan_rpt->info->op_class = chan_mon_get_op_class_frm_channel(chan_rpt->info->channel, BW_20);
++    }
+ #ifdef SUPPORT_MULTI_AP
+ 	topo_srv_parse_wapp_operating_channel_info(global, chan_rpt);
+ #endif
+Index: mapd/src/topologySrv/topologySrv.c
+===================================================================
+--- mapd.orig/src/topologySrv/topologySrv.c	2021-02-02 19:24:59.257758573 +0800
++++ mapd/src/topologySrv/topologySrv.c	2021-02-02 19:30:39.028285014 +0800
+@@ -8422,6 +8422,11 @@
+ 	struct radio_info_db *radio = NULL;
+ 
+ 	radio = topo_srv_get_radio_by_band(p1905_device, cac_tlv->cac_start.cac_channel);
++	if(!radio)  
++	{  
++		err("radio = NULL");  
++		return; 
++	}
+ 	radio->cac_channel = cac_tlv->cac_start.cac_channel;
+ 	radio->cac_enable = cac_tlv->cac_start.cac_enable;
+ 	radio->cac_timer = cac_tlv->cac_start.cac_timer;

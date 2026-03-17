@@ -1,0 +1,124 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
+@@ -7064,6 +7064,7 @@ INT RTMPAPQueryInformation(
+ 	POS_COOKIE pObj = (POS_COOKIE) pAd->OS_Cookie;
+ 	RTMP_STRING driverVersion[16];
+ 	UCHAR apidx = pObj->ioctl_if;
++	PUPLINKAP_INFO pUplinkAPInfo;/*hujian 2017-7-17 add*/
+ #ifdef CONFIG_MAP_SUPPORT
+ 	PUCHAR pStaMacAddr = NULL;
+ #endif
+@@ -8366,6 +8367,57 @@ INT RTMPAPQueryInformation(
+ 			Status = -EFAULT;
+ 
+ 		break;
++/*add by hujian 2017-7-17*/
++#ifdef APCLI_SUPPORT
++	/*WPS连接上之后获取上行ap的参数*/
++	case RT_OID_WSC_UPLINK_AP_INFO: 				   
++		MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_OFF,("#####RT_OID_WSC_UPLINK_AP_INFO"));
++		
++		if (pObj->ioctl_if_type == INT_APCLI)/*é?DD?ó?úapcli0*/
++		{
++				APCLI_MR_APIDX_SANITY_CHECK(apidx);
++				pWscControl = &pAd->StaCfg[apidx].wdev.WscControl;
++
++				wrq->u.data.length = sizeof(UPLINKAP_INFO);
++				os_alloc_mem(pAd, (UCHAR **)&pUplinkAPInfo, sizeof(UPLINKAP_INFO));
++				if (pUplinkAPInfo == NULL)
++				{
++						Status = -EFAULT;
++						MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_ERROR, ("RT_OID_WSC_UPLINK_AP_INFO fail!\n"));
++						break;
++				}
++
++				RTMPZeroMemory(pUplinkAPInfo, sizeof(UPLINKAP_INFO));
++				//pUplinkAPInfo->Channel = pAd->CommonCfg.Channel;/*上行信道*/
++
++				NdisMoveMemory(&pUplinkAPInfo->WscProfile, &pWscControl->WscProfile, sizeof(WSC_PROFILE));/*?è??profileμ?D??￠�????á11ì??D*/
++				if ((pUplinkAPInfo->WscProfile.Profile[0].AuthType == WSC_AUTHTYPE_OPEN) && (pUplinkAPInfo->WscProfile.Profile[0].EncrType == WSC_ENCRTYPE_NONE))
++				{
++						pUplinkAPInfo->WscProfile.Profile[0].KeyLength = 0;
++						NdisZeroMemory(pUplinkAPInfo->WscProfile.Profile[0].Key, 64);
++				}
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.ProfileCnt=%d\n",pUplinkAPInfo->WscProfile.ProfileCnt));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.Channel=%d\n",pUplinkAPInfo->Channel));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.ssid=%s\n",pUplinkAPInfo->WscProfile.Profile[0].SSID.Ssid));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.AuthType=%d\n",pUplinkAPInfo->WscProfile.Profile[0].AuthType));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.EncrType=%d,\n",pUplinkAPInfo->WscProfile.Profile[0].EncrType));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####pUplinkAPInfo.Key=%s,\n",pUplinkAPInfo->WscProfile.Profile[0].Key));
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("#####:length:%d,point:%p--\n",wrq->u.data.length,pUplinkAPInfo));
++				
++				if (copy_to_user(wrq->u.data.pointer, pUplinkAPInfo, wrq->u.data.length))
++				{
++						Status = -EFAULT;
++				}
++				os_free_mem(pUplinkAPInfo);
++				MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE,("Query::RT_OID_WSC_UPLINK_AP_INFO:status:%d,point:%p--\n",Status,wrq->u.data.pointer));
++		}
++		else
++		{
++				Status = -EFAULT;
++		}
++		break;
++#endif /* APCLI_SUPPORT */
++		/*hujian add end*/
+ 
+ 	case RT_OID_802_11_WSC_QUERY_PROFILE:
+ 		wrq->u.data.length = sizeof(WSC_PROFILE);
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/include/oid.h
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/include/oid.h
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/include/oid.h
+@@ -1021,6 +1021,9 @@ typedef struct _NDIS_802_11_CAPABILITY {
+ #define RT_OID_WSC_QUERY_PEER_INFO_ON_RUNNING		0x075C
+ #define RT_OID_WSC_MAC_ADDRESS						0x0760
+ 
++#define RT_OID_WSC_UPLINK_AP_INFO					0x0774
++
++
+ #ifdef LLTD_SUPPORT
+ /* for consistency with RT61 */
+ #define RT_OID_GET_PHY_MODE                         0x761
+@@ -1656,6 +1659,11 @@ typedef struct _WSC_PROFILE {
+ 	WSC_CREDENTIAL Profile[8];	/* Support up to 8 profiles */
+ } WSC_PROFILE, *PWSC_PROFILE;
+ 
++/*add by hujian 2017-7-17*/
++typedef struct _UPLINKAP_INFO {
++    UCHAR Channel; /*�ŵ�*/
++    WSC_PROFILE WscProfile;
++} UPLINKAP_INFO, *PUPLINKAP_INFO;
+ 
+ #ifdef DOT11R_FT_SUPPORT
+ typedef struct _FT_CONFIG_INFO {
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/os/linux/rt_proc.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/os/linux/rt_proc.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/os/linux/rt_proc.c
+@@ -309,9 +309,9 @@ static int wlstatus_disconnect_write_2g(
+ 		if( i != ( len -2 ) )
+ 			value *= 10;		
+ 	}
+-        printk("%ld \n",value);
++    //    printk("%ld \n",value);
+ 
+-	printk("---cut value is %ld ----\n",value);
++	//printk("---cut value is %ld ----\n",value);
+ 	
+ 	wlstatus_disconnect_flag_2g = value;	
+ 
+@@ -379,9 +379,9 @@ static int wlstatus_disconnect_write_5g(
+ 		if( i != ( len -2 ) )
+ 			value *= 10;		
+ 	}
+-        printk("%ld \n",value);
++       // printk("%ld \n",value);
+ 
+-	printk("---cut value is %ld ----\n",value);
++	//printk("---cut value is %ld ----\n",value);
+ 	
+ 	wlstatus_disconnect_flag_5g = value;	
+ 

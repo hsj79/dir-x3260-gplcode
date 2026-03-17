@@ -1,0 +1,128 @@
+--- a/pppd/plugins/rp-pppoe/discovery.c	2017-01-20 10:25:06.379002950 +0800
++++ b/pppd/plugins/rp-pppoe/discovery.c	2017-01-20 10:17:22.262981394 +0800
+@@ -20,6 +20,7 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <errno.h>
++#include <syslog.h>
+ 
+ #ifdef HAVE_SYS_TIME_H
+ #include <sys/time.h>
+@@ -524,6 +525,40 @@
+     sendPacket(conn, conn->discoverySocket, &packet, (int) (plen + HDR_SIZE));
+ }
+ 
++#define FILE_PPPOE_SESSION 	"/etc/ppp/lastsession"
++
++void savePPPoESession(PPPoEConnection *conn)
++{
++	FILE *p  = NULL;
++	char szLastPPPoESession[64] = {0};
++
++	snprintf(szLastPPPoESession, sizeof(szLastPPPoESession), 
++		"%d:%02X:%02X:%02X:%02X:%02X:%02X %02X:%02X:%02X:%02X:%02X:%02X\n", (int) ntohs(conn->session), 
++	    (unsigned) conn->peerEth[0],
++	    (unsigned) conn->peerEth[1],
++	    (unsigned) conn->peerEth[2],
++	    (unsigned) conn->peerEth[3],
++	    (unsigned) conn->peerEth[4],
++	    (unsigned) conn->peerEth[5],
++	    (unsigned) conn->myEth[0],
++	    (unsigned) conn->myEth[1],
++	    (unsigned) conn->myEth[2],
++	    (unsigned) conn->myEth[3],
++	    (unsigned) conn->myEth[4],
++	    (unsigned) conn->myEth[5]);
++
++	p = fopen(FILE_PPPOE_SESSION, "w+");
++	if (!p)
++	{
++		error("open file (savePPPoESession): %m");
++		return;
++	}
++	
++	fwrite(szLastPPPoESession, 1, strlen(szLastPPPoESession) + 1, p);
++	fclose(p);
++	return;
++}
++
+ /**********************************************************************
+ *%FUNCTION: waitForPADS
+ *%ARGUMENTS:
+@@ -610,12 +645,67 @@
+ 
+     info("PPP session is %d", (int) ntohs(conn->session));
+ 
++	savePPPoESession(conn);
+     /* RFC 2516 says session id MUST NOT be zero or 0xFFFF */
+     if (ntohs(conn->session) == 0 || ntohs(conn->session) == 0xFFFF) {
+ 	error("Access concentrator used a session value of %x -- the AC is violating RFC 2516", (unsigned int) ntohs(conn->session));
+     }
+ }
+ 
++void terminateLastSession(PPPoEConnection *conn)
++{
++	FILE *p  = NULL;
++    unsigned int peerMac[ETH_ALEN];
++    unsigned int myMac[ETH_ALEN];
++    unsigned int tmp = 0;
++	int read_count = 0;
++    int i, ses;	
++	char szLastPPPoESession[64] = {0};
++
++	p = fopen(FILE_PPPOE_SESSION, "r");
++	if (!p)
++	{
++		return;
++	}
++
++	read_count = fread(szLastPPPoESession, 1, sizeof(szLastPPPoESession), p);
++	if (read_count < strlen("0:XX:XX:XX:XX:XX:XX XX:XX:XX:XX:XX:XX") + 1)
++	{
++		error("session is incorrect.");
++		fclose(p);
++		return;
++	}
++
++    if (sscanf(szLastPPPoESession, "%d:%02x:%02x:%02x:%02x:%02x:%02x %02x:%02x:%02x:%02x:%02x:%02x",
++               &ses, &peerMac[0], &peerMac[1], &peerMac[2], &peerMac[3], &peerMac[4], &peerMac[5],
++		&myMac[0], &myMac[1], &myMac[2], &myMac[3], &myMac[4], &myMac[5]) != 13) 
++	{
++		error("Illegal value for rp_pppoe_sess option");
++		fclose(p);
++		return;		
++    }
++	
++    conn->session = htons(ses);
++    for (i=0; i<ETH_ALEN; i++) 
++	{
++        conn->peerEth[i] = (unsigned char) peerMac[i];
++        tmp = conn->myEth[i];
++        conn->myEth[i] = (unsigned char) myMac[i];
++	myMac[i] = tmp;
++    }
++    
++	fclose(p);
++	sendPADT(conn, NULL);
++
++    for (i=0; i<ETH_ALEN; i++) 
++	{
++        conn->myEth[i] = (unsigned char) myMac[i];
++    }
++
++	return;
++}
++
++
+ /**********************************************************************
+ *%FUNCTION: discovery
+ *%ARGUMENTS:
+@@ -632,6 +722,8 @@
+     int padrAttempts = 0;
+     int timeout = conn->discoveryTimeout;
+ 
++	terminateLastSession(conn);
++
+     do {
+ 	padiAttempts++;
+ 	if (padiAttempts > MAX_PADI_ATTEMPTS) {

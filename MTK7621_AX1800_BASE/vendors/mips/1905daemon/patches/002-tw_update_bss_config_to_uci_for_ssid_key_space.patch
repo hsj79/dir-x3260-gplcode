@@ -1,0 +1,20 @@
+Index: 1905daemon/src/_1905_lib_io.c
+===================================================================
+--- 1905daemon.orig/src/_1905_lib_io.c	2020-12-17 13:32:33.682903971 +0800
++++ 1905daemon/src/_1905_lib_io.c	2020-12-17 14:38:02.591010559 +0800
+@@ -189,13 +189,13 @@
+ 
+ 	pEncryption = GetEncryption(AuthMode);
+ 	pCipher = GetCipher(EncrypType);	
+-	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.ssid=%s", ifname, Ssid);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.ssid=\"%s\"", ifname, Ssid);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.encryption=%s", ifname, pEncryption);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.cipher=%s", ifname, pCipher);
+ 	system(cmdBuf);
+-	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.key=%s", ifname, WPAKey);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.key=\"%s\"", ifname, WPAKey);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.hidden=%d", ifname, hidden_ssid);
+ 	system(cmdBuf);

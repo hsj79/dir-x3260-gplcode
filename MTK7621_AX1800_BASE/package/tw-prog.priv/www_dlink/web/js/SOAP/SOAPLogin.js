@@ -1,0 +1,2 @@
+/* gitbranch:special/DIR-X3260_1.00a $ Revision:1647326 $ Date:2021-03-19_11:37:53 $ */
+function SOAPLogin(){this.Action="",this.Username="Admin",this.LoginPassword="",this.Captcha=""}function SOAPLoginResponse(){this.Challenge="",this.Cookie="",this.PublicKey=""}function SOAPGetCAPTCHAsettingResponse(){this.CaptchaUrl=""}function SOAPGetFactoryDefault(){this.IsDefault=""}SOAPLogin.prototype={};

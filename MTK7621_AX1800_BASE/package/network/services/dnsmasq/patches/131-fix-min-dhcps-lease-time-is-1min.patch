@@ -1,0 +1,40 @@
+Index: dnsmasq-2.79/src/option.c
+===================================================================
+--- dnsmasq-2.79.orig/src/option.c	2020-04-21 11:57:30.315277465 +0800
++++ dnsmasq-2.79/src/option.c	2020-04-21 11:58:39.458129765 +0800
+@@ -3001,8 +3001,15 @@
+ 		    new->lease_time = atoi(a[leasepos]) * fac;
+ 		    /* Leases of a minute or less confuse
+ 		       some clients, notably Apple's */
+-		    if (new->lease_time < 120)
+-		      new->lease_time = 120;
++		    /*
++		      因为1、这种情况很少见,且用户一般不会
++		      配这么小的租约2、页面可以配置租约为
++		      1分钟3、可能有需要配置小租约的情况
++		      所以更改最小租约限制为1分钟
++		      --liushenghui 2016-12-30
++                  */
++		    if (new->lease_time < 60)
++		      new->lease_time = 60;
+ 		  }
+ 	      }
+ 	  }
+@@ -3192,8 +3199,15 @@
+ 		  new->lease_time = atoi(a[j]) * fac; 
+ 		  /* Leases of a minute or less confuse
+ 		     some clients, notably Apple's */
+-		  if (new->lease_time < 120)
+-		    new->lease_time = 120;
++		  /*
++		      因为1、这种情况很少见,且用户一般不会
++		      配这么小的租约2、页面可以配置租约为
++		      1分钟3、可能有需要配置小租约的情况
++		      所以更改最小租约限制为1分钟
++		      --liushenghui 2016-12-30
++                 */
++		  if (new->lease_time < 60)
++		    new->lease_time = 60;
+ 		  new->flags |= CONFIG_TIME;
+ 		}
+ 	    }

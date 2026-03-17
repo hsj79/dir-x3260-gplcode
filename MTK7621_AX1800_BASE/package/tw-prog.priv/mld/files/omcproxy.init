@@ -1,0 +1,65 @@
+#!/bin/sh /etc/rc.common
+# Copyright (c) 2014 The Linux Foundation. All rights reserved.
+# Copyright (C) 2010-2014 OpenWrt.org
+
+START=99
+STOP=10
+
+. /lib/network/config.sh
+
+start() {
+	local dir=3 wan_ifname="" lan_ifname iptvwan_ifname="" voipwan_ifname="" iptv_prox="" voip_prox="" iptv_cmd="" voip_cmd="" #vlanEnable="" 
+
+	network_mode=$(uci get network.globals.network_mode 2>/dev/null)
+	if [ "$network_mode" == "bridge" -o "$network_mode" == "repeater" ] ; then
+		echo "We work in $network_mode mode, do not start omcproxy." > /dev/console;
+		return 1;
+	fi
+
+	config_load omcproxy
+	config_get_bool igmp_en config enable '0'
+	config_get_bool mld_en configv6 enable '0'
+
+	[ "$igmp_en" -eq 0 ] && dir=$(($dir - 1))
+	[ "$mld_en" -eq 0 ] && dir=$(($dir - 2))
+	
+	[ "$dir" -eq 0 ] && return 0
+
+	ubus_call "network.interface.wan" status && {
+		json_get_var wan_ifname l3_device
+		[ "x$wan_ifname" == "x" ] && json_get_var wan_ifname device
+	}
+
+	ubus_call "network.interface.lan" status && {
+		json_get_var lan_ifname l3_device
+		[ "x$lan_ifname" == "x" ] && json_get_var lan_ifname device
+		hyctl setmc $lan_ifname IgnoreTbit enable 2>/dev/null
+	}
+
+	vlanEnable=`uci get network.vlanset.vlanEnable 2>/dev/null`
+	iptvwan_ifname=`uci get network.waniptv.ifname 2>/dev/null`
+	iptv_prox=`uci get network.waniptv.MLDProxyEnabled 2>/dev/null`
+	voipwan_ifname=`uci get network.wanvoip.ifname 2>/dev/null`
+	voip_prox=`uci get network.wanvoip.MLDProxyEnabled 2>/dev/null`
+	
+	
+	if [ "$vlanEnable" = "1" ] ; then
+		if [ "x$iptvwan_ifname" != "x" -a "$iptv_prox" = "true" ] ; then
+			iptv_cmd="$iptvwan_ifname,$lan_ifname,scope=realm  "
+		fi
+	
+		if [ "x$voipwan_ifname" != "x" -a "$voip_prox" = "true" ] ; then
+			voip_cmd="$voipwan_ifname,$lan_ifname,scope=realm  "
+		fi
+	fi
+	
+	
+	omcproxy -e$dir $wan_ifname,$lan_ifname,scope=realm  $iptv_cmd  $voip_cmd & 
+
+	#switch igmpsnoop on
+}
+
+stop() {
+	#service_stop /usr/sbin/mcproxy
+	killall omcproxy 2>/dev/null
+}

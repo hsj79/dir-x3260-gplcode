@@ -1,0 +1,42 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=50
+
+SERVICE_USE_PID=1
+
+PROG=/usr/sbin/crond
+CRON_FILE="/etc/crontabs/root"
+CRON_DIR="/etc/crontabs/"
+
+
+pasre_cron_config()
+{
+
+    sed -i /wifi/d $CRON_FILE
+    sed -i /SysSchEmail/d $CRON_FILE
+    sed -i /firewall_schedule/d $CRON_FILE
+    /bin/checkschedule
+}
+
+start () {
+
+	rm -rf /var/schedule
+	mkdir -p  /var/schedule
+	loglevel=$(uci_get "system.@system[0].cronloglevel")
+	ntp_enable=$(uci_get "system.@system[0].NTP")
+	mkdir -p /var/spool/cron
+	ln -s $CRON_DIR /var/spool/cron/ 2>/dev/null
+
+	result=$(cat /tmp/sync_time | grep "ok")
+	if [[ "$result" == "sync_ok" || "$ntp_enable" == "false" ]]; then
+		pasre_cron_config
+		[ -z "$(ls $CRON_DIR )" ] && exit 1
+		service_start "$PROG" -c /etc/crontabs -l ${loglevel:-5}
+	fi
+}
+
+stop()
+{
+	 killall  crond
+}

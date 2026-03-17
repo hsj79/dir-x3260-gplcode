@@ -1,0 +1,60 @@
+
+config interface 'loopback'
+	option ifname 'lo'
+	option proto 'static'
+	option ipaddr '127.0.0.1'
+	option netmask '255.0.0.0'
+
+config globals 'globals'
+	option network_mode 'router'
+
+config interface 'lan'
+	option force_link '1'
+	option type 'bridge'
+	option ifname 'eth0 eth0.1 eth0.2 eth0.3 eth0.4'
+	option proto 'static'
+	option ipaddr '192.168.0.1'
+	option ap_ipaddr '192.168.0.50'
+	option router_ipaddr '192.168.0.1'
+	option netmask '255.255.255.0'
+	option ip6assign '60'
+	option igmp_snooping '1'
+
+config interface 'bridge6'
+	option type 'bridge'
+	option ip6assign '60'
+	option igmp_snooping '1'
+	option ifname 'br-lan'
+	option auto_dns '1'
+	option proto 'dhcpv6'
+	
+config interface 'wan'
+	option ifname 'eth1'
+	option proto 'dhcp'
+	option mtu '1500'
+	option peerdns '1'
+	option macclone '0'
+	option pppoetype 'normal'
+	option speed_duplex 'Auto Auto'
+	option enabled '1'
+
+config interface 'wan6'
+	option ifname 'eth1'
+	option proto 'autoDetect'
+	option spec 'detect'
+
+config switch	
+	option name 'switch0'	
+	option reset '1'	
+	option enable_vlan '1'
+
+config switch_vlan	
+	option device 'switch0'	
+	option vlan '1'	
+	option ports '1 2 3 4 6t'
+
+config switch_vlan	
+	option device 'switch0'	
+	option vlan '2'	
+	option ports '0 5'
+	

@@ -1,0 +1,38 @@
+#linhongqing add for sync wifi config through wired connect,after wired connect link down,wifi should be restart
+#!/bin/sh
+. /lib/functions.sh
+
+[ "$ACTION" = "ifdown" -a -n "$PORT" ] || exit 0
+
+need_restart=0
+
+check_port() {
+	local cfg="$1"
+	local port="$2"
+	config_get connect_port "$cfg" ifName
+	link_type=$(echo $connect_port | cut -c1-3)
+	if [ "$link_type" = "eth" ]; then
+		#for RE,eth0.1 is port 2, eth0.2 is port 1
+		link_port=$(echo $connect_port | cut -c6)
+		[ "${link_port}" != "${port}" ] && need_restart=1
+	fi
+}
+
+echo "[LCC] iface 35 wifi_restart start" > /dev/console
+config_load hnapagent
+config_get wifisonmode agent mode
+if [ "$wifisonmode" = "RE" ]; then
+	# commit the config, or we can't get it in config_foreach
+	uci commit hnapagent
+	config_load hnapagent
+	config_foreach check_port ifName "$PORT"
+	[ $need_restart -eq 1 ] && {
+		# set athnewind to 0
+		uci set wireless.@wifi-iface[0].athnewind=0
+		uci set wireless.@wifi-iface[3].athnewind=0
+		uci set wireless.@wifi-iface[4].athnewind=0
+		uci set wireless.@wifi-iface[7].athnewind=0
+		uci commit wireless
+		/etc/init.d/repacd restart
+	}
+fi

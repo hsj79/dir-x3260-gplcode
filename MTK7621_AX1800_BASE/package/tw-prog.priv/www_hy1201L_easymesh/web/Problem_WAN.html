@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <title>连接互联网失败</title> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style>
+.circle {
+    background-attachment: inherit;
+    background-clip: inherit;
+    background-color: rgba(255, 255, 255, 1);
+    background-image: inherit;
+    background-origin: inherit;
+    background-position: inherit;
+    background-repeat: inherit;
+    background-size: inherit;
+    border-color: rgba(255, 0, 0, 1);
+    border-radius: 32px;
+    border-style: solid;
+    border-width: 1px;
+    box-shadow: none;
+    box-sizing: border-box;
+    height: 30px;
+    left: 580px;
+    position: absolute;
+    top: 260px;
+    width: 30px;
+}
+</style>
+<script type="text/javascript">
+
+$(document).ready( function() {
+	document.title=I18N("j","Problem_Internet_Fail");//标题 连接互联网失败
+});
+
+function gotoNetwork()
+{
+	//设置cookie
+	$.cookie('problem_page', "Network.html", { path: '/' });
+	window.location.href = "Network.html";
+}
+
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white;">
+<!-------------------- Logo menu------------------------->
+	
+	
+	<div align="center">  
+		<div class="problemcontent">
+		
+		<div style="position:absolute; top:0px;left:0px;">
+		  <img width="162" height="134" src="image/tu_hulianwang.png">
+		  <div style="margin-top:18px; color:#82878d; font-size:14px;"><script>I18N("h","Home_Internet");</script><!-- 互联网 --></div>
+		</div>
+		
+		<div style="position:absolute;top:60px;left:196px; z-index:1;">
+			<img width="178" height="1" src="/image/xuxian_shouye.png">
+		</div>
+		
+		<div style="position:absolute; z-index:2; top:45px; left:260px;">
+			<img width="58" height="58" src="/image/mobile/icon_lianjie_sb.png">
+		</div>
+		<div style="position:absolute; top:0; left:408px; ">
+			<img width="194" height="134" src="/image/mobile/tu_luyouqi_01.png">
+			 <div style="margin-top:18px; color:#82878d; font-size:14px;"><script>I18N("h","Login_Router_Name");</script></div>
+		</div>
+					
+  	</div>
+	
+	<div style="margin-top:68px;" align="center" class="words1"><script>I18N("h","Problem_Internet_Fail");</script><!-- 连接互联网失败 --></div>
+  	<div style=" margin:0 auto;margin-top:28px; width:340px; text-align:left;">
+		<span class="words"><script>I18N("h","Problem_Internet_not_Connected1");</script><!-- 路由器暂时无法连接互联网，请联系宽带服务提供商。<br>或登录路由器，进入 --></span>
+		<span style="text-decoration:underline;color:#3a4954; font-size:14px; font-weight:bold;cursor:pointer" onclick="gotoNetwork();"><script>I18N("h","Problem_Internet_not_Connected2");</script><!-- "网络设置" --></span>
+		<span class="words"><script>I18N("h","Problem_Internet_not_Connected3");</script><!-- 尝试更多上网方式。 --></span>
+	</div>
+  
+   </div>	
+
+</body>
+</html>

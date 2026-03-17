@@ -1,0 +1,13 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/include/eeprom.h
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/include/eeprom.h	2020-09-22 14:39:40.490703568 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/include/eeprom.h	2020-09-22 14:45:56.818504691 +0800
+@@ -94,7 +94,7 @@
+ 
+ #ifndef EEPROM_DEFAULT_FILE_PATH
+ /* RFIC 2820 */
+-#define EEPROM_DEFAULT_FILE_PATH                     "/etc_ro/wlan/RT2880_RT2820_AP_2T3R_V1_6.bin"
++#define EEPROM_DEFAULT_FILE_PATH                      "/etc/wireless/mediatek/mt7915.eeprom.bin"
+ 
+ 
+ 

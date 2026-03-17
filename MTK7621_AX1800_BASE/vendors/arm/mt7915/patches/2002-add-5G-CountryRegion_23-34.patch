@@ -1,0 +1,159 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/rt_channel.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/common/rt_channel.c	2020-08-14 15:51:12.000000000 +0800
++++ mt_wifi/mt_wifi/embedded/common/rt_channel.c	2020-09-29 11:14:04.333392486 +0800
+@@ -307,20 +307,109 @@
+ 	{}
+ };
+ 
+-/* for JP capable of using 144 , mapping of Country_Region18 */
+-CH_DESC Country_Region23_ChDesc_5GHZ[] = {
+-	{36, 8, CHANNEL_DEFAULT_PROP},
++CH_DESC Country_Region23_ChDesc_5GHZ[] =
++{/* 52,56,60, 100,104,108,112,116,120,124,128, 149,153,157,161,165 */
++	{56, 3, CHANNEL_DEFAULT_PROP},
++	{100, 8, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region24_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 136,140,144, 149,153,157,161,165 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{136, 3, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region25_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,116, 132,136,140, 149,153,157,161,165 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{100, 5, CHANNEL_DEFAULT_PROP},
++	{132, 3, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region26_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60, 100,104,108,112,116, 132,136, 149,153,157,161,165 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 3, CHANNEL_DEFAULT_PROP},
+ 	{100, 5, CHANNEL_DEFAULT_PROP},
+-	{132, 4, CHANNEL_DEFAULT_PROP},
++	{132, 2, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region27_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,116,120,124,128,132,136,140 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{100, 11, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region28_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region29_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,116,120,124, 149,153,157,161 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{100, 7, CHANNEL_DEFAULT_PROP},
++	{149, 4, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region30_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,116,120,124,128,132,136,140, 149,153,157,161,165 */
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{100, 11, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region31_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,132,136,140*/
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{52, 4, CHANNEL_DEFAULT_PROP},
++	{100, 4, CHANNEL_DEFAULT_PROP},
++	{132, 3, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region32_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 149,153,157,161,165,169,173*/
++	{36, 4, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{169, 2, CHANNEL_DEFAULT_PROP},
+ 	{}
+ };
+ 
+-/* for JP capable of using 144 , mapping of Country_Region22 */
+-CH_DESC Country_Region24_ChDesc_5GHZ[] = {
+-	{100, 12, CHANNEL_DEFAULT_PROP},
++CH_DESC Country_Region33_ChDesc_5GHZ[] =
++{/*100,104,108,112,132,136,140*/
++	{100, 4, CHANNEL_DEFAULT_PROP},
++	{132, 3, CHANNEL_DEFAULT_PROP},
+ 	{}
+ };
+ 
++CH_DESC Country_Region34_ChDesc_5GHZ[] =
++{/* 36,40,44,48, 52,56,60,64, 100,104,108,112,132,136,140,149,153,157,161,165,169,173*/
++	{36, 8, CHANNEL_DEFAULT_PROP},
++	{100, 4, CHANNEL_DEFAULT_PROP},
++	{132, 3, CHANNEL_DEFAULT_PROP},
++	{149, 5, CHANNEL_DEFAULT_PROP},
++	{169, 2, CHANNEL_DEFAULT_PROP},
++	{}
++};
+ 
+ COUNTRY_REGION_CH_DESC Country_Region_ChDesc_5GHZ[] = {
+ 	{REGION_0_A_BAND, Country_Region0_ChDesc_5GHZ},
+@@ -348,6 +437,16 @@
+ 	{REGION_22_A_BAND, Country_Region22_ChDesc_5GHZ},
+ 	{REGION_23_A_BAND, Country_Region23_ChDesc_5GHZ},
+ 	{REGION_24_A_BAND, Country_Region24_ChDesc_5GHZ},
++	{REGION_25_A_BAND, Country_Region25_ChDesc_5GHZ},
++	{REGION_26_A_BAND, Country_Region26_ChDesc_5GHZ},
++	{REGION_27_A_BAND, Country_Region27_ChDesc_5GHZ},
++	{REGION_28_A_BAND, Country_Region28_ChDesc_5GHZ},
++	{REGION_29_A_BAND, Country_Region29_ChDesc_5GHZ},
++	{REGION_30_A_BAND, Country_Region30_ChDesc_5GHZ},
++	{REGION_31_A_BAND, Country_Region31_ChDesc_5GHZ},	
++	{REGION_32_A_BAND, Country_Region32_ChDesc_5GHZ},
++	{REGION_33_A_BAND, Country_Region33_ChDesc_5GHZ},
++	{REGION_34_A_BAND, Country_Region34_ChDesc_5GHZ},
+ 	{}
+ };
+ 
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/include/rtmp_def.h
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/include/rtmp_def.h	2020-08-14 15:51:10.000000000 +0800
++++ mt_wifi/mt_wifi/embedded/include/rtmp_def.h	2020-09-29 11:14:41.369444233 +0800
+@@ -1807,6 +1807,16 @@
+ #define REGION_22_A_BAND                  22
+ #define REGION_23_A_BAND                  23
+ #define REGION_24_A_BAND                  24
++#define REGION_25_A_BAND				  25
++#define REGION_26_A_BAND				  26
++#define REGION_27_A_BAND				  27
++#define REGION_28_A_BAND			 	  28
++#define REGION_29_A_BAND				  29
++#define REGION_30_A_BAND				  30
++#define REGION_31_A_BAND				  31
++#define REGION_32_A_BAND 				  32
++#define REGION_33_A_BAND 				  33
++#define REGION_34_A_BAND				  34
+ #define REGION_MAXIMUM_A_BAND             37
+ 
+ #define REGION_0_A_BAND_6GHZ                0

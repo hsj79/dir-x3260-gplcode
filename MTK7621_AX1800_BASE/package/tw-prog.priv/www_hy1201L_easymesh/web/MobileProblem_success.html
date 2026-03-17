@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta content="width=device-width, height=device-height,initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <title>网络连接成功</title> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style>
+*{margin:0;padding:0;list-style:none;}
+body{ font-size:62.5%;}
+</style>
+<script type="text/javascript">
+$(document).ready( function() {
+	document.title=I18N("j","Problem_Network_Connected");//标题 网络连接成功
+});
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white;">
+<!-------------------- Logo menu------------------------->
+		<div style="padding-top:45%; margin:0 auto; width:82px;" align="center">
+			<img src="/image/mobile/icon_lianjie_cg.png" width="82" height="82">
+		</div>
+		<div style="font-size:1.8em;color:#3a4046;padding-top:8%;" align="center">
+			<script>I18N("h","Problem_Internet_Connected");</script><!-- 网络连接成功，可以正常上网。 -->
+		</div>
+</body>
+</html>

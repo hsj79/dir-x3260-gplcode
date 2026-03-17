@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style>
+#content{
+background-color: #ffffff;
+}
+.tabletitle{
+	width:100%;
+	border-collapse:collapse;
+	border-bottom:1px solid #dddddd;
+	height:44px;
+	color:#3a4046;
+}
+.interval{
+	border-bottom:none;
+}
+.frequInfo{
+	font-size:1.6em;
+	text-align:left;
+	padding-left:3.33%;
+	float:left;
+	line-height:45px;
+}
+.enable_switch{
+	float:right;
+	vertical-align:middle;
+	padding-right:3.33%;
+}
+.enable_switch div{
+	height:45px;
+	display:table-cell;
+	vertical-align:middle;
+}
+.select{
+	height:18px;
+	width:18px;
+	padding-top:12.5px;
+}
+.list{
+	font-size:1.6em;
+	color:#3a4046;
+	height:42px;
+	line-height:42px;
+	padding-right:24px;
+	background-image:linear-gradient(180deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(270deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(0deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(90deg, #cccccc, #cccccc 50%, transparent 50%);
+	background-size: 0,0 ,100% 1px, 0;
+	background-repeat: no-repeat;
+	background-position: top, right top,  bottom, left top;
+	padding-bottom: 0px;
+}
+.listLastRow{
+	background-size: 0,0 ,0, 0;
+}
+.tr_white{
+    color: #3a4046;
+    font-size: 1.6em;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.table_whitelist{
+	width:100%;
+	padding-left:3.33%;
+	padding-bottom:37px;
+	background-color:white;
+}
+.gotodiv{
+	height:16px;
+}
+.gotoimage{
+	width:16px;
+	height:16px;
+}
+.table_whitelist td
+{
+	border-bottom:1px solid #dddddd;
+	height:43px;
+}
+.cancelsave{
+	background-color:transparent;
+	color:#ffffff;
+	font-size:1.4em;
+	height:50px;
+	line-height:50px;
+	width:100%;
+}
+.styled-text {
+	color: #3a4046;
+    font-size: 1.6em;
+    height: 32px;
+	padding-left:3.33%;
+    width: 90%;
+	border:0;
+}
+.input_div{
+	height:44px;
+	line-height:44px;
+	width:93.33%;
+	margin:12px 0 9px;
+	text-align:left;
+	border:1px solid #bbbbbb;
+	border-radius:3px;
+}
+</style>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var G_ssid_prefix_orig = "CMCC";//出厂状态下的前缀
+var G_ssid_prefix_awifi = "aWiFi";//开启之后的前缀
+var G_lan_mac_subfix = "";//lan mac后几位
+var SUBFIX_COUNT = 12-4;//以MAC地址后几位作为SSID后缀位数
+var G_get_ssid_24_orig = "";
+var G_get_ssid_5_orig = "";
+var isCheckboxClick = false;
+var WhiteList = [];
+var BfWhiteList = [];
+var G_List_Length=0;
+var ExistIpArray=[];
+var ExistMacArray=[];
+var ExistDnsArray=[];
+var MAX_TABLELIST_NUM=64;//表中最大规则数
+var isAddBtnClick=false;//新增规则
+var MIN_DIV_WIDTH = 200;
+function GetXML()
+{	
+	GetResult_1st();
+}
+
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetaWiFiSettings");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkSettings");
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var awifi_enable = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_enable");
+		if(awifi_enable=="0")
+		{
+			document.getElementById("awifi_checkbox_enable").checked=false;
+			document.getElementById("awifi_checkbox_statue").src = "/image/mobile/icon_chosse_guan.png";
+		}
+		else
+		{
+			document.getElementById("awifi_checkbox_enable").checked=true;
+			document.getElementById("awifi_checkbox_statue").src = "/image/mobile/icon_chosse_kai.png";
+		}
+		
+		var vendor_type = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_vendor");
+		if(vendor_type=="1")
+		{
+			document.getElementById("select_awifi_vendor").value = "1";
+		}
+		else
+		{
+			document.getElementById("select_awifi_vendor").value = "2";
+		}
+		ChangeVendorMode(vendor_type);
+		
+		var mac = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_mac");
+		G_lan_mac_subfix = mac.replace(/:|-/g,"").substring(SUBFIX_COUNT);
+		
+		G_get_ssid_24_orig = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_ssid");
+		G_get_ssid_5_orig = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_ssid");
+		
+		var whitedns = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_whitedns");
+		var whiteip = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_whiteip");
+		var whitemac = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_whitemac");
+		var wip=[];
+		var wmac=[];
+		var wdns=[];
+		
+		if(whiteip!="")
+		{
+			wip = whiteip.split(",");
+			for(var i=0;i<wip.length;i++)
+			{
+				WhiteList.push(wip[i]);
+				ExistIpArray.push(wip[i]);
+				BfWhiteList.push(wip[i]);
+			}
+		}
+		if(whitemac!="")
+		{
+			wmac = whitemac.split(",");
+			for(var i=0;i<wmac.length;i++)
+			{
+				WhiteList.push(wmac[i]);
+				ExistMacArray.push(wmac[i]);
+				BfWhiteList.push(wmac[i]);
+			}
+		}
+		if(whitedns!="")
+		{
+			wdns = whitedns.split(",");
+			for(var i=0;i<wdns.length;i++)
+			{
+				WhiteList.push(wdns[i]);
+				ExistDnsArray.push(wdns[i]);
+				BfWhiteList.push(wdns[i]);
+			}
+		}
+		
+		CreateAccessTable();
+
+	} else {
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function ChangaWiFiEnable()
+{
+	isCheckboxClick = true;
+	document.getElementById("CreatePopAlertMessage").style.display = "";
+	document.getElementById("waitCloseConfirm").style.display = "";
+}
+
+function SaveData()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML();
+			setTimeout("Save_ok()",25*1000);
+		},
+		error: function() {
+			//document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});	
+}
+
+function SetXML()
+{
+	if(isCheckboxClick)
+	{
+		var a = document.getElementById("awifi_checkbox_enable").checked;
+		if(a)
+		{
+			document.getElementById("awifi_checkbox_statue").src = "/image/mobile/icon_chosse_guan.png";
+			document.getElementById("awifi_checkbox_enable").checked = false;
+		}
+		else
+		{
+			document.getElementById("awifi_checkbox_statue").src = "/image/mobile/icon_chosse_kai.png";
+			document.getElementById("awifi_checkbox_enable").checked = true;
+		}
+	}
+
+	document.getElementById('CreatePopAlertMessage').style.display = "";
+	document.getElementById('waitCloseConfirm').style.display = "none";
+	document.getElementById('waitSave').style.display = "";
+	
+	SetResult_1st();
+}
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("awifi_checkbox_enable").checked==true)//点击打开时
+		{
+			result_xml.Set("SetaWiFiSettings/awifi_enable", "1");
+		}
+		else//点击关闭时
+		{
+			result_xml.Set("SetaWiFiSettings/awifi_enable", "0");
+		}
+		
+		result_xml.Set("SetaWiFiSettings/awifi_vendor", document.getElementById("select_awifi_vendor").value);
+		
+		HNAP.SetXMLAsync("SetaWiFiSettings", result_xml, function(xml)	{ SetResult_2nd(xml); });
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}	
+	}
+}
+function SetResult_2nd(result_xml){}
+
+function Save_ok()
+{
+	if(document.getElementById("awifi_checkbox_enable").checked == true)
+	{
+		var ishasprefix_24 = G_get_ssid_24_orig.toLowerCase().indexOf(G_ssid_prefix_awifi.toLowerCase());
+		var ishasprefix_5 = G_get_ssid_5_orig.toLowerCase().indexOf(G_ssid_prefix_awifi.toLowerCase());
+		if(ishasprefix_24 == -1)//对于于CGI中的if (strcasestr(ssidstr, "awifi") == NULL)，即原来SSID不含有aWiFi
+		{
+			setInnerText(document.getElementById("newssid_2_1"), G_ssid_prefix_awifi);//显示为aWiFi
+		}
+		else
+		{
+			setInnerText(document.getElementById("newssid_2_1"), G_get_ssid_24_orig);
+		}
+		if(ishasprefix_5 == -1)
+		{
+			setInnerText(document.getElementById("newssid_5_1"), G_ssid_prefix_awifi);//显示为aWiFi
+		}
+		else
+		{
+			setInnerText(document.getElementById("newssid_5_1"), G_get_ssid_5_orig);
+		}
+	}
+	else
+	{
+		var ishasprefix_24 = G_get_ssid_24_orig.toLowerCase().indexOf(G_ssid_prefix_awifi.toLowerCase());
+		var ishasprefix_5 = G_get_ssid_5_orig.toLowerCase().indexOf(G_ssid_prefix_awifi.toLowerCase());
+		if(ishasprefix_24 >=0)//对应于if (strcasestr(ssidstr, "awifi"))，即关闭aWiFi之后判断原来SSID是否含有aWiFi
+		{
+			setInnerText(document.getElementById("newssid_2_1"), G_ssid_prefix_orig + "-2.4G-" + G_lan_mac_subfix);
+		}
+		else
+		{
+			setInnerText(document.getElementById("newssid_2_1"), G_get_ssid_24_orig);//显示为Get的无线名称
+		}
+		if(ishasprefix_5 >=0)
+		{
+			setInnerText(document.getElementById("newssid_5_1"), G_ssid_prefix_orig + "-5G-" + G_lan_mac_subfix);
+		}
+		else
+		{
+			setInnerText(document.getElementById("newssid_5_1"), G_get_ssid_5_orig);//显示为Get的无线名称
+		}
+	}
+	
+	document.getElementById("waitSave").style.display = "none";
+	document.getElementById("Save_ok").style.display = "";
+}
+
+function saveBtn()
+{
+	isCheckboxClick = false;
+	document.getElementById("CreatePopAlertMessage").style.display = "";
+	document.getElementById("waitCloseConfirm").style.display = "";
+}
+
+$(document).ready( function() {
+	GetXML();
+	checkTimeout();
+	
+	document.title = I18N("j","aWifi_Settings");
+	document.getElementById("savebutton").value = I18N("j","Commom_Save");//保存
+	document.getElementById("btn_close_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_close_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_max_num_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_retry").value = I18N("j","Commom_Retry");//重试
+	document.getElementById("white_tpye").placeholder = I18N("j","aWifi_White_Lists_Input");
+	$("#option_kuanguang").html(I18N("j","aWifi_Vendor_Kuanguang"));
+	$("#option_xiewang").html(I18N("j","aWifi_Vendor_Xiewang"));
+	$("#option_ip").html(I18N("j","MacFilter_Destination_IP"));
+	$("#option_domain").html(I18N("j","DDNS_Domain_Name"));
+});
+
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+
+function cancelSave()
+{
+	isCheckboxClick = false;
+	document.getElementById('CreatePopAlertMessage').style.display = "none";
+	document.getElementById('waitCloseConfirm').style.display = "none";
+}
+
+function confirmSave()
+{
+	SaveData();
+}
+
+function ChangeVendorMode(type)
+{
+	if(type == "1")
+	{
+		document.getElementById("show_awifi_vendor").innerHTML = I18N("j","aWifi_Vendor_Kuanguang");
+	}
+	else
+	{
+		document.getElementById("show_awifi_vendor").innerHTML = I18N("j","aWifi_Vendor_Xiewang");
+	}
+}
+
+function showVendorSelect()
+{
+	$("body").removeClass("allow");
+	$("body").addClass("forbidden");
+
+	var mode = document.getElementById("select_awifi_vendor").value;
+	document.getElementById("vendor_kuanguang").style.display = "none";
+	document.getElementById("vendor_xiewang").style.display = "none";
+	
+	if(mode == "1")
+	{
+		document.getElementById("vendor_kuanguang").style.display = "";
+	}
+	else
+	{
+		document.getElementById("vendor_xiewang").style.display = "";
+	}
+	document.getElementById("creatPop_vendor_select").style.display = "";
+}
+
+function selectVendorType(type)
+{
+	$("body").removeClass("forbidden");
+	$("body").addClass("allow");
+	
+	ChangeVendorMode(type);
+	document.getElementById("select_awifi_vendor").value = type;
+	document.getElementById("creatPop_vendor_select").style.display = "none";
+}
+
+function CreateTable(Node,Value)
+{
+	var Table = document.getElementById(Node);
+	var Tbody = Table.getElementsByTagName('tbody')[0];
+	if(Tbody == null){
+		Tbody = document.createElement('tbody');
+	}
+	for(var i = 0; i < Value.length; i++){
+		var Tr = [];
+		Tr[i]  = document.createElement('tr');
+		var _tr = document.createElement('tr');
+		if(Value[i] == undefined) continue;
+		for(var j = 0; j < Value[i].length; j++){
+			var Td = [];
+			Td[j]  = document.createElement('td');
+			Td[j].innerHTML = Value[i][j];
+			Td[j].id    = Node + "_" + i.toString() + j.toString();
+			if(j==1){
+				Td[j].align = "right";
+				Td[j].style.width= "16px";
+			}
+			if(j==2){
+				Td[j].style.width= "4.33%";
+			}
+			Tr[i].appendChild(Td[j]);
+		}
+		Tbody.appendChild(Tr[i]);
+	}
+	Table.appendChild(Tbody);
+}
+
+function CreateAccessTable()
+{
+	if(WhiteList.length==0)
+	{
+		document.getElementById("tablelist").style.display="none";
+		return;
+	}
+	else
+	{
+		document.getElementById("tablelist").style.display="";
+	}
+	ClearTable("tablelist",1);
+	var AccessTableList=[];
+	var n=0;
+	var screenwidth = document.body.clientWidth - (document.body.clientWidth*(0.0333+0.04333) + 16 + 10);
+	var maxdivwidth = ( parseInt(screenwidth, 10) > MIN_DIV_WIDTH) ? parseInt(screenwidth, 10) : MIN_DIV_WIDTH;
+	for(var i=0;i<WhiteList.length;i++)
+	{
+		AccessTableList[n]=[];
+		
+		var outstring1 = "<div align='left' class='tr_white' style='max-width:"+ maxdivwidth +"px'>" +WhiteList[i]+ "</div>";
+		var outstring2 = "<div onclick='deleteData(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_all-del.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push("");
+		n++;
+	}
+	CreateTable("tablelist", AccessTableList);
+}
+
+function ChangeWhitelistMode(type)
+{
+	if(type == "ip")
+	{
+		document.getElementById("show_whitelist_type").innerHTML = I18N("j","MacFilter_Destination_IP");
+	}
+	else if(type == "mac")
+	{
+		document.getElementById("show_whitelist_type").innerHTML = "MAC";
+	}
+	else
+	{
+		document.getElementById("show_whitelist_type").innerHTML = I18N("j","DDNS_Domain_Name");
+	}
+}
+
+function showWhitelistSelect()
+{
+	$("body").removeClass("allow");
+	$("body").addClass("forbidden");
+
+	var mode = document.getElementById("select_protype").value;
+	document.getElementById("whitelist_type_ip").style.display = "none";
+	document.getElementById("whitelist_type_mac").style.display = "none";
+	document.getElementById("whitelist_type_dns").style.display = "none";
+	
+	if(mode == "ip")
+	{
+		document.getElementById("whitelist_type_ip").style.display = "";
+	}
+	else if(mode == "mac")
+	{
+		document.getElementById("whitelist_type_mac").style.display = "";
+	}
+	else
+	{
+		document.getElementById("whitelist_type_dns").style.display = "";
+	}
+	document.getElementById("creatPop_whitelist_type_select").style.display = "";
+}
+
+function selectWhitelistType(type)
+{
+	//允许背景滚动
+	$("body").removeClass("forbidden");
+	$("body").addClass("allow");
+	
+	ChangeWhitelistMode(type);
+	document.getElementById("select_protype").value = type;
+	document.getElementById("creatPop_whitelist_type_select").style.display = "none";
+}
+
+function AddCancle()
+{
+	document.getElementById("add_whitelist_part").style.display = "none";
+	document.getElementById("awifi_setting_part").style.display="";
+	isAddBtnClick=false;
+	hideAllErrorInfo();
+}
+
+function Add()
+{
+	var row_num=WhiteList.length;
+	if(row_num >= MAX_TABLELIST_NUM)
+	{
+		document.getElementById("createPop_Maclist_Max_Num").style.display = "";
+		return false;
+	}
+	
+	isAddBtnClick=true;
+	document.getElementById("select_protype").value="ip";
+	document.getElementById("white_tpye").value="";
+	document.getElementById("awifi_setting_part").style.display="none";
+	document.getElementById("add_whitelist_part").style.display = "";
+	ChangeWhitelistMode("ip");
+}
+
+	
+function closeCreateRulePOP()
+	{
+		WhiteList = [];
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			WhiteList.push(ExistIpArray[i]);
+		}
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			WhiteList.push(ExistMacArray[i]);
+		}
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			WhiteList.push(ExistDnsArray[i]);
+		}
+		SaveData_Whitelist();
+	}
+	
+	function  AddList()
+	{
+	  var result=verifyInput();
+	  if(result)
+	  {
+		closeCreateRulePOP();
+	  }
+	  
+	}
+	
+	function deleteData(id)
+	{
+		macflag = 0;
+		ipflag = 0;
+		dnsflag = 0;
+		WhiteList.splice(id,1);
+		
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			macflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistMacArray[i] == WhiteList[j])
+				{
+					macflag = 1;
+					break;
+				}
+			}
+			if(macflag == 0)
+				ExistMacArray.splice(i,1);
+		}
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			ipflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistIpArray[i] == WhiteList[j])
+				{
+					ipflag = 1;
+					break;
+				}	
+			}
+			if(ipflag == 0)
+				ExistIpArray.splice(i,1);
+		}
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			dnsflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistDnsArray[i] == WhiteList[j])
+				{
+					dnsflag = 1;
+					break;
+				}	
+			}
+			if(dnsflag == 0)
+				ExistDnsArray.splice(i,1);
+		}
+		SaveData_Whitelist();
+	}
+	
+	function SaveData_Whitelist()
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML_Whitelist();
+			},
+			error: function() {
+				//document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+	}
+	
+function SetXML_Whitelist() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById('waitSave').style.display = "";
+	SetResult_Whitelist_1st();
+}
+function SetResult_Whitelist_1st() {
+	var setIp = "";
+	var setMac = "";
+	var setDns = "";
+
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+	
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			setIp = setIp + ExistIpArray[i] + ",";
+		}
+		setIp=setIp.substring(0,setIp.length-1);
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			setMac = setMac + ExistMacArray[i] + ",";
+		}
+		setMac=setMac.substring(0,setMac.length-1);
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			setDns = setDns + ExistDnsArray[i] + ",";
+		}
+		setDns=setDns.substring(0,setDns.length-1);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whiteip", setIp);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whitemac", setMac);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whitedns", setDns);
+		HNAP.SetXMLAsync("SetaWiFiSettingsWhiteList", result_xml, function(xml)	{	SetResult_Whitelist_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_Whitelist_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetaWiFiSettingsWhiteListResponse/SetaWiFiSettingsWhiteListResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_Whitelist_2nd");
+		}
+		window.location.reload();
+	}
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}	
+function hideAllErrorInfo()
+{
+	$("#error_1").hide();
+}
+function verifyInput()//验证输入有效性
+{
+	hideAllErrorInfo();
+	var whitetype=$("#white_tpye").val();
+	var checkprotype=document.getElementById("select_protype").value;
+
+	if(isAddBtnClick)//新增规则
+	{
+		if(checkprotype == "mac")
+		{
+			var MacResult=checkMacAddr(whitetype);
+			switch(MacResult)
+			{
+				case ERR_MAC_FORMAT:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacFormat"));
+					return false;
+				case ERR_MAC_GROUP:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacGroup"));
+					return false;
+				case ERR_MAC_ZERO:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacZero"));
+					return false;
+				case ERR_MAC_BROAD:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacBroad"));
+					return false;
+				case ERR_MAC_EMPTY:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacEmpty"));
+					return false;
+			}
+			//MAC地址冲突验证
+			if(($.inArray(whitetype,ExistMacArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacConflict"));
+				return false;
+			}
+			ExistMacArray.push(whitetype);
+		}	
+		else if(checkprotype == "ip")
+		{
+			if("" == whitetype)
+			{
+				showErr("error_1","errorinfo_1","Err_Network_StaticIPNULL");
+				return false;
+			}
+			if("" != whitetype)
+			{	
+				if(ERR_INPUT_INVALID == checkInputStr(whitetype))
+				{
+					showErr("error_1","errorinfo_1",I18N("j","Err_MacFilter_SrcIpAddrSpace"));
+					return false;
+				}
+				var IPresult=checkIpAddr(whitetype);
+				switch(IPresult)
+				{
+					case ERR_IP_NOTNUMBER:
+					case ERR_IP_FORMAT:
+					case ERR_IP_ALLZERO:
+					case ERR_IP_ALLONE:
+					case ERR_IP_INVALID:
+					case ERR_IP_FIRSTZERO:
+					case ERR_IP_LOOP:
+					case ERR_IP_GROUP:
+						showErr("error_1","errorinfo_1","Err_Network_IpAddrFormat");
+						return false;
+				}
+			}
+			if(($.inArray(whitetype,ExistIpArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_IP_Conflict");
+				return false;
+			}
+			ExistIpArray.push(whitetype);
+		}
+		else if(checkprotype == "dns")
+		{
+			if("" == whitetype)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_Domain_Empty");
+				return false;
+			}
+			if(($.inArray(whitetype,ExistDnsArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_Domain_Conflict");
+				return false;
+			}
+			ExistDnsArray.push(whitetype);
+		}
+		
+	}
+	return true;
+}
+
+function MaclistMaxNumConfirm()
+{
+	document.getElementById("createPop_Maclist_Max_Num").style.display = "none";
+}
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar">
+<div class="clearboth" align="center" id="content">
+	<div id="awifi_setting_part">
+		<div style="padding:0 3%;text-align: center;background-color:#3e4954;" class="headerline" align="center"><script>I18N("h","aWifi_Settings");</script>
+			<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;width:23px;float:left" src="/image/mobile/icon_back.png" align="left">
+			<div style="float:right;width:23px;height:1px;visibility:hidden"><script>I18N("h","Commom_Save");</script></div>
+		</div>
+		<div style="background-color:#edeff2;padding-left:3.33%">
+			<div style="height:13px"></div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","aWifi_Change_Settings_Tips");</script>
+			</div>
+		</div>
+		
+		<div class="tabletitle">
+			<div class="frequInfo" ><script>I18N("h","aWifi_Enable");</script></div>
+			<div class="enable_switch" align="right">
+				<div onclick="ChangaWiFiEnable()">
+					<img id="awifi_checkbox_statue" class="checkbox_switch" src="/image/mobile/icon_chosse_kai.png" align="right" />
+					<input type="checkbox" id="awifi_checkbox_enable" checked name="awifi_checkbox_enable" style="display:none" />
+				</div>
+			</div>
+		</div>
+		
+		<div style="padding:3px 0 0 3.33%;">
+			<div style="padding:12px 0;border-bottom:1px solid #dddddd;font-size:1.4em;color:#3a4046">
+				<div class="pull-left"><script>I18N("h","aWifi_Vendor_Select");</script></div>
+				<div class="pull-right" style="padding-right:3.33%;" onclick="showVendorSelect();">
+					<span id="show_awifi_vendor" style="margin-right:5px;color:#b6b7b8;"></span>
+					<img src="/image/mobile/icon_next.png" style="width:10px;height:10px;vertical-align:middle;padding-bottom:2px;" />
+				</div>
+				<div style="display:none;">
+					<select id="select_awifi_vendor">
+						<option id="option_kuanguang" value="1"></option>
+						<option id="option_xiewang" value="2"></option>
+					</select>
+				</div>
+				<div class="clearboth"></div>
+			</div>
+		</div>
+		<div align="center" style="margin:30px 0 12px;">
+			<input type="button" value="保存" id="savebutton" class="styled_button_s" onClick="saveBtn();">
+		</div>
+	
+		<div style="margin-top:12px;background-color:#edeff2;padding:0 3.33%">
+			<div style="height:13px"></div>
+			<div style="height:32px;line-height:32px;font-size:1.4em;">
+				<div class="pull-left" style="color:#82878d;"><script>I18N("h","aWifi_White_Lists");</script></div>
+				<div class="pull-right" style="color:#399de3;"><span onClick="Add()"><script>I18N("h","aWifi_White_Lists_Add");</script></span></div>
+			</div>
+		</div>
+		<div style="padding-top:10px;padding-left:3.33%;text-align:left;color:#82878d;font-size:1.2em;">
+			<script>I18N("h","aWifi_White_Lists_Description");</script>
+		</div>
+		<div id="" class="clearboth line"></div>
+		<table class="table_whitelist" cellspacing="0" cellpadding="0" id="tablelist"></table>
+	</div>
+	
+	<div align="center" id="add_whitelist_part" style="height:100%;display:none;">
+		<table style="background-color:#3e4954; width:100%" cellspacing="0" cellpadding="0" align="center" border="0">
+			<tr>
+				<td style="width:66px;padding-left:3.33%;" class="cancelsave" align="left" onclick="AddCancle();" ><script>I18N("h","Commom_Cancel");</script></td>
+				<td style="text-align:center;color:#ffffff;font-size:1.9em"><script>I18N("h","aWifi_White_Lists_Add");</script></td>
+				<td style="width:66px;padding-right:3.33%;" class="cancelsave" align="right" onclick="AddList();" ><script>I18N("h","Commom_Save");</script></td>
+			</tr>
+		</table>
+		<div style="background-color:#edeff2;height:24px;"></div>
+		<div class="input_div">
+			<input type="text" id="white_tpye" size="30" placeholder="请输入白名单" name="white_tpye" class="styled-text" maxlength="256">
+		</div>
+		<div id="error_1" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+			</div>
+			<div id="errorinfo_1" class="errorinfo">
+			</div>
+		</div>
+		<div style="padding:3px 0 0 3.33%;">
+			<div style="padding:12px 0;border-bottom:1px solid #dddddd;border-top:1px solid #dddddd;font-size:1.4em;color:#3a4046">
+				<div class="pull-left"><script>I18N("h","aWifi_White_Lists_Type");</script></div>
+				<div class="pull-right" style="padding-right:3.33%;" onclick="showWhitelistSelect();">
+					<span id="show_whitelist_type" style="margin-right:5px;color:#b6b7b8;"><script>I18N("h","MacFilter_Destination_IP");</script></span>
+					<img src="/image/mobile/icon_next.png" style="width:10px;height:10px;vertical-align:middle;padding-bottom:2px;" />
+				</div>
+				<div style="display:none;">
+					<select name="select_protype" id="select_protype">
+						<option id="option_ip" value="ip"></option>
+						<option value="mac">MAC</option>
+						<option id="option_domain" value="dns"></option>
+					</select>
+				</div>
+				<div class="clearboth"></div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="CreatePopAlertMessage" style="display:none">
+		<div id="AlertPopRect" style="top:25%;">
+			<div id="AlertPopBody">
+				<img id="img_loading_big" class="loading_big" src="/image/mobile/white_background.png">
+				<div class="myAlertPop_div_b" id="waitCloseConfirm" style="display:none">
+					<center style="font-size: 1.4em;height:97px;padding:0 33px;">
+						<div align="left" id="close_wifi_tips" style="padding-top:11px">
+							<script>I18N("h","aWifi_Save_Tips1");</script>
+						</div>
+						<div align="left" style="padding-top:7px">
+							<script>I18N("h","aWifi_Save_Tips2");</script>
+						</div>
+					</center>
+					<div style="height:44px;" align="center">
+						<span style="width:50%"><input type="button" id="btn_close_cancel" value="取消" class="styled_button_left" style="" onClick="cancelSave();"></span><span><input type="button" id="btn_close_confirm" value="确认" class="styled_button_right" onClick="confirmSave();"></span>
+					</div>
+				</div>
+				<div class="myAlertPop_div_b" id="waitSave" style="display:none;width:100%;height:100%">
+					<center>
+						<div>
+							<img style="padding-top:20px;width:43px;height:43px" src="/image/mobile/Wait.gif">
+						</div>
+						<div style="line-height:14px;padding:13px 33px 0;font-size:1.4em;">
+							<script>I18N("h","MobileNetwork_Settings_Saving");</script>
+						</div>
+					</center>
+				</div>
+				<div align="center" class="myAlertPop_div_b" id="Save_ok" border="0" cellspacing="0" style="top:35px;display:none">
+					<div style="height:63px;margin-bottom:5px;">
+						<div style="line-height:21px;font-size:1.4em;color:#3a4046;padding:0px 33px;text-align:left">
+							<script>I18N("h","MobileWireless_Reboot_Complete_Reconnect_WiFi");</script>
+						</div>
+					</div>
+					<div id="newssid_2_1" class="div_new_ssid" style="font-size:1.4em;text-align:center;padding-top:0px;line-height:21px;color:#82878d">
+						CMCC-2.4G_xxxx
+					</div>
+					<div id="newssid_5_1" class="div_new_ssid" style="font-size:1.4em;text-align:center;padding-top:0px;line-height:21px;color:#82878d">
+						CMCC-2.4G_xxxx
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none" id="DetectRouterConnection">
+		<div id="AlertPopRect">
+			<div id="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png">
+				<div class="myAlertPop_div_b">
+					<div style="height:62px;padding:17px 18px;text-align:left;font-size: 1.4em;">
+						<div><script>I18N("h","MobileNetwork_Router_not_Connected1");</script></div>
+						<div align="left" style="padding-top:7px"><script>I18N("h","MobileNetwork_Router_not_Connected2");</script></div>
+					</div>
+					<div align="center">
+						<span><input type="button" id="btn_retry" value="重试" class="styled_button_retry" onClick="SaveData();"></span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="creatPop_vendor_select" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div style="margin:0 auto;position:relative;top:30%;padding:12px 0;width:290px;background-color:white;border-radius:3px;">
+			<div style="color:#82878d;margin-left:24px;">
+				<div onclick="selectVendorType('1');" class="list" align="left">
+					<script>I18N("h","aWifi_Vendor_Kuanguang");</script>
+					<img id="vendor_kuanguang" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectVendorType('2');" class="list listLastRow" align="left">
+					<script>I18N("h","aWifi_Vendor_Xiewang");</script>
+					<img id="vendor_xiewang" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="creatPop_whitelist_type_select" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div style="margin:0 auto;position:relative;top:30%;padding:12px 0;width:290px;background-color:white;border-radius:3px;">
+			<div style="color:#82878d;margin-left:24px;">
+				<div onclick="selectWhitelistType('ip');" class="list" align="left">
+					<script>I18N("h","MacFilter_Destination_IP");</script>
+					<img id="whitelist_type_ip" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectWhitelistType('mac');" class="list" align="left">
+					<script>I18N("h","MAC");</script>
+					<img id="whitelist_type_mac" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectWhitelistType('dns');" class="list listLastRow" align="left">
+					<script>I18N("h","DDNS_Domain_Name");</script>
+					<img id="whitelist_type_dns" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="createPop_Maclist_Max_Num" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div class="AlertPopRect_repeat">
+			<div class="AlertPopBody_repeat">
+				<img class="loading_big" src="/image/mobile/white_background.png" />
+				<div class="myAlertPop_div_b">
+					<center style="height:90px;padding:0 33px;">
+						<div style="line-height:21px;color:#82878d;font-size:1.4em;padding-top:23px;">
+							<script>I18N("h","aWifi_White_Lists_MaxNum");</script>
+						</div>
+					</center>
+					<div style="height:44px;" align="center">
+						<input type="button" value="确定" class="styled_button_retry" onClick="MaclistMaxNumConfirm();" id="btn_max_num_confirm">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>

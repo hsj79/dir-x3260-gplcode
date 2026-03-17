@@ -1,0 +1,29 @@
+#!/bin/sh
+
+. /usr/share/libubox/jshn.sh
+
+quickVpnEnable=`uci get quickvpn.strongswan.enabled`
+SPIIPv4Enable=`uci get AdvFirewall.FirewallSettings.SPIIPv4Enable`
+vpn_client_ip=`uci get quickvpn.strongswan.vpn_client_ip`
+
+json_init
+json_load "$(ubus -S call network.interface.wan status)"
+json_get_var wan_ifname l3_device 
+
+if [ $quickVpnEnable = '1' ]
+then
+	iptables -w -t nat -I prerouting_rule -p udp --dport 4500 -j ACCEPT 2>/dev/null 1>&2
+	iptables -w -t nat -I prerouting_rule -p udp --dport 500 -j ACCEPT 2>/dev/null 1>&2 
+	iptables -w -t nat -I prerouting_rule -p udp --dport 1701 -j ACCEPT 2>/dev/null 1>&2
+	iptables -w -t nat -I prerouting_rule -p ESP -j ACCEPT 2>/dev/null 1>&2
+	iptables -w -t filter -A input_wan_rule -p UDP --dport 1701 -j ACCEPT 2>/dev/null 1>&2 
+	iptables -w -t filter -A input_wan_rule -p UDP --dport 500 -j ACCEPT 2>/dev/null 1>&2  
+	iptables -w -t filter -A input_wan_rule -p UDP --dport 4500 -j ACCEPT 2>/dev/null 1>&2 
+	iptables -w -t filter -A input_wan_rule -p ESP -j ACCEPT 2>/dev/null 1>&2
+	#iptables -w -t nat -A zone_wan_postrouting -s $vpn_client_ip/24 -j MASQUERADE 2>/dev/null 1>&2
+	#iptables -w -t filter -I FORWARD -i ppp+ -m state --state NEW -j ACCEPT 2>/dev/null 1>&2
+	iptables -w -t filter -I FORWARD -i ppp+ -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null 1>&2
+fi
+
+
+

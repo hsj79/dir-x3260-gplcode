@@ -1,0 +1,618 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/common/cmm_info.c
++++ mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+@@ -7904,6 +7904,64 @@ static INT dump_mac_table(RTMP_ADAPTER *
+ 	return TRUE;
+ }
+ 
++//T&W 2019-10-14  add connect status, code from zegnqinghuang 
++int wlconfig_assoc_flag_2g_7622 = 0;
++int wlconfig_assoc_flag_5g_7622 = 0;
++
++EXPORT_SYMBOL(wlconfig_assoc_flag_2g_7622);
++EXPORT_SYMBOL(wlconfig_assoc_flag_5g_7622);
++
++INT	Show_Assoc_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg)
++{
++	INT i;
++	INT flag_2g = 0, flag_5g = 0;
++	POS_COOKIE pObj;
++ 	UCHAR ifIndex;
++
++	pObj = (POS_COOKIE) pAd->OS_Cookie;
++	if (pObj->ioctl_if_type != INT_APCLI)
++ 		return FALSE;
++
++ 	ifIndex = pObj->ioctl_if;
++ 	for (i=0; VALID_UCAST_ENTRY_WCID(pAd, i); i++)
++	{
++	
++		/*copy from 7615*/
++		PMAC_TABLE_ENTRY pEntry = &pAd->MacTab.Content[i];
++ 		STA_TR_ENTRY *tr_entry = &pAd->MacTab.tr_entry[i];
++		if ((IS_ENTRY_APCLI(pEntry)
++
++			)
++			&& (pEntry->Sst == SST_ASSOC))
++		{
++			if((WPA_802_1X_PORT_SECURED == tr_entry->PortSecured))
++			{
++				if (pEntry->wdev == &pAd->ApCfg.ApCliTab[ifIndex].wdev) {
++					if(pEntry->wdev->channel >= 36)
++						flag_5g = 1;
++					else
++						flag_2g = 1;
++					//flag = 1;
++				}	
++             	break;
++			}
++			
++		}
++		
++	} 
++
++	if(1 == flag_2g)
++		wlconfig_assoc_flag_2g_7622 = 1;
++	else
++		wlconfig_assoc_flag_2g_7622 = 0;
++
++	if(1 == flag_5g)
++		wlconfig_assoc_flag_5g_7622 = 1;
++	else
++		wlconfig_assoc_flag_5g_7622 = 0;
++	
++	return TRUE;
++}
+ 
+ INT Show_MacTable_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg)
+ {
+Index: mt7622_mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/ap/ap_cfg.c
++++ mt7622_mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+@@ -2192,6 +2192,7 @@ static struct {
+ 	{"ACLRejectCount",				Show_ACLRejectCount_Proc},
+ #endif/*ACL_BLK_COUNT_SUPPORT*/
+ 	{"stainfo",			    Show_MacTable_Proc},
++	{"assoc",           Show_Assoc_Proc}, //T&W 2013-12-20 linsd add connect status, code from chenqi 
+ #ifdef MEM_ALLOC_INFO_SUPPORT
+ 	{"meminfo",			Show_MemInfo_Proc},
+ 	{"pktmeminfo",		Show_PktInfo_Proc},
+Index: mt7622_mt_wifi/mt_wifi/embedded/include/rtmp.h
+===================================================================
+--- mt7622_mt_wifi/mt_wifi/embedded/include/rtmp.h
++++ mt7622_mt_wifi.orig/mt_wifi/embedded/include/rtmp.h
+@@ -3417,6 +3417,11 @@ typedef struct _MAC_TABLE_ENTRY {
+ 	UCHAR RSNIE_Len;
+ 	UCHAR RSN_IE[MAX_LEN_OF_RSNIE];
+ 	UCHAR CMTimerRunning;
++
++	USHORT PortSecured;
++	/*T&W add by sudenghai 2015-1-4 for identify fake connection*/
++	BOOLEAN PortTrueSecured;	/*T&W See if Port is real true secure */
++	
+ 	NDIS_802_11_PRIVACY_FILTER PrivacyFilter;	/* PrivacyFilter enum for 802.1X */
+ 
+ 	UCHAR bssid[MAC_ADDR_LEN];
+@@ -11253,6 +11258,10 @@ INT Set_WifiFwdBridge_Proc(IN PRTMP_ADAP
+ 
+ INT Set_RateAdaptInterval(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ 
++//T&W 2013-12-20 linsd add connect status, code from chenqi 
++INT	Show_Assoc_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
++//T&W 2013-12-20 linsd add connect status, code from chenqi 
++
+ INT Show_DescInfo_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ INT Show_MacTable_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ 
+Index: mt7622_mt_wifi/mt_wifi/embedded/security/cmm_wpa.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/security/cmm_wpa.c
++++ mt7622_mt_wifi/mt_wifi/embedded/security/cmm_wpa.c
+@@ -5452,6 +5452,11 @@ skip_ptk:
+ 	WPABuildPairMsg3(pAd, pSecConfig, pEntry);
+ }
+ 
++int wlstatus_disconnect_flag_2g_7622 = 0;
++int wlstatus_disconnect_flag_5g_7622 = 0;
++
++EXPORT_SYMBOL(wlstatus_disconnect_flag_2g_7622);
++EXPORT_SYMBOL(wlstatus_disconnect_flag_5g_7622);
+ 
+ VOID PeerPairMsg3Action(
+ 	IN PRTMP_ADAPTER    pAd,
+@@ -5500,6 +5505,20 @@ VOID PeerPairMsg3Action(
+ 		pEntry->AllowUpdateRSC = FALSE;
+ 		MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("%s(%d): update CCMP_BC_PN to %llu\n",
+ 			__FUNCTION__, pEntry->wcid, pEntry->CCMP_BC_PN[kid]));
++		if(pEntry->CCMP_BC_PN[kid] == 0)
++		{
++			//if(&pAd->StaCfg[ifIndex].wdev.channel>= 36)
++				wlstatus_disconnect_flag_5g_7622 = 1;
++			//else
++				wlstatus_disconnect_flag_2g_7622 = 1;
++		}
++		else
++		{
++			//if(&pAd->ApCfg.ApCliTab[ifIndex].wdev.channel >= 36)
++				wlstatus_disconnect_flag_5g_7622 = 0;
++			//else
++				wlstatus_disconnect_flag_2g_7622 = 0;
++		}
+ #ifdef MAC_REPEATER_SUPPORT
+ 		/* sync PN of ApCli entry as the time rept rekey */
+ 		if (pAd->ApCfg.bMACRepeaterEn == TRUE) {
+Index: mt7622_mt_wifi/mt_wifi/include/os/rt_linux.h
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/include/os/rt_linux.h
++++ mt7622_mt_wifi/mt_wifi/include/os/rt_linux.h
+@@ -1921,5 +1921,10 @@ VOID starv_timeout_log_basic(struct star
+ void os_system_tx_queue_dump(PNET_DEV dev);
+ #endif /*CONFIG_DBG_QDISC*/
+ 
++/* zengqinghuang 20191012 */
++extern int wl_apcli_status_proc_init(void);
++extern int wl_apcli_status_proc_exit(void);
++/* zengqinghuang 20191012 */
++
+ #endif /* __RT_LINUX_H__ */
+ 
+Index: mt7622_mt_wifi/mt_wifi/os/linux/pci_main_dev.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/pci_main_dev.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/pci_main_dev.c
+@@ -34,7 +34,7 @@
+ #include "rt_os_net.h"
+ #include <linux/pci.h>
+ #include "rt_config.h"
+-
++#include "os/rt_linux.h"
+ #if (KERNEL_VERSION(3, 8, 0) <= LINUX_VERSION_CODE)
+ #define DEVEXIT
+ #define DEVEXIT_P
+@@ -567,6 +567,10 @@ int __init rt_pci_init_module(void)
+ 	 *								"\tBBP:120824\n"
+ 	 *								"\tRF :120813\n"));
+ 	 */
++/* Zengqinghuang 20191012 */
++	wl_apcli_status_proc_init();
++/* Zengqinghuang 20191012 */
++
+ #if (KERNEL_VERSION(2, 5, 0) <= LINUX_VERSION_CODE)
+ 	return pci_register_driver(&rt_pci_driver);
+ #else
+Index: mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/rt_proc.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+@@ -60,8 +60,368 @@ int wl_proc_exit(void);
+ #define PROCREG_DIR             "rt2880"
+ #endif /* PROCREG_DIR */
+ 
+-#if defined(CONFIG_PROC_FS) && defined(VIDEO_TURBINE_SUPPORT)
++#if defined(CONFIG_PROC_FS) //&& defined(VIDEO_TURBINE_SUPPORT)
+ extern struct proc_dir_entry *procRegDir;
++
++/*T&W 2013-12-20 start  linsd copy code from chenqi for associated status*/
++static struct proc_dir_entry *wlconfig; // 2013-12-20 for associated status
++extern int wlconfig_assoc_flag_2g_7622; // 20191014 for 2g associated status
++extern int wlconfig_assoc_flag_5g_7622; // 20191014 for 5g associated status
++
++ssize_t wlconfig_assoc_read_2g(struct file *file, char __user *buffer,
++						size_t count, loff_t *ppos)
++{
++    int iLen = 0;
++
++    sprintf(buffer, "%d\n", wlconfig_assoc_flag_2g_7622);
++    iLen = strlen(buffer);
++
++    if (iLen <= *ppos)
++    {
++        return 0;
++    }
++    iLen -= *ppos;
++
++    *ppos += iLen;
++    return iLen;
++}
++
++
++/*
++*   funcname: wlconfig_assoc_write
++*
++*/
++ssize_t wlconfig_assoc_write_2g( struct file *filp, const char __user *buff,size_t len, loff_t *data )
++{	
++	unsigned int a[20];
++	int i;
++	unsigned long int value = 0;
++
++	if( len > 6 )
++	{
++		printk("you input feed time is too long !\n");
++		return -1;
++	}
++	
++	for(i=0; i<len; i++) 
++	{
++		a[i] = *(buff+i);
++	}
++
++	for( i = 0 ; i < len-1 ; i++ )
++	{
++		if( a[i] >= 48 && a[i] <= 57 )      /*'0'<=argv[j]<='9'*/
++		{
++			a[i] -= 48;
++		}
++		else
++		{  
++			printk("you input data is invalid ! \n");
++			return -1;
++		}
++	}
++        printk("\n");
++	for( i = 0 ; i < len-1; i++ )
++	{
++		value += a[i];
++		if( i != ( len -2 ) )
++			value *= 10;		
++	}
++        printk("%ld \n",value);
++
++	printk("---cut value is %ld ----\n",value);
++	
++	wlconfig_assoc_flag_2g_7622 = value;	
++
++
++	return len;
++
++}
++
++ssize_t wlconfig_assoc_read_5g(struct file *file, char __user *buffer,
++						size_t count, loff_t *ppos)
++{
++    int iLen = 0;
++
++    sprintf(buffer, "%d\n", wlconfig_assoc_flag_5g_7622);
++    iLen = strlen(buffer);
++
++    if (iLen <= *ppos)
++    {
++        return 0;
++    }
++    iLen -= *ppos;
++
++    *ppos += iLen;
++    return iLen;
++}
++
++
++/*
++*   funcname: wlconfig_assoc_write
++*
++*/
++ssize_t wlconfig_assoc_write_5g( struct file *filp, const char __user *buff,size_t len, loff_t *data )
++{	
++	unsigned int a[20];
++	int i;
++	unsigned long int value = 0;
++
++	if( len > 6 )
++	{
++		printk("you input feed time is too long !\n");
++		return -1;
++	}
++	
++	for(i=0; i<len; i++) 
++	{
++		a[i] = *(buff+i);
++	}
++
++	for( i = 0 ; i < len-1 ; i++ )
++	{
++		if( a[i] >= 48 && a[i] <= 57 )      /*'0'<=argv[j]<='9'*/
++		{
++			a[i] -= 48;
++		}
++		else
++		{  
++			printk("you input data is invalid ! \n");
++			return -1;
++		}
++	}
++        printk("\n");
++	for( i = 0 ; i < len-1; i++ )
++	{
++		value += a[i];
++		if( i != ( len -2 ) )
++			value *= 10;		
++	}
++        printk("%ld \n",value);
++
++	printk("---cut value is %ld ----\n",value);
++	
++	wlconfig_assoc_flag_5g_7622 = value;	
++
++
++	return len;
++
++}
++
++/*
++*   funcname: wlconfig_module_init
++*
++*/
++
++struct file_operations proc_fops_wlconfig_2g={
++    .read=wlconfig_assoc_read_2g,
++    .write=wlconfig_assoc_write_2g,
++    .owner=THIS_MODULE,
++};
++
++struct file_operations proc_fops_wlconfig_5g={
++    .read=wlconfig_assoc_read_5g,
++    .write=wlconfig_assoc_write_5g,
++    .owner=THIS_MODULE,
++};
++
++static int __init wlconfig_module_init( void )
++{
++    struct proc_dir_entry *iwconfig_assoc_2g, *iwconfig_assoc_5g;
++	iwconfig_assoc_2g = proc_create("iwconfig_assoc_flag_2g", 0x0644, wlconfig, &proc_fops_wlconfig_2g);
++	iwconfig_assoc_5g = proc_create("iwconfig_assoc_flag_5g", 0x0644, wlconfig, &proc_fops_wlconfig_5g);
++
++	return 0;
++}
++static int __init wlconfig_module_exit( void )
++{
++	remove_proc_entry("iwconfig_assoc_flag_2g", wlconfig);
++	remove_proc_entry("iwconfig_assoc_flag_5g", wlconfig);
++	
++	return 0;
++}
++
++
++/* 2013-12-20 end */
++
++
++/*T&W 2018-08-11 for reconnect status*/
++static struct proc_dir_entry *wlstatus; // 2018-08-11 for reconnect status
++extern int wlstatus_disconnect_flag_2g_7622; // 2018-08-11 for reconnect status
++extern int wlstatus_disconnect_flag_5g_7622; // 2018-08-11 for reconnect status
++
++ssize_t wlstatus_disconnect_read_2g(struct file *file, char __user *buffer,
++						size_t count, loff_t *ppos)
++{
++    int iLen = 0;
++
++    sprintf(buffer, "%d\n", wlstatus_disconnect_flag_2g_7622);
++    iLen = strlen(buffer);
++
++    if (iLen <= *ppos)
++    {
++        return 0;
++    }
++    iLen -= *ppos;
++
++    *ppos += iLen;
++    return iLen;
++}
++
++
++/*
++*   funcname: wlstatus_disconnect_write
++*
++*/
++ssize_t wlstatus_disconnect_write_2g( struct file *filp, const char __user *buff,size_t len, loff_t *data )
++{	
++	unsigned int a[20];
++	int i;
++	unsigned long int value = 0;
++
++	if( len > 6 )
++	{
++		printk("you input feed time is too long !\n");
++		return -1;
++	}
++	
++	for(i=0; i<len; i++) 
++	{
++		a[i] = *(buff+i);
++	}
++
++	for( i = 0 ; i < len-1 ; i++ )
++	{
++		if( a[i] >= 48 && a[i] <= 57 )      /*'0'<=argv[j]<='9'*/
++		{
++			a[i] -= 48;
++		}
++		else
++		{  
++			printk("you input data is invalid ! \n");
++			return -1;
++		}
++	}
++        printk("\n");
++	for( i = 0 ; i < len-1; i++ )
++	{
++		value += a[i];
++		if( i != ( len -2 ) )
++			value *= 10;		
++	}
++    //    printk("%ld \n",value);
++
++	//printk("---cut value is %ld ----\n",value);
++	
++	wlstatus_disconnect_flag_2g_7622 = value;	
++
++
++	return len;
++
++}
++
++ssize_t wlstatus_disconnect_read_5g(struct file *file, char __user *buffer,
++						size_t count, loff_t *ppos)
++{
++    int iLen = 0;
++
++    sprintf(buffer, "%d\n", wlstatus_disconnect_flag_5g_7622);
++    iLen = strlen(buffer);
++
++    if (iLen <= *ppos)
++    {
++        return 0;
++    }
++    iLen -= *ppos;
++
++    *ppos += iLen;
++    return iLen;
++}
++
++
++/*
++*   funcname: wlstatus_disconnect_write
++*
++*/
++ssize_t wlstatus_disconnect_write_5g( struct file *filp, const char __user *buff,size_t len, loff_t *data )
++{	
++	unsigned int a[20];
++	int i;
++	unsigned long int value = 0;
++
++	if( len > 6 )
++	{
++		printk("you input feed time is too long !\n");
++		return -1;
++	}
++	
++	for(i=0; i<len; i++) 
++	{
++		a[i] = *(buff+i);
++	}
++
++	for( i = 0 ; i < len-1 ; i++ )
++	{
++		if( a[i] >= 48 && a[i] <= 57 )      /*'0'<=argv[j]<='9'*/
++		{
++			a[i] -= 48;
++		}
++		else
++		{  
++			printk("you input data is invalid ! \n");
++			return -1;
++		}
++	}
++        printk("\n");
++	for( i = 0 ; i < len-1; i++ )
++	{
++		value += a[i];
++		if( i != ( len -2 ) )
++			value *= 10;		
++	}
++       // printk("%ld \n",value);
++
++	//printk("---cut value is %ld ----\n",value);
++	
++	wlstatus_disconnect_flag_5g_7622 = value;	
++
++
++	return len;
++
++}
++/*
++*   funcname: wlstatus_module_init
++*
++*/
++struct file_operations proc_fops_wlstatus_2g={
++    .read=wlstatus_disconnect_read_2g,
++    .write=wlstatus_disconnect_write_2g,
++    .owner=THIS_MODULE,
++};
++struct file_operations proc_fops_wlstatus_5g={
++    .read=wlstatus_disconnect_read_5g,
++    .write=wlstatus_disconnect_write_5g,
++    .owner=THIS_MODULE,
++};
++
++static int __init wlstatus_module_init( void )
++{
++    struct proc_dir_entry *wlstatus_disconnect_2g, *wlstatus_disconnect_5g;
++	wlstatus_disconnect_2g = proc_create("wlstatus_disconnect_flag_2g_7622", 0x0644, wlstatus, &proc_fops_wlstatus_2g);
++	wlstatus_disconnect_5g = proc_create("wlstatus_disconnect_flag_5g_7622", 0x0644, wlstatus, &proc_fops_wlstatus_5g);
++	
++	return 0;
++}
++static int __init wlstatus_module_exit( void )
++{
++	remove_proc_entry("wlstatus_disconnect_flag_2g_7622", wlstatus);
++	remove_proc_entry("wlstatus_disconnect_flag_5g_7622", wlstatus);
++	
++	return 0;
++}
++
++/* 2018-08-11 end */
++#if defined(VIDEO_TURBINE_SUPPORT)
+ extern BOOLEAN UpdateFromGlobal;
+ AP_VIDEO_STRUCT GLOBAL_AP_VIDEO_CONFIG;
+ /*struct proc_dir_entry *proc_ralink_platform, *proc_ralink_wl, *proc_ralink_wl_video; */
+@@ -525,6 +885,7 @@ int wl_video_proc_exit(void)
+ 
+ 	return 0;
+ }
++#endif
+ 
+ int wl_proc_init(void)
+ {
+@@ -555,6 +916,51 @@ int wl_proc_exit(void)
+ #endif /* VIDEO_TURBINE_SUPPORT */
+ 	return 0;
+ }
++
++int wl_apcli_status_proc_init(void)
++{
++	/*Add by T&W*/
++	if (wlconfig == NULL)
++		wlconfig = proc_mkdir("apcli_assoc", NULL);
++	if(wlconfig)
++	{
++		wlconfig_module_init();
++	}
++	if (wlstatus == NULL)
++		wlstatus = proc_mkdir("apcli_disconnect", NULL);
++	if(wlstatus)
++	{
++		wlstatus_module_init();
++	}
++
++	return 0;
++}
++
++int wl_apcli_status_proc_exit(void)
++{
++#ifdef VIDEO_TURBINE_SUPPORT
++	if (proc_ralink_wl_video) {
++		wl_video_proc_exit();
++		remove_proc_entry("Video", proc_ralink_wl);
++	}
++	if (proc_ralink_wl)
++		remove_proc_entry("wl", procRegDir);
++#endif /* VIDEO_TURBINE_SUPPORT */
++
++	if (wlconfig)
++		wlconfig_module_exit();
++	
++	if (wlstatus)
++		wlstatus_module_exit();
++	remove_proc_entry("apcli_assoc", NULL);
++	remove_proc_entry("apcli_disconnect", NULL);
++	wlconfig = NULL;
++	wlstatus = NULL;
++	pr_info("[%s] - Remove proc entry\n", __FUNCTION__);
++	
++	return 0;
++}
++
+ #else
+ int wl_proc_init(void)
+ {

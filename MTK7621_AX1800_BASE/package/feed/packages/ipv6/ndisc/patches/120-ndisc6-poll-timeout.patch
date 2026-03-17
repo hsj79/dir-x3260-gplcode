@@ -1,0 +1,26 @@
+Index: ndisc6-1.0.2/src/ndisc.c
+===================================================================
+--- ndisc6-1.0.2.orig/src/ndisc.c	2011-02-20 21:48:34.000000000 +0800
++++ ndisc6-1.0.2/src/ndisc.c	2017-10-10 18:07:50.017469896 +0800
+@@ -579,6 +579,9 @@
+ {
+ 	struct timespec now, end;
+ 	unsigned responses = 0;
++	
++	unsigned loop_timeout = 3; //s
++	struct timespec loop_now;
+ 
+ 	/* computes deadline time */
+ 	mono_gettime (&now);
+@@ -603,6 +606,11 @@
+ 				val = 0;
+ 		}
+ 
++		mono_gettime (&loop_now);
++		if ((loop_now.tv_sec - loop_timeout) >= now.tv_sec) {
++			return -1;
++		}
++
+ 		val = poll (&(struct pollfd){ .fd = fd, .events = POLLIN }, 1, val);
+ 		if (val < 0)
+ 			break;

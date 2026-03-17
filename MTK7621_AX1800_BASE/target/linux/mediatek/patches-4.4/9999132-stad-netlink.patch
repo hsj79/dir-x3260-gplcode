@@ -1,0 +1,189 @@
+--- a/net/bridge/br_fdb.c	2020-06-30 11:45:24.828399615 +0800
++++ b/net/bridge/br_fdb.c	2020-06-30 11:58:49.246158600 +0800
+@@ -27,6 +27,136 @@
+ #include <net/switchdev.h>
+ #include "br_private.h"
+ 
++#include <linux/if.h>
++#include <linux/socket.h>
++#include <linux/netlink.h>
++
++#define MAX_PAYLOAD 4500
++struct sock *sta_msg_sock = NULL;
++#define NETLINK_STA_MSG 29
++static int g_pid = 0, g_recv = 0;
++
++void sta_msg_send(char *data, u_int32_t data_len) 
++{
++	struct sk_buff *skb;
++	struct nlmsghdr *nlh = NULL;
++	u_int8_t *nldata = NULL; 
++	if(!data_len)
++           return;
++
++	if(g_recv)
++	{ 
++        	skb = nlmsg_new(data_len, GFP_ATOMIC);
++       			if (!skb) {
++           			printk("%s: No memory, info_cmd = %s\n", __func__, data);
++           			return;
++       		}
++
++       		nlh = nlmsg_put(skb, 0, 0, 0, data_len, 0); 
++		if (!nlh) {
++           		printk("%s: nlmsg_put() failed, info_cmd = %s\n", __func__, data);
++	   		kfree_skb(skb);
++           		return;
++       		}
++        
++        	nldata = NLMSG_DATA(nlh);
++        	memcpy(nldata, data, data_len);
++        	//printk("wf start send = %s\n", data); 
++        	NETLINK_CB(skb).portid = 0;        /* from kernel */
++        	NETLINK_CB(skb).dst_group = 0;  /* unicast */
++        	netlink_unicast(sta_msg_sock, skb, g_pid, MSG_DONTWAIT);
++	}
++}
++
++static void sta_msg_netlink_receive(struct sk_buff *__skb)
++{ 
++          struct sk_buff *skb;
++          struct nlmsghdr *nlh = NULL;
++          u_int8_t *data = NULL;
++          u_int32_t uid, pid, seq;
++          
++            
++        if ((skb = skb_get(__skb)) !=NULL){
++      
++                      /* process netlink message pointed by skb->data */
++                      nlh = nlmsg_hdr(skb);
++                      g_pid = nlh->nlmsg_pid;
++                      
++                      
++                     data = NLMSG_DATA(nlh);
++                      g_recv = 1;
++                      //printk("recv skb from user space uid:%d pid:%d seq:%d,\n",uid,pid,seq);
++                      printk("recv is :%s\n",(char *)data);
++                      kfree_skb(skb);      
++          }
++  //       #endif
++          return ;
++}
++
++typedef struct sta_msg{
++	u_int8_t type;
++	u_int8_t mac_addr[6];
++	u_int32_t access_time;
++};
++
++void sta_change_msg(struct net_bridge_fdb_entry *f, int change)
++{
++		
++		struct sta_msg sta_msg;
++		
++		if(!f)
++			return;
++
++
++		memset(&sta_msg, 0, sizeof(struct sta_msg));
++		
++		if(!change)
++		{
++			sta_msg.type = 0;
++			memcpy(sta_msg.mac_addr, f->addr.addr, 6);
++			sta_msg.access_time = jiffies_delta_to_clock_t(jiffies - f->used);			
++		}
++		else
++		{
++			sta_msg.type = 1;
++			memcpy(sta_msg.mac_addr, f->addr.addr, 6);
++			sta_msg.access_time = jiffies_delta_to_clock_t(jiffies - f->used);	
++		}
++               if(!f->is_local) sta_msg_send((char *)&sta_msg, sizeof(struct sta_msg));     
++}
++
++
++
++
++int sta_change_msg_netlink_init(void)
++{
++   	struct netlink_kernel_cfg cfg = {
++                .groups         = 1,
++                .input          = sta_msg_netlink_receive,
++	};
++
++
++    if (sta_msg_sock == NULL) {
++        sta_msg_sock = (struct sock *)netlink_kernel_create(&init_net, NETLINK_STA_MSG,
++                                   &cfg);
++
++        if (sta_msg_sock == NULL) {
++            printk("%s NETLINK_KERNEL_CREATE FAILED\n", __func__);
++           return -ENODEV;
++        }
++    }
++            
++    return 0;  
++}
++
++int sta_change_msg_netlink_delete(void)
++{
++    if (sta_msg_sock) {
++        sock_release(sta_msg_sock->sk_socket);
++        sta_msg_sock = NULL;
++    }
++    return 0;
++}
+ static struct kmem_cache *br_fdb_cache __read_mostly;
+ static struct net_bridge_fdb_entry *fdb_find(struct hlist_head *head,
+ 					     const unsigned char *addr,
+@@ -44,6 +174,9 @@
+ 					 sizeof(struct net_bridge_fdb_entry),
+ 					 0,
+ 					 SLAB_HWCACHE_ALIGN, NULL);
++
++	sta_change_msg_netlink_init();
++	
+ 	if (!br_fdb_cache)
+ 		return -ENOMEM;
+ 
+@@ -54,6 +187,7 @@
+ void br_fdb_fini(void)
+ {
+ 	kmem_cache_destroy(br_fdb_cache);
++	sta_change_msg_netlink_delete();
+ }
+ 
+ 
+@@ -147,6 +281,7 @@
+ 
+ static void fdb_delete(struct net_bridge *br, struct net_bridge_fdb_entry *f)
+ {
++	sta_change_msg(f, 0);
+ 	if (f->is_static)
+ 		fdb_del_hw_addr(br, f->addr.addr);
+ 
+@@ -546,6 +681,7 @@
+ 
+ 	fdb_add_hw_addr(br, addr);
+ 	fdb_notify(br, fdb, RTM_NEWNEIGH);
++	sta_change_msg(fdb, 1);
+ 	return 0;
+ }
+ 
+@@ -605,6 +741,7 @@
+ 				if (unlikely(added_by_user))
+ 					fdb->added_by_user = 1;
+ 				fdb_notify(br, fdb, RTM_NEWNEIGH);
++				sta_change_msg(fdb, 1);
+ 			}
+ 		}
+ 		/* else  we lose race and someone else inserts
+@@ -821,6 +958,7 @@
+ 	if (modified) {
+ 		fdb->updated = jiffies;
+ 		fdb_notify(br, fdb, RTM_NEWNEIGH);
++		sta_change_msg(fdb, 1);
+ 	}
+ 
+ 	return 0;

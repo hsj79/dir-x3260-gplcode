@@ -1,0 +1,41 @@
+Index: ppp-default/ppp-2.4.7/pppd/demand.c
+===================================================================
+--- ppp-2.4.7.orig/pppd/demand.c	2020-05-20 09:15:48.008891262 +0800
++++ ppp-2.4.7/pppd/demand.c	2020-05-23 09:03:36.049612436 +0800
+@@ -290,7 +290,35 @@
+     if ((PPP_PROTOCOL(frame) & 0x8000) != 0)
+ 	return 0;		/* shouldn't get any of these anyway */
+     if (!active_packet(frame, len))
+-	return 0;
++		return 0;
++#if 0// debug, print the 32bits of the packet
++	IPCPDEBUG(("PPP_PROTOCOL(frame) =%0x\n",PPP_PROTOCOL(frame)));
++	info("PPP_PROTOCOL(frame) =%0x\n",PPP_PROTOCOL(frame) );
++	info("frame_part1=%0x %0x %0x %0x %0x %0x %0x %0x \n", ((u_char *)frame)[0],((u_char *)frame)[1],((u_char *)frame)[2],((u_char *)frame)[3],((u_char *)frame)[4],((u_char *)frame)[5],((u_char *)frame)[6],((u_char *)frame)[7]);
++	info("frame_part2=%0x %0x %0x %0x %0x %0x %0x %0x \n", ((u_char *)frame)[8],((u_char *)frame)[9],((u_char *)frame)[10],((u_char *)frame)[11],((u_char *)frame)[12],((u_char *)frame)[13],((u_char *)frame)[14],((u_char *)frame)[15]);
++	info("frame_part3=%0x %0x %0x %0x %0x %0x %0x %0x \n", ((u_char *)frame)[16],((u_char *)frame)[17],((u_char *)frame)[18],((u_char *)frame)[19],((u_char *)frame)[20],((u_char *)frame)[21],((u_char *)frame)[22],((u_char *)frame)[23]);
++	info("frame_part4=%0x %0x %0x %0x %0x %0x %0x %0x \n", ((u_char *)frame)[24],((u_char *)frame)[25],((u_char *)frame)[26],((u_char *)frame)[27],((u_char *)frame)[28],((u_char *)frame)[29],((u_char *)frame)[30],((u_char *)frame)[31]);
++#endif 
++	//if ip+icmp+destination unreachable
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x01&&((u_char *)frame)[24]==0x03)
++		return 0;
++	//if ip+tcp+RST OR FIN
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x06&&(((u_char *)frame)[37]&0x05))
++		return 0;
++
++	//if ppp+udp+ntp(0x21+0x11+0x007b)
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x11&&((u_char *)frame)[26]==0x00&&((u_char *)frame)[27]==0x7b)
++		return 0;
++	//if ppp+udp+ssdp_dst(0x21+0x11+0x076c)
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x11&&((u_char *)frame)[26]==0x07&&((u_char *)frame)[27]==0x6c)
++		return 0;
++	//if ppp+udp+ssdp_src(0x21+0x11+0x076c)
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x11&&((u_char *)frame)[24]==0x07&&((u_char *)frame)[25]==0x6c)
++		return 0;
++	if(PPP_PROTOCOL(frame) ==0x21&&((u_char *)frame)[13]==0x02) //IGMP  ip+igmp
++		return 0;
++	if(PPP_PROTOCOL(frame) ==0x57)//ipv6
++		return 0;
+ 
+     pkt = (struct packet *) malloc(sizeof(struct packet) + len);
+     if (pkt != NULL) {

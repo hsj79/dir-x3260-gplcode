@@ -1,0 +1,161 @@
+Index: mt_wifi/mt_wifi/embedded/ap/ap_autoChSel.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/ap/ap_autoChSel.c
++++ mt_wifi/mt_wifi/embedded/ap/ap_autoChSel.c
+@@ -65,7 +65,8 @@ ULONG AutoChBssSearchWithSSID(
+ 	IN UCHAR Channel,
+ 	IN struct wifi_dev *pwdev)
+ {
+-	UCHAR i;
++	//UCHAR i;
++	UINT i;
+ 	UCHAR BandIdx = HcGetBandByWdev(pwdev);
+ 	AUTO_CH_CTRL *pAutoChCtrl = HcGetAutoChCtrlbyBandIdx(pAd, BandIdx);
+ 	PBSSINFO pBssInfoTab = pAutoChCtrl->pBssInfoTab;
+Index: mt_wifi/mt_wifi/embedded/fsm/fsm_sync.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/fsm/fsm_sync.c
++++ mt_wifi/mt_wifi/embedded/fsm/fsm_sync.c
+@@ -1239,9 +1239,9 @@ static VOID sync_fsm_scan_req_action(str
+ 		NdisGetSystemUpTime(&ScanInfo->LastScanTime);
+ 		ScanInfo->ScanChannelCnt = 0;
+ 		RTMPCancelTimer(&ScanCtrl->ScanTimer, &Cancelled);
+-		sync_fsm_enqueue_req(wdev);
+ 		ScanCtrl->BssType = BssType;
+-		ScanCtrl->ScanType = ScanType;
++		ScanCtrl->ScanType = ScanType;		
++		sync_fsm_enqueue_req(wdev);
+ 		ScanCtrl->SsidLen = SsidLen;
+ 		NdisMoveMemory(ScanCtrl->Ssid, Ssid, SsidLen);
+ #ifdef OFFCHANNEL_SCAN_FEATURE
+Index: mt_wifi/mt_wifi/embedded/mgmt/bss_ops.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/mgmt/bss_ops.c
++++ mt_wifi/mt_wifi/embedded/mgmt/bss_ops.c
+@@ -501,9 +501,10 @@ VOID BssTableInit(BSS_TABLE *Tab)
+  */
+ ULONG BssTableSearch(BSS_TABLE *Tab, UCHAR *pBssid, UCHAR Channel)
+ {
+-	UCHAR i;
++	//UCHAR i;
++	UINT i;
+ 
+-	for (i = 0; i < Tab->BssNr && Tab->BssNr < MAX_LEN_OF_BSS_TABLE; i++) {
++	for (i = 0; i < Tab->BssNr && Tab->BssNr <= MAX_LEN_OF_BSS_TABLE; i++) {
+ 		/*
+ 			Some AP that support A/B/G mode that may used the same BSSID on 11A and 11B/G.
+ 			We should distinguish this case.
+@@ -525,9 +526,10 @@ ULONG BssSsidTableSearch(
+ 	IN UCHAR	 SsidLen,
+ 	IN UCHAR	 Channel)
+ {
+-	UCHAR i;
++	//UCHAR i;
++	UINT i;
+ 
+-	for (i = 0; i < Tab->BssNr  && Tab->BssNr < MAX_LEN_OF_BSS_TABLE; i++) {
++	for (i = 0; i < Tab->BssNr  && Tab->BssNr <= MAX_LEN_OF_BSS_TABLE; i++) {
+ 		/* Some AP that support A/B/G mode that may used the same BSSID on 11A and 11B/G.*/
+ 		/* We should distinguish this case.*/
+ 		/*		*/
+@@ -549,9 +551,10 @@ ULONG BssTableSearchWithSSID(
+ 	IN UCHAR	 SsidLen,
+ 	IN UCHAR	 Channel)
+ {
+-	UCHAR i;
++	//UCHAR i;
++	UINT i;
+ 
+-	for (i = 0; i < Tab->BssNr  && Tab->BssNr < MAX_LEN_OF_BSS_TABLE; i++) {
++	for (i = 0; i < Tab->BssNr  && Tab->BssNr <= MAX_LEN_OF_BSS_TABLE; i++) {
+ 		if ((((Tab->BssEntry[i].Channel <= 14) && (Channel <= 14)) ||
+ 			 ((Tab->BssEntry[i].Channel > 14) && (Channel > 14))) &&
+ 			MAC_ADDR_EQUAL(&(Tab->BssEntry[i].Bssid), Bssid) &&
+@@ -567,9 +570,10 @@ ULONG BssTableSearchWithSSID(
+ 
+ ULONG BssSsidTableSearchBySSID(BSS_TABLE *Tab, UCHAR *pSsid, UCHAR SsidLen)
+ {
+-	UCHAR i;
++	//UCHAR i;
++	UINT i;
+ 
+-	for (i = 0; i < Tab->BssNr  && Tab->BssNr < MAX_LEN_OF_BSS_TABLE; i++) {
++	for (i = 0; i < Tab->BssNr  && Tab->BssNr <= MAX_LEN_OF_BSS_TABLE; i++) {
+ 		if (SSID_EQUAL(pSsid, SsidLen, Tab->BssEntry[i].Ssid, Tab->BssEntry[i].SsidLen))
+ 			return i;
+ 	}
+@@ -580,9 +584,10 @@ ULONG BssSsidTableSearchBySSID(BSS_TABLE
+ 
+ VOID BssTableDeleteEntry(BSS_TABLE *Tab, UCHAR *pBssid, UCHAR Channel)
+ {
+-	UCHAR i, j;
++	//UCHAR i, j;
++	UINT i, j;
+ 
+-	for (i = 0; i < Tab->BssNr && Tab->BssNr < MAX_LEN_OF_BSS_TABLE; i++) {
++	for (i = 0; i < Tab->BssNr && Tab->BssNr <= MAX_LEN_OF_BSS_TABLE; i++) {
+ 		if ((Tab->BssEntry[i].Channel == Channel) &&
+ 			(MAC_ADDR_EQUAL(Tab->BssEntry[i].Bssid, pBssid))) {
+ 			UCHAR *pOldAddr = NULL;
+@@ -1180,9 +1185,8 @@ ULONG BssTableSetEntry(
+ #ifdef APCLI_SUPPORT
+ 			for (i = 0; i < pAd->ApCfg.ApCliNum; i++) {
+ 				pApCliEntry = &pAd->StaCfg[i];
+-
+-				if (MAC_ADDR_EQUAL(pApCliEntry->MlmeAux.Bssid, ie_list->Bssid)
+-					|| SSID_EQUAL(pApCliEntry->MlmeAux.Ssid, pApCliEntry->MlmeAux.SsidLen, ie_list->Ssid, ie_list->SsidLen)) {
++				if ((!MAC_ADDR_EQUAL(pApCliEntry->MlmeAux.Bssid, ZERO_MAC_ADDR) && MAC_ADDR_EQUAL(pApCliEntry->MlmeAux.Bssid, ie_list->Bssid))
++					|| (pApCliEntry->MlmeAux.SsidLen> 0 && SSID_EQUAL(pApCliEntry->MlmeAux.Ssid, pApCliEntry->MlmeAux.SsidLen, ie_list->Ssid, ie_list->SsidLen))) {
+ 					bInsert = TRUE;
+ 					break;
+ 				}
+@@ -1192,14 +1196,14 @@ ULONG BssTableSetEntry(
+ 
+ 			if (
+ #ifdef CONFIG_STA_SUPPORT
+-				!STA_STATUS_TEST_FLAG(pStaCfg, fSTA_STATUS_MEDIA_STATE_CONNECTED) ||
++				(pStaCfg && (!STA_STATUS_TEST_FLAG(pStaCfg, fSTA_STATUS_MEDIA_STATE_CONNECTED))) ||
+ #endif
+ #ifdef CONFIG_AP_SUPPORT
+ 				!OPSTATUS_TEST_FLAG(pAd, fOP_STATUS_MEDIA_STATE_CONNECTED) ||
+ #endif
+ 				!OPSTATUS_TEST_FLAG(pAd, fOP_AP_STATUS_MEDIA_STATE_CONNECTED)) {
+-				if (MAC_ADDR_EQUAL(ScanCtrl->Bssid, ie_list->Bssid) ||
+-					SSID_EQUAL(ScanCtrl->Ssid, ScanCtrl->SsidLen, ie_list->Ssid, ie_list->SsidLen)
++				if ((!MAC_ADDR_EQUAL(ScanCtrl->Bssid, ZERO_MAC_ADDR) && MAC_ADDR_EQUAL(ScanCtrl->Bssid, ie_list->Bssid)) || 
++					(ScanCtrl->SsidLen > 0 && SSID_EQUAL(ScanCtrl->Ssid, ScanCtrl->SsidLen, ie_list->Ssid, ie_list->SsidLen))
+ #ifdef APCLI_SUPPORT
+ 					|| bInsert
+ #endif /* APCLI_SUPPORT */
+Index: mt_wifi/mt_wifi/embedded/sta/sta.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/sta/sta.c
++++ mt_wifi/mt_wifi/embedded/sta/sta.c
+@@ -2246,7 +2246,9 @@ BOOLEAN ApCliAutoConnectExec(
+ 	IN  PRTMP_ADAPTER   pAd,
+ 	IN struct wifi_dev *wdev)
+ {
+-	UCHAR			ifIdx, CfgSsidLen, entryIdx;
++	//UCHAR			ifIdx, CfgSsidLen, entryIdx;
++	UCHAR           ifIdx, CfgSsidLen;
++	UINT            entryIdx;
+ 	RTMP_STRING *pCfgSsid;
+ 	BSS_TABLE		*pScanTab, *pSsidBssTab;
+ 	POS_COOKIE pObj = (POS_COOKIE) pAd->OS_Cookie;
+Index: mt_wifi/mt_wifi/os/linux/rt_main_dev.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/os/linux/rt_main_dev.c
++++ mt_wifi/mt_wifi/os/linux/rt_main_dev.c
+@@ -782,6 +782,12 @@ INT rt28xx_ioctl(PNET_DEV net_dev, struc
+ 
+ 	ASSERT(ops->ioctl);
+ 
++	if ((wdev->if_dev == NULL) || 
++        ((wdev->if_dev != NULL) && !(RTMP_OS_NETDEV_STATE_RUNNING(wdev->if_dev)))) { 
++        /* the interface is down, so we can not send probe response */ 
++        return -ENETDOWN; 
++	} 
++
+ 	if (ops->ioctl)
+ 		ret = ops->ioctl(net_dev, rq, cmd);
+ 	else

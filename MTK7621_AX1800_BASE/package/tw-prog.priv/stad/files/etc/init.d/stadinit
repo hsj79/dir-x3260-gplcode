@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=99
+
+SERVICE_USE_PID=1
+
+start()
+{
+	isFactoryMode=`uci get system.@system[0].factory_mode 2>/dev/null`
+	if [ "$isFactoryMode" = "1" ]; then
+		echo "script[S99stadinit] current mode is Factory Mode , So exti. "  >/dev/console
+		return 1;
+	fi
+
+	stad 1 &
+	stad 2 &
+}
+
+stop()
+{
+	killall -9 stad
+}

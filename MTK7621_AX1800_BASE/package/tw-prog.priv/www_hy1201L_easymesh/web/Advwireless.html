@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style type="text/css">
+.td_pw_mode ul[class="sbOptions"]
+{
+	max-height:120px !important;
+}
+</style>
+<script type="text/javascript">
+var channel_hide165;
+
+var HNAP = new HNAP_XML();
+function Load_HTML()	
+{	
+	GetXML();
+}
+
+function changecheckbox(checkbox_on_off_id,checkbox_id)
+{
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;  
+	}
+}
+
+//开启2.4G无线网络开关
+function ChangeWlanStatus2g()
+{
+	changecheckbox("wlanopen_status_24","wlanopen_enable_24");
+}
+
+function ChangeProtestIntervalStatus2g()
+{
+	changecheckbox("2gprotest_interval_status","2gprotest_interval_enable");
+}
+
+function ChangeWmmStatus()
+{
+	changecheckbox("wmm_status","wmm_open_off");
+}
+
+function change_mode_24(mode)
+{
+	if (mode == "b/g" || mode == "b" || mode == "g") {
+		document.getElementById("band_24").style.display = "none";
+		document.getElementById("empty_1").style.display = "none";
+		document.getElementById("gi_24").style.display = "none";
+		document.getElementById("empty_2").style.display = "none";
+	} else {
+		document.getElementById("band_24").style.display = "";
+		document.getElementById("empty_1").style.display = "";
+		document.getElementById("gi_24").style.display = "";
+		document.getElementById("empty_2").style.display = "";
+	}
+}
+
+function hideChannel(channel)
+{
+	if("40"==channel || "80"==channel || "20/40/80"==channel)//隐藏165信道
+	{
+		DeleteChannel_165();
+	}
+	else
+	{
+		AddChannel_165();
+	}
+	var mode_5 = document.getElementById("5gwlan_mode").value;
+	if(mode_5 == "a" && channel_hide165 == "165")
+	{
+		AddChannel_165();//因为a模式下隐藏了带宽，但是实际还是能获取到值来判断，如果为a模式且为165信道就要显示165信道而不仅仅根据带宽
+		document.getElementById("5gwlan_channel").value = channel_hide165;
+	}
+	$("#5gwlan_channel").selectbox('detach');
+	$("#5gwlan_channel").selectbox();
+}
+
+//	a/n和n下隐藏80M和自动带宽
+function hideBandwidth5g(mode)
+{
+	if(mode == "n_5g" || mode == "a/n")
+	{
+		if($("#option_bw_auto_5g").length > 0)
+		{
+			$("#option_bw_auto_5g").remove();//n和a/n下隐藏20/40/80(自动带宽)
+		}
+		if($("#option_bw_80_5g").length > 0)
+		{
+			$("#option_bw_80_5g").remove();//n和a/n下隐藏80M带宽
+		}
+		var band_5 = document.getElementById("5gwlan_band").value;
+		if(band_5 == "20")
+		{
+			AddChannel_165();//如果是20M带宽，显示165信道
+		}
+	}
+	else
+	{
+		if($("#option_bw_auto_5g").length == 0)
+		{
+			$("#5gwlan_band").prepend('<option id="option_bw_auto_5g" value="20/40/80">'+I18N("j","Advwireless_Auto_Bandwidth")+'</option>');
+		}
+		if($("#option_bw_80_5g").length == 0)
+		{
+			$("#5gwlan_band").append('<option id="option_bw_80_5g" value="80">80MHz</option>');
+		}
+	}
+}
+//开启5G无线网络开关
+function ChangeWlanStatus5g()
+{
+	changecheckbox("wlanopen_status_5","wlanopen_enable_5");
+}
+
+function ChangeProtestIntervalStatus5g()
+{
+	changecheckbox("5gprotest_interval_status","5gprotest_interval_enable");
+}
+
+function ChangeWmmStatus5g()
+{
+	changecheckbox("5gwmm_status","5gwmm_open_off");
+}
+
+function change_mode_5(mode)
+{
+	if (mode == "a") {
+		document.getElementById("band_5").style.display = "none";
+		document.getElementById("empty_3").style.display = "none";
+		document.getElementById("gi_5").style.display = "none";
+		document.getElementById("empty_4").style.display = "none";
+		AddChannel_165();//a模式下显示165信道
+	} else {
+		document.getElementById("band_5").style.display = "";
+		document.getElementById("empty_3").style.display = "";
+		document.getElementById("gi_5").style.display = "";
+		document.getElementById("empty_4").style.display = "";
+		var channel = document.getElementById("5gwlan_band").value;
+		hideChannel(channel);
+	}
+	hideBandwidth5g(mode);
+	$("#5gwlan_channel").selectbox('detach');
+	$("#5gwlan_channel").selectbox();
+	$("#5gwlan_band").selectbox('detach');
+	$("#5gwlan_band").selectbox();
+}
+
+//删除165信道，根据带宽来显示或隐藏
+function DeleteChannel_165()
+{
+	if($("#channel_165").length >0)
+	{
+		$("#channel_165").remove();
+	}
+}
+
+//增加165信道，根据带宽来显示或隐藏
+function AddChannel_165()
+{
+	if($("#channel_165").length ==0)
+	{
+		$("#5gwlan_channel").append('<option id="channel_165" value="165">165</option>');
+	}
+}
+
+function GetXML()	
+{	
+	GetResult_1st();	
+}
+
+function GetResult_1st() {
+	$("#wlan_channel").selectbox();
+	$("#wlan_mode").selectbox();
+	$("#wlan_band").selectbox();
+	$("#2gpw_mode").selectbox();
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("GetMasterAdvWLanSettings");
+		HNAP.SetXMLAsync("GetMasterAdvWLanSettings", result_xml, function(xml) {GetResult_2nd(xml); });
+	} else {
+		if (DebugMode == 1) {
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml) {
+
+	var wlanopen_24;
+	var mode_24;
+	var channel_24;
+	var bandwidth_24;
+	var guard_intv_24;
+	var wmm_24;
+	var hidden_24;
+	
+	var wlanopen_5;
+	var mode_5;
+	var channel_5;
+	var bandwidth_5;
+	var guard_intv_5;
+	var wmm_5;
+	var hidden_5;
+	
+	var GetResult_2nd = result_xml.Get("GetMasterAdvWLanSettingsResponse/GetMasterAdvWLanSettingsResult");
+	if (GetResult_2nd == "OK") {
+	
+		wlanopen_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_enable");
+		mode_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_mode");
+		channel_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_channel");
+		bandwidth_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_bandwidth");
+		guard_intv_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_guard_intv");
+		wmm_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_wmm");
+		power_24 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(0)_tx_power");
+		
+		wlanopen_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_enable");
+		mode_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_mode");
+		channel_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_channel");
+		bandwidth_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_bandwidth");
+		guard_intv_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_guard_intv");
+		wmm_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_wmm");
+		power_5 = result_xml.Get("GetMasterAdvWLanSettingsResponse/wl(1)_tx_power");
+		channel_hide165 = channel_5;
+		
+		document.getElementById("wlan_channel").value = channel_24;
+		document.getElementById("wlan_mode").value = mode_24;
+		document.getElementById("wlan_band").value = bandwidth_24;
+		var power_24_int = parseInt(power_24, 10);
+		var power_24_value = "100";//穿墙
+		if(power_24_int <= 40)
+		{
+			power_24_value = "20";//节能
+		}
+		else if(40 < power_24_int && power_24_int <= 60)
+		{
+			power_24_value = "60";//标准
+		}
+		document.getElementById("2gpw_mode").value = power_24_value;
+		
+		if(wlanopen_24 == "1") {
+			document.getElementById("wlanopen_enable_24").checked = false;
+		} else {
+			document.getElementById("wlanopen_enable_24").checked = true;
+		}
+		
+		if (wmm_24 == "1") {
+			document.getElementById("wmm_open_off").checked = false;
+		} else {
+			document.getElementById("wmm_open_off").checked = true;
+		}
+		
+		if(guard_intv_24 == "1") {
+			document.getElementById("2gprotest_interval_enable").checked = false;
+		} else {
+			document.getElementById("2gprotest_interval_enable").checked = true;
+		}
+
+		document.getElementById("5gwlan_channel").value = channel_5;
+		document.getElementById("5gwlan_mode").value = mode_5;
+		document.getElementById("5gwlan_band").value = bandwidth_5;
+		
+		var power_5_int = parseInt(power_5, 10);
+		var power_5_value = "100";//穿墙
+		if(power_5_int <= 40)
+		{
+			power_5_value = "20";//节能
+		}
+		else if(40 < power_5_int && power_5_int <= 60)
+		{
+			power_5_value = "60";//标准
+		}
+		document.getElementById("5gpw_mode").value = power_5_value;
+		
+		if(wlanopen_5 == "1") {
+			document.getElementById("wlanopen_enable_5").checked = false;
+		} else {
+			document.getElementById("wlanopen_enable_5").checked = true;
+		}
+		
+		if (wmm_5 == "1") {
+			document.getElementById("5gwmm_open_off").checked = false;
+		} else {
+			document.getElementById("5gwmm_open_off").checked = true;
+		}
+		
+		if(guard_intv_5 == "1") {
+			document.getElementById("5gprotest_interval_enable").checked = false;
+		} else {
+			document.getElementById("5gprotest_interval_enable").checked = true;
+		}
+
+		change_mode_24(mode_24);
+		change_mode_5(mode_5);
+		
+		hideChannel(bandwidth_5);//隐藏165信道
+		
+		$("#wlan_channel").selectbox('detach');
+		$("#wlan_mode").selectbox('detach');
+		$("#wlan_band").selectbox('detach');
+		$("#2gpw_mode").selectbox('detach');
+		
+		$("#wlan_channel").selectbox();
+		$("#wlan_mode").selectbox();
+		$("#wlan_band").selectbox();
+		$("#2gpw_mode").selectbox();
+
+		//$("#5gwlan_channel").selectbox();
+		$("#5gwlan_mode").selectbox();
+		$("#5gwlan_band").selectbox();
+		$("#5gpw_mode").selectbox();
+
+		changecheckbox("wlanopen_status_24","wlanopen_enable_24");
+		changecheckbox("wmm_status","wmm_open_off");
+		changecheckbox("2gprotest_interval_status","2gprotest_interval_enable");
+		changecheckbox("wlanopen_status_5","wlanopen_enable_5");
+		changecheckbox("5gwmm_status","5gwmm_open_off");
+		changecheckbox("5gprotest_interval_status","5gprotest_interval_enable");
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		//中继模式隐藏带宽和信道
+		if($.cookie("work_mode") == "repeater")
+		{
+			$(".tr_repeater").hide();
+		}
+
+	} else {
+		if (DebugMode == 1) {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		  alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function SaveWlan()
+{
+	//有效性检查
+	
+	//提交数据
+	CheckConnectionStatus();
+}
+
+function CheckConnectionStatus() {
+  $.ajax({
+    cache: false,
+    url: "./js/CheckConnection",
+    timeout: 5000,
+    type: "GET",
+    success: function(data) {
+		var channel = document.getElementById("5gwlan_channel").value;
+		if(channel == "52" || channel == "56" || channel == "60" || channel == "64")
+		{
+			document.getElementById("createPop_DFS_Detect_Tips").style.display = "";
+		}
+		else
+		{
+			SetXML();
+		}
+    },
+    error: function() {
+      document.getElementById("DetectRouterConnection").style.display = "inline";
+    }
+  });
+}
+
+function SetXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		//2.4 G
+		if (document.getElementById("wlanopen_enable_24").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_enable","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_enable","0");
+		}
+		result_xml.Set("SetMasterAdvWLanSettings/wl(0)_channel",document.getElementById("wlan_channel").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(0)_mode",document.getElementById("wlan_mode").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(0)_bandwidth",document.getElementById("wlan_band").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(0)_tx_power",document.getElementById("2gpw_mode").value);
+		if (document.getElementById("2gprotest_interval_enable").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_guard_intv","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_guard_intv","0");
+		}
+		if (document.getElementById("wmm_open_off").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_wmm","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(0)_wmm","0");
+		}
+		
+
+		//5G
+		if (document.getElementById("wlanopen_enable_5").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_enable","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_enable","0");
+		}
+		result_xml.Set("SetMasterAdvWLanSettings/wl(1)_channel",document.getElementById("5gwlan_channel").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(1)_mode",document.getElementById("5gwlan_mode").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(1)_bandwidth",document.getElementById("5gwlan_band").value);
+		result_xml.Set("SetMasterAdvWLanSettings/wl(1)_tx_power",document.getElementById("5gpw_mode").value);
+		if (document.getElementById("5gprotest_interval_enable").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_guard_intv","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_guard_intv","0");
+		}
+		if (document.getElementById("5gwmm_open_off").checked) {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_wmm","1");
+		} else {
+			result_xml.Set("SetMasterAdvWLanSettings/wl(1)_wmm","0");
+		}
+
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetMasterAdvWLanSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetMasterAdvWLanSettingsResponse/SetMasterAdvWLanSettingsResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 5*1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished() {
+  window.location.reload();
+}
+
+$(document).ready( function() {
+
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	checkTimeout();
+	document.getElementById("savebutton").value = I18N("j","Commom_Save");//保存
+	$("#option_channel_auto_2g").html(I18N("j","Advwireless_Automatic_Channel"));//自动信道
+	$("#option_bw_auto_2g").html(I18N("j","Advwireless_Auto_Bandwidth"));//自动带宽
+	$("#option_distance_auto_2g").html(I18N("j","Advwireless_Auto_Distance"));//自动间距
+	$("#option_distance_long_2g").html(I18N("j","Advwireless_Long_Distance"));//长间距
+	
+	$("#option_sleep_2g").html(I18N("j","Advwireless_Sleep"));//睡眠
+	$("#option_normal_2g").html(I18N("j","Advwireless_Normal"));//普通
+	$("#option_strong_2g").html(I18N("j","Advwireless_Strong"));//增强
+	
+	//5G无线网络
+	$("#option_channel_auto_5g").html(I18N("j","Advwireless_Automatic_Channel"));//自动信道
+	$("#option_bw_auto_5g").html(I18N("j","Advwireless_Auto_Bandwidth"));//自动带宽 去掉
+	//$("#option_distance_auto_5g").html(I18N("j","Advwireless_Auto_Distance"));//自动间距
+	//$("#option_distance_long_5g").html(I18N("j","Advwireless_Long_Distance"));//长间距
+	
+	$("#option_sleep_5g").html(I18N("j","Advwireless_Sleep"));//睡眠
+	$("#option_normal_5g").html(I18N("j","Advwireless_Normal"));//普通
+	$("#option_strong_5g").html(I18N("j","Advwireless_Strong"));//增强
+	
+	$("#detect_channel_cancel").html(I18N("j","Commom_Cancel"));//取消
+	$("#detect_channel_comfirm").html(I18N("j","Commom_Confirm"));//确认
+});
+
+function DetectChannelTipsCancel()
+{
+	document.getElementById("createPop_DFS_Detect_Tips").style.display = "none";
+}
+
+function DetectChannelTipsConfirm()
+{
+	document.getElementById("createPop_DFS_Detect_Tips").style.display = "none";
+	SetXML();
+}
+</script>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content"  class="pull-left" style="display:none; ">
+					<table border="0"  class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Advance_Settings");</script><!-- 高级设置 --></th>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div class="moredescription"><span class="inlineblock"><script>I18N("h","Advwireless_Description");</script><!-- 您可以对无线网络做更多个性化的设置，适应各种无线网络坏境。 --></span></div>
+					<div align="left">
+					  <div  class="clearboth headerline2" style="padding-top:48px; padding-bottom:12px; ">
+						<span class="inlineblock"><script>I18N("h","Wireless_24G_Network");</script><!-- 2.4G无线网络 --></span>
+					  </div>
+					  <div class="clearboth moreline1"></div>
+					  <table border="0" style="margin-top:36px;" class="clearboth block" cellpadding="0" cellspacing="0">
+						<tbody>
+							<tr>
+								<th>
+									<script>I18N("h","Wireless_Switch");</script><!-- 无线开关 -->
+								</th>
+								<td class="tdcheckbox">
+								   <div id="wlanopen_status_24" class="checkbox_off" onclick="ChangeWlanStatus2g()">
+										<input type="checkbox" id="wlanopen_enable_24" name="wlanopen_enable_24" class="checkbox_on">
+									</div>
+								</td>
+							</tr>
+							<tr class="tr_repeater space"></tr>
+						  <tr class="tr_repeater">
+							<th>
+							  <script>I18N("h","Advwireless_Channel");</script><!-- 无线信道 -->
+							</th>
+							<td>
+								<select name="wlan_channel" id="wlan_channel">
+									<!-- <option value="0">自动信道</option> -->
+									<option id="option_channel_auto_2g" value="0"></option>
+									<option value="1">1</option>
+									<option value="2">2</option>
+									<option value="3">3</option>
+									<option value="4">4</option>
+									<option value="5">5</option>
+									<option value="6">6</option>
+									<option value="7">7</option>
+									<option value="8">8</option>
+									<option value="9">9</option>											 
+									<option value="10">10</option>
+									<option value="11">11</option>
+									<option value="12">12</option>
+									<option value="13">13</option>
+								 </select>
+							</td>
+						  </tr>
+						  <tr class="space tr_repeater">
+						  </tr>
+						  <tr class="tr_repeater">
+							<th>
+							  <script>I18N("h","Advwireless_Mode");</script><!-- 无线模式 -->
+							</th>
+							<td>
+								<select name="wlan_mode" id="wlan_mode" onchange="change_mode_24(this.value)">
+									<option value="b/g/n/ax">802.11b/g/n/ax</option>
+									<option value="b/g/n">802.11b/g/n</option>
+									<option value="b/g">802.11b/g</option>	
+									<option value="g/n">802.11g/n</option>
+									<option value="b">802.11b</option>
+									<option value="g">802.11g</option>
+									<option value="n">802.11n</option>
+								</select>
+							</td>
+						  </tr>
+						  <tr class="space">
+						  </tr>
+						  <tr id = "band_24" class="tr_repeater">
+							<th>
+							  <script>I18N("h","Advwireless_Frequency");</script><!-- 频段带宽 -->
+							</th>
+							<td>
+								<select name="wlan_band" id="wlan_band">
+									<!-- <option value="20/40">自动带宽</option> -->
+									<option id="option_bw_auto_2g" value="20/40"></option>
+									<option value="20">20MHz</option>
+									<option value="40">40MHz</option>
+									<!-- <option value="20/40">20/40MHz</option> -->
+								 </select>							
+							</td>
+						  </tr>
+						  <tr class="space tr_repeater" id = "empty_1">
+						  </tr>
+						  <tr id = "gi_24">
+							<th>
+							  <script>I18N("h","Advwireless_Leading_Interval");</script>
+							</th>
+							<td class="tdcheckbox">
+							   <div id="2gprotest_interval_status" class="checkbox_on" onclick="ChangeProtestIntervalStatus2g()">
+									<input type="checkbox" id="2gprotest_interval_enable" name="2gprotest_interval_enable" class="checkbox_on" checked="checked" />
+								</div>
+							</td>
+						  </tr>		
+ 						<tr class="space" id = "empty_2"></tr>							 
+						  <tr>
+							<th>
+							  <script>I18N("h","Advwireless_Efficiency");</script><!-- Wi-Fi 功率模式 -->
+							</th>
+							<td>
+								<select name="2gpw_mode" id="2gpw_mode">
+									<!-- <option value="25">睡眠</option>
+									<option value="50">普通</option>
+									<option value="100">增强</option> -->
+									<!-- <option id="option_sleep_2g" value="10"></option>
+									<option id="option_normal_2g" value="50"></option>
+									<option id="option_strong_2g" value="100"></option> -->
+									<option id="option_sleep_2g" value="20"></option>
+									<!-- <option value="40">40%</option> -->
+									<option id="option_normal_2g" value="60"></option>
+									<!-- <option value="80">80%</option> -->
+									<option id="option_strong_2g" value="100"></option>
+								</select>							
+							</td>
+						  </tr>									  
+						  <tr style="display:none;">
+							<th>
+							  WMM
+							</th>
+							<td class="tdcheckbox">
+							    <div id="wmm_status" class="checkbox_off" onclick="ChangeWmmStatus()">
+									<input type="checkbox" id="wmm_open_off" name="wmm_open_off" class="checkbox_on">
+								</div>
+							</td>
+						  </tr>						
+						 </tbody>
+					  </table>
+					</div>
+
+		<div align="left">
+		  <div class="clearboth headerline2" style="padding-top:64px;padding-bottom:12px;">
+			<span class="inlineblock"><script>I18N("h","Wireless_5G_Network");</script><!-- 5G无线网络 --></span>
+		  </div>
+		  <div class="clearboth moreline1"></div>
+		  <table border="0" style="margin: 36px 0 0 0; width:442px;" class="block" cellpadding="0" cellspacing="0">
+				<tbody>
+							<tr>
+								<th>
+									<script>I18N("h","Wireless_Switch");</script><!-- 无线开关 -->
+								</th>
+								<td class="tdcheckbox">
+								   <div id="wlanopen_status_5" class="checkbox_off" onclick="ChangeWlanStatus5g()">
+										<input type="checkbox" id="wlanopen_enable_5" name="wlanopen_enable_5" class="checkbox_on">
+									</div>
+								</td>
+							</tr>
+						  <tr class="tr_repeater space"></tr>
+						  <tr class="tr_repeater">
+							<th>
+							  <script>I18N("h","Advwireless_Channel");</script><!-- 无线信道 -->
+							</th>
+							<td>
+								<select name="5gwlan_channel" id="5gwlan_channel">
+									<!-- <option value="0">自动信道</option> -->
+									<option id="option_channel_auto_5g" value="0"></option>
+									<option value="36">36</option>
+									<option value="40">40</option>
+									<option value="44">44</option>
+									<option value="48">48</option>
+									<option value="52">52(DFS)</option>
+									<option value="56">56(DFS)</option>
+									<option value="60">60(DFS)</option>
+									<option value="64">64(DFS)</option>
+									<option value="149">149</option>
+									<option value="153">153</option>
+									<option value="157">157</option>
+									<option value="161">161</option>
+									<option id="channel_165" value="165">165</option>							
+								 </select>
+							</td>
+						  </tr>
+						  <tr class="space tr_repeater">
+						  </tr>
+						  <tr class="tr_repeater">
+							<th>
+							 <script>I18N("h","Advwireless_Mode");</script><!-- 无线模式 -->
+							</th>
+							<td>
+								<select name="5gwlan_mode" id="5gwlan_mode" onchange="change_mode_5(this.value)">
+									<option value="a/n/ac/ax">802.11a/n/ac/ax</option>
+									<option value="a/n/ac">802.11a/n/ac</option>
+									<option value="a/n">802.11a/n</option>
+									<option value="a">802.11a</option>
+									<option value="n_5g">802.11n</option>
+								</select>
+							</td>
+						  </tr>
+						  <tr class="space">
+						  </tr>
+						  <tr id = "band_5" class="tr_repeater">
+							<th>
+							  <script>I18N("h","Advwireless_Frequency");</script><!-- 频段带宽 -->
+							</th>
+							<td>
+								<select name="5gwlan_band" id="5gwlan_band" onchange="hideChannel(this.value)">
+									<!-- <option value="20/40">自动带宽</option> -->
+									<option id="option_bw_auto_5g" value="20/40/80"></option>
+									<option value="20">20MHz</option>
+									<option value="40">40MHz</option>
+									<!-- <option value="20/40">20/40MHz</option> -->
+									<option id="option_bw_80_5g" value="80">80MHz</option>
+								 </select>							
+							</td>
+						  </tr>
+ 							<tr class="space tr_repeater" id = "empty_3"></tr>							 
+						  <tr id = "gi_5">
+							<th>
+							   <script>I18N("h","Advwireless_Leading_Interval");</script>
+							</th>
+							<td class="tdcheckbox">
+							   <div id="5gprotest_interval_status" class="checkbox_on" onclick="ChangeProtestIntervalStatus5g()">
+									<input type="checkbox" id="5gprotest_interval_enable" name="5gprotest_interval_enable" class="checkbox_on" checked="checked" />
+								</div>
+							</td>
+						  </tr>		
+ 							<tr class="space"  id = "empty_4"></tr>							 
+						  <tr>
+							<th>
+							  <script>I18N("h","Advwireless_Efficiency");</script><!-- Wi-Fi 功率模式 -->
+							</th>
+							<td class="td_pw_mode">
+								<select name="5gpw_mode" id="5gpw_mode">
+									<!-- <option value="25">睡眠</option>
+									<option value="50">普通</option>
+									<option value="100">增强</option> -->
+									<!-- <option id="option_sleep_5g" value="25"></option>
+									<option id="option_normal_5g" value="50"></option>
+									<option id="option_strong_5g" value="100"></option> -->
+									<option id="option_sleep_5g" value="20"></option>
+									<!-- <option value="40">40%</option> -->
+									<option id="option_normal_5g" value="60"></option>
+									<!-- <option value="80">80%</option> -->
+									<option id="option_strong_5g" value="100"></option>
+								</select>							
+							</td>
+						  </tr>								 
+  						  <tr style="display:none;">
+							<th>
+							  WMM
+							</th>
+							<td class="tdcheckbox">
+							   <div id="5gwmm_status" class="checkbox_off" onclick="ChangeWmmStatus5g()">
+									<input type="checkbox" id="5gwmm_open_off" name="5gwmm_open_off" class="checkbox_on">
+								</div>
+							</td>
+						  </tr>			
+				</tbody>
+			  </table>
+		</div>
+
+			 <table style="margin-left:162px; margin-top:36px;" class="clearboth" align="left">
+				<tr>
+					<!-- <td><input type="button" value="保存" id="savebutton" class="styled_button_s" onClick="SaveWlan();"></td> -->
+					<td><input type="button" value="" id="savebutton" class="styled_button_s" onClick="SaveWlan();"></td>
+				</tr>
+			</table>
+
+	  
+	  </div>
+
+					
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>
+	<div style="display:none;" id="createPop_DFS_Detect_Tips" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="height:auto;width:550px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","Advwireless_Warm_Tips");</script></span>
+			</div>
+			<div align="center" class="descriptionBackup" style="margin:55px 0px 25px 0px;">
+				<table border="0" cellpadding="0" cellspacing="0" style="text-align:left;width:370px;line-height:21px;">
+					<tr>
+						<td><script>I18N("h","Advwireless_DFS_Save_Tips");</script></td>
+					</tr>
+				</table>
+			</div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;padding-top:24px;margin-left:45px; margin-right:45px;">
+				<input type="button" id="detect_channel_cancel" value="取消" class="styled_button_ss" onClick="DetectChannelTipsCancel();">
+				<input type="button" id="detect_channel_comfirm" value="确认" class="styled_button_ss" style="margin-left:18px;" onClick="DetectChannelTipsConfirm();">
+			</div>
+		</div>
+	</div>
+	<div id="footer"></div>
+
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

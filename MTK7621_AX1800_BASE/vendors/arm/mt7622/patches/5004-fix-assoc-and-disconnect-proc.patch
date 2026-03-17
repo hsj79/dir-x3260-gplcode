@@ -1,0 +1,101 @@
+Index: mt7622_mt_wifi/mt_wifi/include/os/rt_linux.h
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/include/os/rt_linux.h
++++ mt7622_mt_wifi/mt_wifi/include/os/rt_linux.h
+@@ -1922,8 +1922,8 @@ void os_system_tx_queue_dump(PNET_DEV de
+ #endif /*CONFIG_DBG_QDISC*/
+ 
+ /* zengqinghuang 20191012 */
+-extern int wl_apcli_status_proc_init(void);
+-extern int wl_apcli_status_proc_exit(void);
++extern int wl_apcli_status_proc_init_7622(void);
++extern int wl_apcli_status_proc_exit_7622(void);
+ /* zengqinghuang 20191012 */
+ 
+ #endif /* __RT_LINUX_H__ */
+Index: mt7622_mt_wifi/mt_wifi/os/linux/multi_main_dev.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/multi_main_dev.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/multi_main_dev.c
+@@ -143,6 +143,14 @@ static int __init wifi_drv_init_module(v
+ #endif /* RTMP_RBUS_SUPPORT */
+ 
+        guest_init();
++
++       /* Zengqinghuang 20191012 */
++       MTWF_LOG(DBG_CAT_HIF, CATHIF_PCI, DBG_LVL_ERROR, ("register %s\n", "apcli_status"));
++
++       wl_apcli_status_proc_init_7622();
++       /* Zengqinghuang 20191012 */
++
++
+ #ifdef RTMP_PCI_SUPPORT
+ 	status = rt_pci_init_module();
+
+Index: mt7622_mt_wifi/mt_wifi/os/linux/pci_main_dev.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/pci_main_dev.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/pci_main_dev.c
+@@ -568,7 +568,7 @@ int __init rt_pci_init_module(void)
+ 	 *								"\tRF :120813\n"));
+ 	 */
+ /* Zengqinghuang 20191012 */
+-	wl_apcli_status_proc_init();
++	//wl_apcli_status_proc_init_7622();
+ /* Zengqinghuang 20191012 */
+ 
+ #if (KERNEL_VERSION(2, 5, 0) <= LINUX_VERSION_CODE)
+Index: mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/rt_proc.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+@@ -229,15 +229,15 @@ struct file_operations proc_fops_wlconfi
+ static int __init wlconfig_module_init( void )
+ {
+     struct proc_dir_entry *iwconfig_assoc_2g, *iwconfig_assoc_5g;
+-	iwconfig_assoc_2g = proc_create("iwconfig_assoc_flag_2g", 0x0644, wlconfig, &proc_fops_wlconfig_2g);
+-	iwconfig_assoc_5g = proc_create("iwconfig_assoc_flag_5g", 0x0644, wlconfig, &proc_fops_wlconfig_5g);
++	iwconfig_assoc_2g = proc_create("iwconfig_assoc_flag_2g_7622", 0x0644, wlconfig, &proc_fops_wlconfig_2g);
++	iwconfig_assoc_5g = proc_create("iwconfig_assoc_flag_5g_7622", 0x0644, wlconfig, &proc_fops_wlconfig_5g);
+ 
+ 	return 0;
+ }
+ static int __init wlconfig_module_exit( void )
+ {
+-	remove_proc_entry("iwconfig_assoc_flag_2g", wlconfig);
+-	remove_proc_entry("iwconfig_assoc_flag_5g", wlconfig);
++	remove_proc_entry("iwconfig_assoc_flag_2g_7622", wlconfig);
++	remove_proc_entry("iwconfig_assoc_flag_5g_7622", wlconfig);
+ 	
+ 	return 0;
+ }
+@@ -917,17 +917,17 @@ int wl_proc_exit(void)
+ 	return 0;
+ }
+ 
+-int wl_apcli_status_proc_init(void)
++int wl_apcli_status_proc_init_7622(void)
+ {
+ 	/*Add by T&W*/
+ 	if (wlconfig == NULL)
+-		wlconfig = proc_mkdir("apcli_assoc", NULL);
++		wlconfig = proc_mkdir("apcli_assoc_7622", NULL);
+ 	if(wlconfig)
+ 	{
+ 		wlconfig_module_init();
+ 	}
+ 	if (wlstatus == NULL)
+-		wlstatus = proc_mkdir("apcli_disconnect", NULL);
++		wlstatus = proc_mkdir("apcli_disconnect_7622", NULL);
+ 	if(wlstatus)
+ 	{
+ 		wlstatus_module_init();
+@@ -936,7 +936,7 @@ int wl_apcli_status_proc_init(void)
+ 	return 0;
+ }
+ 
+-int wl_apcli_status_proc_exit(void)
++int wl_apcli_status_proc_exit_7622(void)
+ {
+ #ifdef VIDEO_TURBINE_SUPPORT
+ 	if (proc_ralink_wl_video) {

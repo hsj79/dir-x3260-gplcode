@@ -1,0 +1,13 @@
+#!/bin/sh
+
+/usr/sbin/net_check.sh renew_lan 1
+#for wlanmac in `wlanconfig ath0 list| awk '{print $1}' | grep -v ADDR`
+#do
+#	echo $wlanmac > /dev/console
+#	iwpriv ath0 kickmac $wlanmac
+#done
+#for wlanmac in `wlanconfig ath1 list| awk '{print $1}' | grep -v ADDR`
+#do
+#	iwpriv ath1 kickmac $wlanmac
+#	echo $wlanmac > /dev/console
+#done

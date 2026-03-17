@@ -1,0 +1,477 @@
+--- a/net/bridge/br.c	2020-02-03 09:08:25.000000000 +0800
++++ b/net/bridge/br.c	2020-06-30 17:14:20.000000000 +0800
+@@ -23,6 +23,51 @@
+ 
+ #include "br_private.h"
+ 
++#ifdef CONFIG_DHCP_MON
++    #include <linux/version.h>
++    #include <linux/proc_fs.h>
++    #define NETLINK_DHCP_TBS	   30
++    #define IPC_MAX_MSGSIZE	    	256				/* max received message size */
++
++	int g_dhcpmon_pid = 0;
++	struct sock *netlink_dhcpmon_sock = NULL;
++static int dhcpmon_pid_write_proc( struct file *filp, const char __user *buf, unsigned long len, loff_t *data )
++{
++	int ret;
++	
++	if (copy_from_user(buf, buf, len))
++		return -EFAULT;
++	
++	ret = sscanf(buf, "%d", &g_dhcpmon_pid);
++	
++	return len;
++}
++
++static int dhcpmon_pid_read_proc(struct file *file, char __user *buf,
++						unsigned long len, loff_t *data)
++{
++	int iLen = 0;
++	
++	iLen = snprintf(buf, len, "%d", g_dhcpmon_pid);
++	if (iLen <= *data)
++	{
++		return 0;
++	}
++	iLen  -= *data;
++	
++	*data += iLen;
++	
++	return iLen;
++}
++
++static struct file_operations dhcpmon_pid_fops = {
++	.owner 	 = THIS_MODULE,
++	.read	 = dhcpmon_pid_read_proc,
++	.write	 = dhcpmon_pid_write_proc
++};
++
++#endif
++
+ /*
+  * Handle changes in state of network devices enslaved to a bridge.
+  *
+@@ -188,6 +233,14 @@
+ static int __init br_init(void)
+ {
+ 	int err;
++	
++#ifdef CONFIG_DHCP_MON
++	struct proc_dir_entry *proc_pid_dhcpmon;
++	struct netlink_kernel_cfg cfg = {
++                .groups         = 1,
++                .input          = NULL,
++	};
++#endif
+ 
+ 	BUILD_BUG_ON(sizeof(struct br_input_skb_cb) > FIELD_SIZEOF(struct sk_buff, cb));
+ 
+@@ -220,6 +273,37 @@
+ 	err = br_netlink_init();
+ 	if (err)
+ 		goto err_out5;
++	
++#ifdef CONFIG_DHCP_MON
++    #ifdef CONFIG_PROC_FS
++        #if LINUX_VERSION_CODE < KERNEL_VERSION(2,6,36)
++			proc_pid_dhcpmon = create_proc_entry( "dhcpmon_pid", 0644, NULL);
++			if(NULL != proc_pid_dhcpmon)
++			{
++				proc_pid_dhcpmon->read_proc = dhcpmon_pid_read_proc;
++				proc_pid_dhcpmon->write_proc = dhcpmon_pid_write_proc;
++			}
++        #else
++			if (!(proc_pid_dhcpmon = proc_create("dhcpmon_pid", 0644, NULL, &dhcpmon_pid_fops)))
++			{
++				printk("!! FAIL to create dhcpmon_pid PROC !!\n");
++				goto err_out4;
++			}
++       #endif
++    #endif
++	
++    #if(LINUX_VERSION_CODE < KERNEL_VERSION(2,6,22))
++			netlink_dhcpmon_sock = (struct sock *)netlink_kernel_create(NETLINK_DHCP_TBS, 0, NULL, THIS_MODULE);
++    #elif(LINUX_VERSION_CODE < KERNEL_VERSION(2,6,24))
++			netlink_dhcpmon_sock = (struct sock *)netlink_kernel_create(NETLINK_DHCP_TBS, 0, NULL, NULL, THIS_MODULE);
++    #else
++			netlink_dhcpmon_sock = (struct sock *)netlink_kernel_create(&init_net, NETLINK_DHCP_TBS, &cfg);
++    #endif
++		    if(!netlink_dhcpmon_sock)
++		    {
++		        printk(KERN_ERR "can not create id=%d a netlink socket!\n", NETLINK_DHCP_TBS);
++		    }
++#endif
+ 
+ 	brioctl_set(br_ioctl_deviceless_stub);
+ 
+
+
+--- a/net/bridge/br_input.c	2020-06-30 15:48:14.008819377 +0800
++++ b/net/bridge/br_input.c	2020-06-30 17:18:51.000000000 +0800
+@@ -26,6 +26,10 @@
+ br_should_route_hook_t __rcu *br_should_route_hook __read_mostly;
+ EXPORT_SYMBOL(br_should_route_hook);
+ 
++#if defined(CONFIG_DHCP_MON)
++    int br_dhcp_packet(struct sk_buff *skb, unsigned char *br_dest, const unsigned char *dest);
++#endif
++
+ static int
+ br_netif_receive_skb(struct net *net, struct sock *sk, struct sk_buff *skb)
+ {
+@@ -67,6 +71,329 @@
+ 		       br_netif_receive_skb);
+ }
+ 
++#ifdef CONFIG_DHCP_MON
++	#define OPT_CODE      0 
++	#define OPT_LEN       1
++	#define OPT_DATA      2
++	#define OPTION_FIELD  0
++	#define FILE_FIELD	  1
++	#define SNAME_FIELD	  2
++	/* DHCP option codes (partial list) */
++	#define DHCP_PADDING		0x00
++	#define DHCP_SUBNET		    0x01
++	#define DHCP_TIME_OFFSET	0x02
++	#define DHCP_ROUTER		    0x03
++	#define DHCP_TIME_SERVER	0x04
++	#define DHCP_NAME_SERVER	0x05
++	#define DHCP_DNS_SERVER		0x06
++	#define DHCP_LOG_SERVER		0x07
++	#define DHCP_COOKIE_SERVER	0x08
++	#define DHCP_LPR_SERVER		0x09
++	#define DHCP_HOST_NAME		0x0c
++	#define DHCP_BOOT_SIZE		0x0d
++	#define DHCP_DOMAIN_NAME	0x0f
++	#define DHCP_SWAP_SERVER	0x10
++	#define DHCP_ROOT_PATH		0x11
++	#define DHCP_IP_TTL		    0x17
++	#define DHCP_MTU		    0x1a
++	#define DHCP_BROADCAST		0x1c
++	#define DHCP_STATIC_ROUTE	0x21 
++	#define DHCP_NTP_SERVER		0x2a
++	#define DHCP_WINS_SERVER	0x2c
++	#define DHCP_REQUESTED_IP	0x32
++	#define DHCP_LEASE_TIME		0x33
++	#define DHCP_OPTION_OVER	0x34
++	#define DHCP_MESSAGE_TYPE	0x35
++	#define DHCP_SERVER_ID		0x36
++	#define DHCP_PARAM_REQ		0x37
++	#define DHCP_MESSAGE		0x38
++	#define DHCP_MAX_SIZE		0x39
++	#define DHCP_T1			    0x3a
++	#define DHCP_T2			    0x3b
++	#define DHCP_VENDOR		    0x3c
++	#define DHCP_CLIENT_ID		0x3d
++	#define DHCP_NETBIOS_NODETYPE 0x2e
++	#define DHCP_NETBIOS_SCOPE    0x2F
++	#define DHCP_END		      0xFF
++	#define NETLINK_DHCP_TBS	  30
++	#define IPC_MAX_MSGSIZE	      256				/* max received message size */
++    int br_filter_mangle_udp_packet(struct sk_buff **skb, unsigned int match_offset,unsigned int match_len,unsigned char *rep_buffer, unsigned int rep_len);
++    struct proc_dir_entry *filter_root = NULL;
++    int enable_filter = 0;
++
++	struct dhcpMessage {
++		unsigned char op;
++		unsigned char htype;
++		unsigned char hlen;
++		unsigned char hops;
++		unsigned int xid;
++		unsigned short secs;
++		unsigned short flags;
++		unsigned int ciaddr;
++		unsigned int yiaddr;
++		unsigned int siaddr;
++		unsigned int giaddr;
++		unsigned char chaddr[16];
++		unsigned char sname[64];
++		unsigned char file[128];
++		unsigned int cookie;
++		unsigned char options[308]; /* 312 - cookie */ 
++	};
++
++	struct udp_dhcp_packet {
++		struct iphdr ip;
++		struct udphdr udp;
++		struct dhcpMessage data;
++	};
++
++	typedef struct device_list_table
++	{
++		unsigned char ip[4];
++		unsigned char mac[6];
++		unsigned char hostname[64];
++	}device_list_table;
++
++	extern int g_dhcpmon_pid;
++	extern struct sock *netlink_dhcpmon_sock;
++	rwlock_t  br_netlink_lock;
++
++unsigned char *br_get_dhcp_option(struct dhcpMessage *packet, int code, unsigned char *option_len)
++{
++	int i, length;
++	unsigned char *optionptr = NULL;
++	int over = 0, done = 0, curr = OPTION_FIELD;
++	
++	optionptr = packet->options;
++	i = 0;
++	length = 308;
++	while (!done) 
++    {
++		if (i >= length) 
++        {
++			return NULL;
++		}
++
++		if (optionptr[i + OPT_CODE] == code) 
++        {
++			if (i + 1 + optionptr[i + OPT_LEN] >= length) 
++            {
++				return NULL;
++			}
++			*option_len = optionptr[i + OPT_LEN];
++			return optionptr + i + 2;
++		}			
++		switch (optionptr[i + OPT_CODE]) 
++        {
++    		case DHCP_PADDING:
++    			i++;
++    			break;
++    		case DHCP_OPTION_OVER:
++    			if (i + 1 + optionptr[i + OPT_LEN] >= length) 
++                {
++    				return NULL;
++    			}
++    			over = optionptr[i + 3];
++    			i += optionptr[OPT_LEN] + 2;
++    			break;
++    		case DHCP_END:
++    			if (curr == OPTION_FIELD && over & FILE_FIELD) 
++                {
++    				optionptr = packet->file;
++    				i = 0;
++    				length = 128;
++    				curr = FILE_FIELD;
++    			} 
++                else if (curr == FILE_FIELD && over & SNAME_FIELD) 
++    		    {
++    				optionptr = packet->sname;
++    				i = 0;
++    				length = 64;
++    				curr = SNAME_FIELD;
++    			} 
++                else
++                {
++                    done = 1;
++                }
++    			break;
++    		default:
++    			i += optionptr[OPT_LEN + i] + 2;
++		}
++	}
++	return NULL;
++}
++
++static void send_msg_to_user(struct device_list_table device_msg)
++{
++	int size = 0, ret = 0;
++	struct device_list_table *s_device = NULL;
++	unsigned char *old_tail = NULL;
++	struct sk_buff *skb = NULL;
++	struct nlmsghdr *nlh = NULL;
++
++	if(g_dhcpmon_pid == 0)
++	{
++		printk("dhcpmon_pid's pid = %d.Please run dhcpmon_pid.\n", g_dhcpmon_pid);
++		return;
++	}
++
++	size = NLMSG_SPACE(256);
++
++	skb = alloc_skb(size, GFP_ATOMIC);
++	if( !skb )
++    {
++        printk("alloc_skb error\n");
++        return;
++    }
++	old_tail = skb->tail;
++
++	/* init msg header */
++	nlh = nlmsg_put(skb, 0, 0, NETLINK_DHCP_TBS, size-sizeof(*nlh), 0);
++    if(nlh == NULL)
++    {
++        printk("nlmsg_put() error\n");
++        goto nlmsg_failure;
++    }
++
++	/* point to msg data area */
++	s_device = NLMSG_DATA(nlh);
++
++	/* fill data for sending */
++	memset(s_device, 0, size);
++	s_device->ip[0] = device_msg.ip[0];
++	s_device->ip[1] = device_msg.ip[1];
++	s_device->ip[2] = device_msg.ip[2];
++	s_device->ip[3] = device_msg.ip[3];
++
++	s_device->mac[0] = device_msg.mac[0];
++	s_device->mac[1] = device_msg.mac[1];
++	s_device->mac[2] = device_msg.mac[2];
++	s_device->mac[3] = device_msg.mac[3];
++	s_device->mac[4] = device_msg.mac[4];
++	s_device->mac[5] = device_msg.mac[5];
++
++	memcpy(s_device->hostname, device_msg.hostname, 64);
++	
++	/* get netlink msg length */
++	nlh->nlmsg_len = skb->tail - old_tail;
++
++	//NETLINK_CB(skb).pid = 0;
++	NETLINK_CB(skb).dst_group = 0;
++	//NETLINK_CB(skb).dst_pid = blp_cmm_pid;  //by ZhangYu,kernel 2.6.21 has no member dst_pid
++
++	//printk("send message to pid=%d\n", g_dhcpmon_pid);
++	/* send msg */
++	read_lock_bh(&br_netlink_lock);
++	ret = netlink_unicast(netlink_dhcpmon_sock, skb, g_dhcpmon_pid, MSG_DONTWAIT);
++	read_unlock_bh(&br_netlink_lock);
++
++	//printk("message send! ret=%x \n",ret);
++
++	return;
++	
++nlmsg_failure:
++	printk("Fail to send netlink message.\n");
++
++	if(skb)
++		nlmsg_free(skb);
++
++	return;
++
++}
++
++
++
++/*
++	fuction: br_dhcp_packet
++	input  : udp data, dhcp option code
++	return : code offset at skb
++*/
++int br_dhcp_packet(struct sk_buff *skb, unsigned char *br_dest, const unsigned char *dest)
++{
++	struct iphdr *iph = NULL;
++	struct udphdr *udph = NULL;
++	struct udp_dhcp_packet *dhcp_packet = NULL;
++	unsigned char option_len = 0, *temp = NULL;
++#ifdef CONFIG_DHCP_MON
++	struct device_list_table g_deviceListTable;
++#endif
++	
++    if(NULL == skb)
++		return 0;
++	
++	if(NULL == br_dest)
++		return 0;
++
++	if(NULL == dest)
++		return 0;
++	
++    //get iph
++    iph = (struct iphdr *)skb_network_header(skb);
++	
++	if(NULL == iph)
++	    return 0;
++	
++    //get udph
++	udph=(void *) iph + iph->ihl*4;
++	if(NULL == udph)
++	    return 0;
++
++    //if dhcp server packet send to me
++	if(iph->protocol == IPPROTO_UDP)
++    {
++		if(ntohs(udph->dest) == 67)
++		{
++			dhcp_packet =(struct udp_dhcp_packet *)skb->data;
++			
++			if(NULL == dhcp_packet)
++				return 0;
++			
++			if(0x01 == dhcp_packet->data.op)
++			{
++				if (NULL != (temp = br_get_dhcp_option(&(dhcp_packet->data), DHCP_MESSAGE_TYPE, &option_len))) 
++				{
++					//printk("dhcp-message-type=%0x\n", *temp);
++					if(0x03 != *temp)//only DHCP Request
++					{
++						return 0;
++					}
++				}
++				
++	            if (NULL != (temp = br_get_dhcp_option(&(dhcp_packet->data), DHCP_HOST_NAME, &option_len))) 
++	            {
++	            	memset(&g_deviceListTable, 0, sizeof(struct device_list_table));
++					
++	            	memcpy(g_deviceListTable.mac, dhcp_packet->data.chaddr, 6);
++					
++					//printk("mac=%02x:%02x:%02x:%02x:%02x:%02x\n", g_deviceListTable.mac[0], g_deviceListTable.mac[1],g_deviceListTable.mac[2], g_deviceListTable.mac[3], g_deviceListTable.mac[04], g_deviceListTable.mac[5]);
++				
++					if(option_len < 64)
++					{
++						memcpy(g_deviceListTable.hostname, temp, option_len);
++						
++						//printk(" hostname=%s\n", g_deviceListTable.hostname);
++						
++					}
++
++					if (NULL != (temp = br_get_dhcp_option(&(dhcp_packet->data), DHCP_REQUESTED_IP, &option_len))) 
++					{
++						memcpy(g_deviceListTable.ip, temp, 4);
++						//printk(" ip=%d.%d.%d.%d\n", g_deviceListTable.ip[0], g_deviceListTable.ip[1],g_deviceListTable.ip[2], g_deviceListTable.ip[3]);
++					}
++					else if(NULL != (temp = &(dhcp_packet->data.ciaddr)))//fix 0.0.0.0 issue, use [Client IP address] if get dhcp option ip failed
++					{
++						memcpy(g_deviceListTable.ip, temp, 4);
++						//printk(" ip=%d.%d.%d.%d\n", g_deviceListTable.ip[0], g_deviceListTable.ip[1],g_deviceListTable.ip[2], g_deviceListTable.ip[3]);
++					}
++					send_msg_to_user(g_deviceListTable);
++	            }
++			}
++		}
++	}	
++					
++	return 0;
++}
++#endif
++
+ static void br_do_proxy_arp(struct sk_buff *skb, struct net_bridge *br,
+ 			    u16 vid, struct net_bridge_port *p)
+ {
+@@ -156,6 +483,13 @@
+ 	if ((p->state == BR_STATE_LEARNING) && skb->protocol != htons(ETH_P_PAE))
+ 		goto drop;
+ 
++#if defined(CONFIG_DHCP_MON)
++	if(0 != g_dhcpmon_pid && NULL != netlink_dhcpmon_sock)
++	{
++		br_dhcp_packet(skb, p->br->dev->dev_addr, dest);
++	}
++#endif
++
+ 	BR_INPUT_SKB_CB(skb)->brdev = br->dev;
+ 
+ 	/* The packet skb2 goes to the local host (NULL to skip). */
+	
+--- a/net/bridge/br_private.h	2020-06-30 15:48:14.012819377 +0800
++++ b/net/bridge/br_private.h	2020-06-30 17:19:39.000000000 +0800
+@@ -41,6 +41,7 @@
+ 
+ /* Path to usermode spanning tree program */
+ #define BR_STP_PROG	"/sbin/bridge-stp"
++#define CONFIG_DHCP_MON
+ 
+ typedef struct bridge_id bridge_id;
+ typedef struct mac_addr mac_addr;

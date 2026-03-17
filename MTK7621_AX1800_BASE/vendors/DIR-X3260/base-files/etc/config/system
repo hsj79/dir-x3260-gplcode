@@ -1,0 +1,60 @@
+
+config system
+	option timezone 'UTC'
+	option ttylogin '0'
+	option log_size '64'
+	option urandom_seed '0'
+	option username 'user'
+	option passwd 'password'
+	option isdefault 'true'
+	option wizard_upgrade '24601'
+	option RemoteMgt 'false'
+	option easymeshenable '0'
+	option easymeshrole '1'
+	option RemotePort '80'
+	option RemoteMgtHttps 'true'
+	option log_enable 'false'
+	option hostname 'covr'
+
+config https
+	option httpsable 'true'
+
+config timeserver 'ntp'
+	option enabled '1'
+	option enable_server '0'
+	option time_sync_done '0'
+	list server 'ntp1.dlink.com'
+
+config MyDLink
+	option Enable '1'
+
+config email
+	option SysEmail 'false'
+
+config led 'led_sys'
+	option name 'SYSTEM'
+	option sysfs 'sys'
+	option default '1'
+
+config led 'led_wan'
+	option name 'wan'
+	option sysfs 'wan:green'
+	option trigger 'switch0'
+	option port_mask '0x10'
+
+config led 'led_lan'
+	option name 'LAN'
+	option sysfs 'lan'
+	option trigger 'switch0'
+	option port_mask '0x0f'
+
+config led 'led_wifi'
+	option name 'WIFI'
+	option sysfs 'wifi'
+	option trigger 'netdev'
+	option mode 'link tx rx'
+	option dev 'ra0'
+
+config ledStatus
+	option LedEnable 'true'
+

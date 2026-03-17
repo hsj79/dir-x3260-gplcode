@@ -1,0 +1,368 @@
+#!/bin/sh
+[ -z "$1" ] && echo "Error: should be run by udhcpc" && exit 1
+
+. /lib/functions.sh
+. /lib/netifd/netifd-proto.sh
+. /lib/functions/network.sh
+. /lib/network/switch.sh
+. /lib/version.conf
+
+model=$(uci -q get version.custom.modelname)
+
+dhcps_auto_startup() {
+	setting=0
+	dhcps_mode=`uci -q get dhcp.@dnsmasq[0].dhcps_mode`
+	dhcp_ignore=`uci -q get dhcp.lan.ignore`
+	mesh_mode=`uci -q get meshagent.meshagent.mode`
+	
+	[ "$dhcps_mode" != auto ] && exit 0
+
+	if [ "$1" = "static" ];then
+		#start dhcp server
+		[ "$dhcp_ignore" != "0" ] && {
+			setting=1
+			uci set dhcp.lan.ignore=0
+		}
+		
+	else
+		#stop dhcp server, connected to uplink
+		[ "$dhcp_ignore" != "1" ] && {
+			setting=1
+			uci set dhcp.lan.ignore=1
+		}
+		rm /tmp/WpsEnrollee
+		touch /tmp/WpsRigster
+	fi
+
+	[ "$setting" == "1" ] && {
+		echo "dhcp.script-----dhcps_auto_startup----------------------------->para1 is $1" > /dev/console
+		uci commit dhcp
+		/etc/init.d/llmnr_nbnssrv restart
+		/etc/init.d/mDNSRespondersrv restart
+		/etc/init.d/dnsmasq restart
+		
+		wifi_disconnect_all_sta
+		
+		apcli_status=$(uci get wireless.apcli0.apcli_status)
+		if [ "mesh_mode" = "RE" ];then
+			[ $apcli_status == "1" ] && wired_disconnect_all_sta
+		else
+			[ "$1" = "static" -o $apcli_status == "1" ] && wired_disconnect_all_sta
+		fi
+	}
+}
+
+
+wired_disconnect_all_sta_for_3260(){
+		if [ "$CONFIG_WAN_PORT" = "0" ]; then
+			switch phy cl22 w 1 0 0x3900
+			switch phy cl22 w 2 0 0x3900
+			switch phy cl22 w 3 0 0x3900
+			switch phy cl22 w 4 0 0x3900
+			
+			switch phy cl22 w 1 0 0x1140
+			switch phy cl22 w 2 0 0x1140
+			switch phy cl22 w 3 0 0x1140
+			switch phy cl22 w 4 0 0x1140
+			
+		else
+			switch phy cl22 w 0 0 0x3900
+			switch phy cl22 w 1 0 0x3900
+			switch phy cl22 w 2 0 0x3900
+			switch phy cl22 w 3 0 0x3900
+			
+			switch phy cl22 w 0 0 0x1140
+			switch phy cl22 w 1 0 0x1140
+			switch phy cl22 w 2 0 0x1140
+			switch phy cl22 w 3 0 0x1140
+		fi
+}
+
+wired_disconnect_all_sta_for_1860(){
+		if [ "$CONFIG_WAN_PORT" = "0" ]; then
+			mii_mgr -s -p 1 -r 0 -v 3900
+			mii_mgr -s -p 2 -r 0 -v 3900
+			mii_mgr -s -p 3 -r 0 -v 3900
+			mii_mgr -s -p 4 -r 0 -v 3900
+			
+			mii_mgr -s -p 1 -r 0 -v 3300
+			mii_mgr -s -p 2 -r 0 -v 3300
+			mii_mgr -s -p 3 -r 0 -v 3300
+			mii_mgr -s -p 4 -r 0 -v 3300
+		else
+			mii_mgr -s -p 0 -r 0 -v 3900
+			mii_mgr -s -p 1 -r 0 -v 3900
+			mii_mgr -s -p 2 -r 0 -v 3900
+			mii_mgr -s -p 3 -r 0 -v 3900
+			
+			mii_mgr -s -p 0 -r 0 -v 3300
+			mii_mgr -s -p 1 -r 0 -v 3300
+			mii_mgr -s -p 2 -r 0 -v 3300
+			mii_mgr -s -p 3 -r 0 -v 3300
+		fi
+}
+
+
+wired_disconnect_all_sta()
+{
+	model_name=`uci get version.custom.modelname 2>/dev/console`
+	touch /tmp/reset_phy
+	if [ "$model_name" = "DIR-X3260" ]; then
+		wired_disconnect_all_sta_for_3260
+	else
+		wired_disconnect_all_sta_for_1860
+	fi
+	rm /tmp/reset_phy
+}
+
+wifi_disconnect_all_sta()
+{
+	iwpriv $INTERFACE_2G_HOST  set DisConnectAllSta=1
+	iwpriv $INTERFACE_5G_HOST  set DisConnectAllSta=1
+	iwpriv $INTERFACE_5G_BACKHAUL  set DisConnectAllSta=1
+}
+
+
+set_classless_routes() {
+	local max=128
+	while [ -n "$1" -a -n "$2" -a $max -gt 0 ]; do
+		proto_add_ipv4_route "${1%%/*}" "${1##*/}" "$2" "$ip"
+		max=$(($max-1))
+		shift 2
+	done
+}
+
+extender_reserve_ip_config() {
+	sendupdate=$1  
+
+	network_mode=`uci get network.globals.network_mode`
+	if [ -z "${network_mode}" ];then
+		return
+	fi
+	if [ "${network_mode}" != router ]; then
+		fixed_ip="10.10.10.1"
+		lanip=`uci get network.${INTERFACE}.ipaddr`                                  
+		subnet=`uci get network.${INTERFACE}.netmask`                              
+		if [ -n "${lanip}" ];then
+			if [ "${sendupdate}" = 1 -o "${sendupdate}" = true ];then
+				[ "$model" == "AN1801L" ] && ifconfig br-"${INTERFACE}":1 ${fixed_ip} netmask "${subnet:-255.255.255.0}"
+				proto_init_update "*" 1
+				proto_add_ipv4_address "${lanip}" "${subnet:-255.255.255.0}"
+				proto_send_update "${INTERFACE}"
+				
+				domain=`uci get dhcp.@domain[0].name`
+				if [ "${network_mode}" = "bridge" -a "$domain" != "" ]; then
+					/etc/init.d/nbns restart ${lanip} $domain
+				fi
+				
+				if [ -n "$domain" ]; then
+					echo "$lanip $domain" > /proc/br_ip_mac_change
+				else
+					echo "$lanip 0" > /proc/br_ip_mac_change
+				fi
+				
+				echo "$lanip" > /proc/wlan/GateWayIp
+				
+				dhcps_auto_startup static
+				
+			else
+				if [ -n "$router" -a "$model" == "AN1801L" ]; then				
+					#if [ "$lanip" != "$router" ]; then
+					#	ifconfig br-"${INTERFACE}":1 ${lanip} netmask "${subnet:-255.255.255.0}"
+					if [ "$lanip" != "$fixed_ip" ]; then
+						ifconfig br-"${INTERFACE}":1 ${fixed_ip} netmask "${subnet:-255.255.255.0}"
+					fi
+				fi
+				new_ip=`jsonfilter -s "$(ubus -t 2 call network.interface dump)" -e "@.interface[@.interface='lan']['ipv4-address'][0].address"`	
+				if [ -n "${new_ip}" -a "$new_ip" != "$old_lan_ip" ]; then
+					fastcgi_pid=`cat /var/run/fastcgi.pid`
+					if [ -n "fastcgi_pid" ];then
+						kill -USR1 $fastcgi_pid
+					fi
+					domain=`uci get dhcp.@domain[0].name`
+					if [ "${network_mode}" = "bridge" -a "$domain" != "" -a "$new_ip" != "" ]; then
+						/etc/init.d/nbns restart $new_ip $domain
+					fi
+					
+					if [ -n "$domain" ]; then
+						echo "$new_ip $domain" > /proc/br_ip_mac_change
+					else
+						echo "$new_ip 0" > /proc/br_ip_mac_change
+					fi
+					
+					echo "$new_ip;$router" > /proc/wlan/GateWayIp
+					
+					dhcps_auto_startup dhcp
+				fi
+					
+			fi 
+		fi 
+		#easymesh in auto role,when get ip,restart easymesh deamon to re-select role
+		#easymeshcurrole=`uci get system.@system[0].easymeshcurrole` 
+		#if [ "$easymeshcurrole" = "0" ];then
+		#   EasyMesh_openwrt.sh
+		#fi                                                                     
+	fi                                                                             
+}      
+
+extender_switch_to_dhcp_ip() {
+	network_mode=`uci get network.globals.network_mode`
+
+	if [ -z "${network_mode}" ];then
+		return
+	fi
+	if [ "${network_mode}" != router ]; then
+		network_get_ipaddr lanaddr "${INTERFACE}" 
+		lanip=`uci get network.${INTERFACE}.ipaddr`
+		if [ -n "${lanaddr}" -a "${lanaddr}" = ${lanip} ];then
+			proto_init_update "*" 0
+			proto_send_update "$INTERFACE"
+		fi
+	fi
+}
+
+setup_interface () {
+	proto_init_update "*" 1
+	proto_add_ipv4_address "$ip" "${subnet:-255.255.255.0}"
+	# TODO: apply $broadcast
+	
+	network_mode=`uci get network.globals.network_mode`
+	#[ "$model" == "COVR-X1860" ] && {
+		if [ "${network_mode}" != "router" ]; then
+			lanip=$(uci -q get network.lan.ipaddr)
+			[ -n "$ip" -a "${ip}" != "${lanip}" ] && {
+				echo "set lanip=$ip" > /dev/console
+				uci set network.lan.ipaddr=$ip
+				uci set network.lan.netmask=${subnet:-255.255.255.0}
+				#uci commit network
+			}
+		fi
+	#}
+
+	vlanEnable=`uci get network.vlanset.vlanEnable 2>/dev/null`
+	COUNTRY=`nvram get config2 country_code_5g 2>/dev/null`
+	uifname=`uci get network.wan.ifname 2>/dev/null`
+
+	for i in $router; do
+		if [ "${network_mode}" != "router" -o "$vlanEnable" != "1" -o "$COUNTRY" != "EU" ]
+		then
+			proto_add_ipv4_route "$i" 32 "" "$ip"
+		fi
+		
+		if [ "${network_mode}" != "router" -o "${interface}" == "${uifname}" -o "$COUNTRY" != "EU" ]
+		then
+			proto_add_ipv4_route 0.0.0.0 0 "$i" "$ip"
+		fi
+		
+		for r in $CUSTOMROUTES; do
+			proto_add_ipv4_route "${r%%/*}" "${r##*/}" "$i" "$ip"
+		done
+	done
+
+	# CIDR STATIC ROUTES (rfc3442)
+	[ -n "$staticroutes" ] && set_classless_routes $staticroutes
+	[ -n "$msstaticroutes" ] && set_classless_routes $msstaticroutes
+	
+	#echo ******************$ip6rd************* > /dev/console
+	
+	config_load network	
+	config_get wan6_proto wan6 proto
+	config_get wan6_6rd_conf wan6 6Rd_Configuration
+	config_get wan6_spec wan6 spec
+	config_get wan_proto wan proto
+	
+	#echo "==========check $wan6_proto $wan6_6rd_conf=========" > /dev/console
+	( [ -n "$ip6rd" -a "$wan6_proto" = "6rd" -a "$wan6_6rd_conf" != "Manual" ] \
+		|| [ -n "$ip6rd" -a "$wan6_spec" = "detect" -a "$wan_proto" != "pppoe" ] ) && {
+		local ip4prefixlen=$(echo $ip6rd|cut -d " " -f1)
+		local ip6prefixlen=$(echo $ip6rd|cut -d " " -f2)
+		local ip6prefix=$(echo $ip6rd|cut -d " " -f3)
+		local relay=$(echo $ip6rd|cut -d " " -f4)
+		uci_set network wan6 ip6prefixlen $ip6prefixlen
+		uci_set network wan6 ip4prefixlen $ip4prefixlen
+		uci_set network wan6 ip6prefix $(resolveip $ip6prefix)
+		uci_set network wan6 peeraddr $relay
+		uci_set network wan6 proto 6rd
+		uci_commit network
+		
+		ifdown wan6 && ifup wan6
+	}
+	
+	cat /dev/null > $TMP_DNS
+	for dns in $dns; do
+			proto_add_dns_server "$dns"
+			echo "$dns" >> $TMP_DNS
+	done
+	for domain in $domain; do
+		proto_add_dns_search "$domain"
+	done
+
+	proto_add_data
+	[ -n "$ZONE" ]     && json_add_string zone "$ZONE"
+	[ -n "$ntpsrv" ]   && json_add_string ntpserver "$ntpsrv"
+	[ -n "$timesvr" ]  && json_add_string timeserver "$timesvr"
+	[ -n "$hostname" ] && json_add_string hostname "$hostname"
+	[ -n "$message" ]  && json_add_string message "$message"
+	[ -n "$timezone" ] && json_add_int timezone "$timezone"
+	[ -n "$lease" ]    && json_add_int leasetime "$lease"
+	proto_close_data
+
+	proto_send_update "$INTERFACE"
+
+#为保持静态6rd和动态6rd创建的隧道接口一致，注释通过add_dynamic方式添加隧道接口部分
+if false; then
+	if [ "$IFACE6RD" != 0 -a -n "$ip6rd" ]; then
+		local v4mask="${ip6rd%% *}"
+		ip6rd="${ip6rd#* }"
+		local ip6rdprefixlen="${ip6rd%% *}"
+		ip6rd="${ip6rd#* }"
+		local ip6rdprefix="${ip6rd%% *}"
+		ip6rd="${ip6rd#* }"
+		local ip6rdbr="${ip6rd%% *}"
+
+		[ -n "$ZONE" ] || ZONE=$(fw3 -q network $INTERFACE)
+		[ -z "$IFACE6RD" -o "$IFACE6RD" = 1 ] && IFACE6RD=${INTERFACE}_6
+
+		json_init
+		json_add_string name "$IFACE6RD"
+		json_add_string ifname "@$INTERFACE"
+		json_add_string proto "6rd"
+		json_add_string peeraddr "$ip6rdbr"
+		json_add_int ip4prefixlen "$v4mask"
+		json_add_string ip6prefix "$ip6rdprefix"
+		json_add_int ip6prefixlen "$ip6rdprefixlen"
+		json_add_string tunlink "$INTERFACE"
+		[ -n "$IFACE6RD_DELEGATE" ] && json_add_boolean delegate "$IFACE6RD_DELEGATE"
+		[ -n "$ZONE6RD" ] || ZONE6RD=$ZONE
+		[ -n "$ZONE6RD" ] && json_add_string zone "$ZONE6RD"
+		[ -n "$MTU6RD" ] && json_add_string mtu "$MTU6RD"
+		json_close_object
+
+		ubus call network add_dynamic "$(json_dump)"
+	fi
+fi
+}
+
+deconfig_interface() {
+	proto_init_update "*" 0
+	proto_send_update "$INTERFACE"
+}
+
+case "$1" in
+	deconfig)
+		deconfig_interface
+		extender_reserve_ip_config true
+	;;
+	renew|bound)
+		extender_switch_to_dhcp_ip
+		old_lan_ip=`ifconfig br-lan|grep "inet addr"|cut -d: -f2 | awk '{ print $1}'`
+		setup_interface
+		extender_reserve_ip_config false
+	;;
+esac
+
+# user rules
+[ -f /etc/udhcpc.user ] && . /etc/udhcpc.user "$@"
+
+exit 0
+

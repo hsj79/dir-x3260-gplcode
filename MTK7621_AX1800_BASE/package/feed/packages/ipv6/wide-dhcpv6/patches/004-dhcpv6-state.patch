@@ -1,0 +1,50 @@
+Index: wide-dhcpv6-tw/dhcp6c_script.c
+===================================================================
+--- wide-dhcpv6-tw.orig/dhcp6c_script.c	2017-08-23 17:32:28.000000000 +0800
++++ wide-dhcpv6-tw/dhcp6c_script.c	2017-11-08 14:56:47.891753445 +0800
+@@ -82,6 +82,15 @@
+ static char pd_pltime_str[]   = "new_pd_pltime"; //add by rbj for IOL test
+ static char pd_vltime_str[]   = "new_pd_vltime"; //add by rbj for IOL test
+ 
++static char *dhcp6s_status[] = {
++	"INIT", "SOLICIT", "INFOREQ", "REQUEST",
++	"RENEW", "REBIND", "RELEASE", "IDLE"
++#ifdef DHCPV6_LOGO
++	, "CNF" , "DECLINE"
++#endif
++};
++
++
+ #undef DO_DLOG
+ //#define DO_DLOG //rbj for IOL test
+ #ifdef DO_DLOG
+@@ -242,6 +251,9 @@
+ 	envc +=2; //IOL test, save vltime and pltime
+ #endif
+ 
++	//dhcp6c-state
++	envc +=1;
++
+ 	/* allocate an environments array */
+ 	if ((envp = malloc(sizeof (char *) * envc)) == NULL) {
+ 		dprintf(LOG_NOTICE, FNAME,
+@@ -261,6 +273,19 @@
+ 		ret = -1;
+ 		goto clean;
+ 	}
++
++	//dhcp6c-state dhcp6s_status
++	{
++		char state_env[64] = {0};
++		snprintf(state_env, sizeof(state_env), "state=%s", dhcp6s_status[state]);
++		if ((envp[i++] = strdup(state_env)) == NULL) {
++			dprintf(LOG_NOTICE, FNAME,
++			    "failed to allocate dhcp6s_status strings");
++			ret = -1;
++			goto clean;
++		}
++	}
++	
+ 	/* "var=addr1 addr2 ... addrN" + null char for termination */
+ 	if (dnsservers) {
+ 		elen = sizeof (dnsserver_str) +

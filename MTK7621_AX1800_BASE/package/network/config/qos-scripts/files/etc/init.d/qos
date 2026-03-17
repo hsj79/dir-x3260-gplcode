@@ -1,0 +1,97 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=50
+USE_PROCD=1
+
+validate_qos_section()
+{
+	uci_validate_section qos interface "${1}" \
+		'enabled:bool' \
+		'upload:uinteger' \
+		'download:uinteger'
+}
+
+service_triggers()
+{
+    local enable  
+	local mode
+    mode=`uci get network.globals.network_mode`
+	
+	procd_add_reload_trigger "qos"
+	procd_add_validation validate_qos_section
+	enable=`uci -q get qos.wan.enabled`                      
+	if [ $enable != 0 ];then                                 
+		if [ "$mode" == "router" ]
+		then
+			qos-start                                                
+		fi                                                
+	fi                                                       
+}
+
+start_service() {
+    local enable 
+	local mode
+	local name
+	name=`uci get version.custom.modelname`
+    mode=`uci get network.globals.network_mode`		
+	enable=`uci -q get qos.wan.enabled`                      
+	if [ $enable != 0 ];then                                 
+		if [ "$mode" == "router" ]
+		then
+			if [ $name == "DIR-X3260" ];then
+				echo 0 >/sys/kernel/debug/hnat/hook_toggle
+			fi
+			qos-start                                                
+		fi                                                 
+	else
+		echo "-------->handle qos<--------"
+		uci set qos.wan.enabled='1'
+		uci set hwnat.global.enabled='0'
+		/usr/lib/qos/generate.sh all | sh
+		sleep 1
+		uci set qos.wan.enabled='0'
+		uci set hwnat.global.enabled='1'
+		if [ $name == "DIR-X3260" ];then
+			echo 1 >/sys/kernel/debug/hnat/hook_toggle
+		fi
+		qos-stop 
+		echo "-------->recover qos<--------" 		
+	fi                                                       
+}                                                                
+
+reload_service() {
+    local enable  
+	local mode
+	local name
+	name=`uci get version.custom.modelname`
+    mode=`uci get network.globals.network_mode`		
+	enable=`uci -q get qos.wan.enabled`                      
+	if [ $enable != 0 ];then                                 
+		if [ "$mode" != "bridge" -a "$mode" != "repeater" ]
+		then
+			if [ $name == "DIR-X3260" ];then
+				echo 0 >/sys/kernel/debug/hnat/hook_toggle
+			fi
+			qos-start                                                
+		fi                                                 
+	else
+		echo "-------->handle qos<--------"
+		uci set qos.wan.enabled='1'
+		uci set hwnat.global.enabled='0'
+		/usr/lib/qos/generate.sh all | sh
+		sleep 1
+		uci set qos.wan.enabled='0'
+		uci set hwnat.global.enabled='1'
+		if [ $name == "DIR-X3260" ];then
+			echo 1 >/sys/kernel/debug/hnat/hook_toggle
+		fi
+		qos-stop 
+		echo "-------->recover qos<--------" 		
+	fi                                                       
+}
+
+stop_service() {
+	qos-stop
+}
+

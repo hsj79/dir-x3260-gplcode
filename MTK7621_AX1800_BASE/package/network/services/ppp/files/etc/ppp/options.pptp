@@ -1,0 +1,5 @@
+noipdefault
+noauth
+nobsdcomp
+nodeflate
+maxfail 0

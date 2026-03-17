@@ -1,0 +1,3 @@
+#!/bin/sh
+
+[ -f /etc/config/dhcp6s ] && /etc/init.d/dhcp6s restart

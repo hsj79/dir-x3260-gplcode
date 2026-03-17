@@ -1,0 +1,2 @@
+/* gitbranch:special/DIR-X3260_1.00a $ Revision:1647326 $ Date:2021-03-19_11:37:53 $ */
+function SOAPGetQuickVPNSettings(){this.Enabled=!1,this.Username="",this.Password="",this.PSK="",this.AuthProtocol="MSCHAPv2",this.MPPE="none"}function SOAPSetQuickVPNSettings(){this.Enabled=!1,this.Username="vpn",this.Password="vpn",this.PSK="",this.AuthProtocol="MSCHAPv2",this.MPPE="none"}function SOAPGetQuickVPNProfileLink(){this.ProfileLink=""}function SOAPSetQuickVPNProfileLink(){this.ProfileLink=""}

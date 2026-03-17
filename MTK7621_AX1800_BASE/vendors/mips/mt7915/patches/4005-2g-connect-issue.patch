@@ -1,0 +1,20 @@
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/fsm/ap_mgmt_assoc.c	2020-12-23 15:22:00.005766726 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/fsm/ap_mgmt_assoc.c	2020-12-22 20:57:31.955334005 +0800
+@@ -2697,7 +2697,7 @@
+ 		pEntry->IsReassocSta = isReassoc;
+ 		/* clear txBA bitmap */
+ 		pEntry->TXBAbitmap = 0;
+-
++/*
+ 		if (pEntry->MaxHTPhyMode.field.MODE >= MODE_HTMIX) {
+ 			CLIENT_STATUS_SET_FLAG(pEntry, fCLIENT_STATUS_WMM_CAPABLE);
+ 
+@@ -2708,7 +2708,7 @@
+ 
+ 			ba_ori_session_start(pAd, tr_entry, 5);
+ 		}
+-
++*/
+ #ifdef DOT11R_FT_SUPPORT
+ 
+ 		/*	If the length of FTIE field of the (re)association-request frame

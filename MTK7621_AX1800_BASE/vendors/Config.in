@@ -1,0 +1,14 @@
+
+comment "TW Custom Version"
+	config CUSTOM_PRODUCT
+		string 'custom product'
+		
+	config CUSTOM_SW_EX_VERSION
+		string 'custom Firmware Externel Version' 
+		
+	config CUSTOM_SW_IN_VERSION
+		string 'custom Firmware Internal Version' 
+		
+	config CUSTOM_HW_VERSION
+		string 'custom hw version'
+		

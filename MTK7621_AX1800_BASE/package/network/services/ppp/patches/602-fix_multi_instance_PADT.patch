@@ -1,0 +1,48 @@
+--- a/pppd/plugins/rp-pppoe/discovery.c	2018-10-11 17:02:16.926787643 +0800
++++ b/pppd/plugins/rp-pppoe/discovery.c	2018-10-11 16:58:57.462793548 +0800
+@@ -525,12 +525,14 @@
+     sendPacket(conn, conn->discoverySocket, &packet, (int) (plen + HDR_SIZE));
+ }
+ 
+-#define FILE_PPPOE_SESSION 	"/etc/ppp/lastsession"
++#define DEF_FILE_PPPOE_SESSION 	"/etc/ppp/lastsession"
++#define FILE_PPPOE_SESSION_FORMAT 	"/etc/ppp/\%ssession"
+ 
+ void savePPPoESession(PPPoEConnection *conn)
+ {
+ 	FILE *p  = NULL;
+ 	char szLastPPPoESession[64] = {0};
++	char szSessFileName[64] = {0};
+ 
+ 	snprintf(szLastPPPoESession, sizeof(szLastPPPoESession), 
+ 		"%d:%02X:%02X:%02X:%02X:%02X:%02X %02X:%02X:%02X:%02X:%02X:%02X\n", (int) ntohs(conn->session), 
+@@ -547,7 +549,12 @@
+ 	    (unsigned) conn->myEth[4],
+ 	    (unsigned) conn->myEth[5]),
+ 
+-	p = fopen(FILE_PPPOE_SESSION, "w+");
++	if (ipparam)
++		snprintf(szSessFileName, sizeof(szSessFileName), FILE_PPPOE_SESSION_FORMAT, ipparam);
++	else
++		strncpy(szSessFileName, sizeof(szSessFileName), DEF_FILE_PPPOE_SESSION);
++	
++	p = fopen(szSessFileName, "w+");
+ 	if (!p)
+ 	{
+ 		error("open file (savePPPoESession): %m");
+@@ -661,8 +668,14 @@
+ 	int read_count = 0;
+     int i, ses;	
+ 	char szLastPPPoESession[64] = {0};
++	char szSessFileName[64] = {0};
++
++        if (ipparam)
++                snprintf(szSessFileName, sizeof(szSessFileName), FILE_PPPOE_SESSION_FORMAT, ipparam);
++        else
++                strncpy(szSessFileName, sizeof(szSessFileName), DEF_FILE_PPPOE_SESSION);
+ 
+-	p = fopen(FILE_PPPOE_SESSION, "r");
++        p = fopen(szSessFileName, "r");
+ 	if (!p)
+ 	{
+ 		return;

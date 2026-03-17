@@ -1,0 +1,31 @@
+Index: dnsmasq-2.79/src/helper.c
+===================================================================
+--- dnsmasq-2.79.orig/src/helper.c
++++ dnsmasq-2.79/src/helper.c
+@@ -82,6 +82,7 @@ int create_helper(int event_fd, int err_
+   pid_t pid;
+   int i, pipefd[2];
+   struct sigaction sigact;
++  unsigned char *alloc_buff = NULL;
+ 
+   /* create the pipe through which the main program sends us commands,
+      then fork our process. */
+@@ -188,11 +189,16 @@ int create_helper(int event_fd, int err_
+       struct script_data data;
+       char *p, *action_str, *hostname = NULL, *domain = NULL;
+       unsigned char *buf = (unsigned char *)daemon->namebuff;
+-      unsigned char *end, *extradata, *alloc_buff = NULL;
++      unsigned char *end, *extradata;
+       int is6, err = 0;
+       int pipeout[2];
+ 
+-      free(alloc_buff);
++      /* Free rarely-allocated memory from previous iteration. */
++      if (alloc_buff)
++	{
++	  free(alloc_buff);
++	  alloc_buff = NULL;
++	}
+       
+       /* we read zero bytes when pipe closed: this is our signal to exit */ 
+       if (!read_write(pipefd[0], (unsigned char *)&data, sizeof(data), 1))

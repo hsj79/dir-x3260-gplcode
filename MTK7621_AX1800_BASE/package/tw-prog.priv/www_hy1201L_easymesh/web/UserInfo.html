@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style type="text/css">
+.table_list td
+{
+	min-height:30px;
+	height:30px;
+	padding:0 5px;
+	min-width:65px;
+	font-size:14px;
+	color:#3a4046;
+}
+.tableheader2
+{
+	height:30px;
+	line-height:30px;
+}
+.dhcplistname_show
+{
+	width:160px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var proto = [["normal",I18N("j","RouterInfo_PPPoE")],["dhcp",I18N("j","RouterInfo_DHCP")],["static",I18N("j","RouterInfo_Static")],["pppoe_plus",I18N("j","RouterInfo_PPPoE1")],["pppoe_dynamic",I18N("j","RouterInfo_PPPoE2")],["pppoe_other1",I18N("j","RouterInfo_PPPoE3")],["pppoe_other2",I18N("j","RouterInfo_PPPoE4")]];
+
+function getArray1(index_string,index_array)
+{
+	var i = 0;
+	
+	for (i = 0; i < index_array.length; i++) {
+		if (index_string == index_array[i][0]) {
+			return index_array[i][1];
+		}
+	}
+	return -1;
+}
+
+function Load_HTML()
+{	
+	MoreContainMiniheight();
+	GetXML();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetWanSettings");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkConnectStatus");
+		result_xml.Set("GetMultipleHNAPs/GetDeviceStatistics");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkSettings");
+		result_xml.Set("GetMultipleHNAPs/GetDhcpClientInfo");
+		result_xml.Set("GetMultipleHNAPs/GetArpListInfo");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/GetSysStatusResult");
+	if (GetResult_2nd == "OK"){
+		//WAN上网方式
+		var networkproto = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_proto");
+		if(networkproto == "pppoe"){
+			var pppoedialtype = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_pppoe_type");
+			ret = getArray1(pppoedialtype,proto);
+		}
+		else{
+			ret = getArray1(networkproto,proto);
+		}
+		if (ret != -1)
+			document.getElementById("wan_proto").innerHTML = ret;
+		
+		//DNS模式
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetWanSettingsResponse/wan_wan(0)_dns_manual") == "0") {
+			document.getElementById("dns_mode").innerHTML = I18N("j","RouterInfo_DNS_Auto");
+		} else {
+			document.getElementById("dns_mode").innerHTML = I18N("j","RouterInfo_DNS_Manual");
+		}
+		
+		//是否连接
+		var connect_status = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkConnectStatusResponse/network_connect_status");
+		if (connect_status == "1") {
+			document.getElementById("wan_connect_status").innerHTML = I18N("j","RouterInfo_WAN_Connected");
+		} else {
+			document.getElementById("wan_connect_status").innerHTML = I18N("j","RouterInfo_WAN_Not_Connected");
+		}
+		
+		//wan统计信息
+		var wan_statistic_info = result_xml.Get("GetMultipleHNAPsResponse/GetDeviceStatisticsResponse/wan_statistic");
+		var statisticTableList = [];
+		if(wan_statistic_info != "") {
+			statisticTableList[0] = wan_statistic_info.split(",");
+		}
+		if(statisticTableList.length > 0) {
+			document.getElementById("trnull").style.display = "none";
+		} else {
+			document.getElementById("trnull").style.display = "";
+		}
+		
+		ClearTable("statistic_table", 2);
+		CreateTable("statistic_table", statisticTableList);
+		
+		//LAN信息
+		document.getElementById("lan_ipaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/lan(0)_ipaddr");
+		var dhcpenable = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_dhcps_enable");
+		var lanip = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_ipaddr");
+		var dhcpstart = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_dhcps_start");
+		var dhcpend = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_dhcps_end");
+		var preLanIp1 = lanip.substring(0,lanip.lastIndexOf(".") + 1);
+		document.getElementById("startLanIp").innerHTML = preLanIp1 + dhcpstart;
+		document.getElementById("endLanIp").innerHTML = preLanIp1 + dhcpend;
+		if(dhcpenable != "1")
+		{
+			document.getElementById("dhcp_table_part").style.display = "none";
+			$(".tr_DHCP_Pool").hide();
+		}
+		
+		//DHCP列表
+		var stad_info;
+		var stad_info_item = [];
+		var stad_info_array = new Array(); //定义一维数组 
+		dhcpclientinfo = result_xml.Get("GetMultipleHNAPsResponse/GetDhcpClientInfoResponse/lan(0)_dhcps_clientinfo");
+		var dhcplisttem=[];
+		if(dhcpclientinfo!="")
+		{
+			dhcplisttem=dhcpclientinfo.split(";");
+			
+			//stad info
+			stad_info = result_xml.Get("GetMultipleHNAPsResponse/GetDhcpClientInfoResponse/stad_info");
+			stad_info_item = stad_info.split(";");
+			for(var j = 0; j < stad_info_item.length; j++) {
+				stad_info_array[j] = new Array(); //将每一个子元素又定义为数组 
+				stad_info_array[j][0] = stad_info_item[j].split(",")[0];
+				stad_info_array[j][1] = stad_info_item[j].split(",")[1];
+			}
+		}
+		
+		var dhcplist=[];
+		var dhcpTableList=[];
+		//var sub_devicename="";
+		for(var i=0;i<dhcplisttem.length;i++)
+		{
+			dhcplist[i]=[];
+			dhcplist[i]=dhcplisttem[i].split(",");
+		}
+		
+		for(var i=0;i<dhcplist.length;i++)
+		{
+			dhcpTableList[i]=[];
+			var deviceNamehtml="";
+			var ext_name = 0;
+			for (var k = 0; k < stad_info_array.length; k++) {
+				//如果MAC地址相同
+				if (dhcplist[i][1] == stad_info_array[k][0]) {
+					if (stad_info_array[k][1] != "") {
+						dhcplist[i][0] = stad_info_array[k][1];
+						ext_name = 1;
+					} 
+					break;
+				}
+			}
+			//如果别名不存在并且主机名为*,则显示为IP地址
+			if (ext_name == 0 && dhcplist[i][0] == "*") {
+				dhcplist[i][0] = dhcplist[i][2];
+			}
+			//sub_devicename=subDeviceNameDisplay(dhcplist[i][0],SUB_NAME_INDEX);//设备名称显示...
+			//dhcpTableList[i].push(dhcplist[i][0]);
+			deviceNamehtml="<div class='dhcplistname_show'>"+dhcplist[i][0]+"</div>";
+			dhcpTableList[i].push(deviceNamehtml);
+			dhcpTableList[i].push(dhcplist[i][1]);
+			dhcpTableList[i].push(dhcplist[i][2]);
+			
+			if(dhcplist[i][3]>0)
+			{
+				var second= Number(dhcplist[i][3]);
+				var strtime="";
+				if (second >= (24 * 3600)) {
+					//strtime += parseInt(second / (24 * 3600)) + '天';
+					strtime += parseInt(second / (24 * 3600)) + I18N("j","Home_Day");
+					second %= 24 * 3600;
+				}
+				if (second >= 3600) {
+					//strtime += parseInt(second / 3600) + '小时';
+					strtime += parseInt(second / 3600) + I18N("j","Home_Hour");
+					second %= 3600;
+				}
+				if (second >= 60) {
+					//strtime += parseInt(second / 60) + '分钟';
+					strtime += parseInt(second / 60) + I18N("j","Home_Minute");
+					second %= 60;
+				}
+				/*if (second > 0) {
+					strtime += second+' sec';
+				}*/
+			}
+			dhcpTableList[i].push(strtime);
+		}
+		if(dhcpTableList.length>0)
+		{
+			document.getElementById("trnull").style.display="none";
+		}
+		else
+		{
+			document.getElementById("trnull").style.display="";
+		}
+		ClearTable("dhcplist_table",2);
+		CreateTable("dhcplist_table", dhcpTableList);
+		
+		//ARP列表
+		var arpinfo=result_xml.Get("GetMultipleHNAPsResponse/GetArpListInfoResponse/lan(0)_arp_listinfo");
+		var arplisttem=[];
+		if(arpinfo!="") {
+			arplisttem=arpinfo.split(";");
+		}
+		var arplist=[];
+		var arpTableList=[];
+
+		for(var i=0;i<arplisttem.length;i++) {
+			arplist[i]=[];
+			arplist[i]=arplisttem[i].split(",");
+		}
+		for(var i=0;i<arplist.length;i++)
+		{
+			arpTableList[i]=[];
+			arpTableList[i].push(arplist[i][0]);
+			arpTableList[i].push(arplist[i][1]);
+		}
+		if(arpTableList.length>0)
+		{
+			document.getElementById("trnu22").style.display="none";
+		}
+		else
+		{
+			document.getElementById("trnu22").style.display="";
+		}
+		
+		ClearTable("arplist",2);
+		CreateTable("arplist",arpTableList);
+		
+		//工作模式
+		if($.cookie("work_mode") == "bridge" || $.cookie("work_mode") == "repeater") {
+			document.getElementById("user_info_wan_part").style.display = "none";
+		} else if ($.cookie("work_mode") == "router") {
+			document.getElementById("user_info_wan_part").style.display = "";
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	checkTimeout();
+});
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content" >
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content"  class="pull-left" style="display:none; ">
+					<div id="user_info_wan_part">
+						<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+							<tr>
+								<th><script>I18N("h","Commom_Status_WAN");</script></th>
+							</tr>
+						</table>
+						<div class="clearboth moreline1"></div>
+						<div align="left">
+							<table border="0" cellspacing="0" cellpadding="0" align="left" class="routertableinfo">
+								<tbody>
+									<tr>
+										<th style="width:132px;"><script>I18N("h","RouterInfo_Wan_Mode");</script></th>
+										<td id="wan_proto"></td>
+									</tr>
+									<tr>
+										<th><script>I18N("h","RouterInfo_DNS_Mode");</script></th>
+										<td id="dns_mode"></td>
+									</tr>
+									<tr>
+										<th><script>I18N("h","RouterInfo_WAN_Connect_Status");</script></th>
+										<td id="wan_connect_status"></td>
+									</tr>
+								</tbody>
+							</table>
+							<div class="clearboth"></div>
+							<div class="tablelist_title">
+								<b><script>I18N("h","RouterInfo_WAN_Statistics");</script></b>
+							</div>
+							<table class="clearboth table_list" id="statistic_table" align="left" cellpadding="0" cellspacing="0">
+								<tbody>
+									<tr class="tableheader2">
+										<td colspan="4"><script>I18N("h","RouterInfo_WAN_Receive");</script></td>
+										<td colspan="4"><script>I18N("h","RouterInfo_WAN_Transaction");</script></td>
+									</tr>
+									<tr class="tableheader2">
+										<td>Packets</td>
+										<td>Bytes</td>
+										<td>Errors</td>
+										<td>Dropped</td>
+										<td>Packets</td>
+										<td>Bytes</td>
+										<td>Errors</td>
+										<td>Dropped</td>
+									</tr>
+									<tr id="trnull">
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<div id="user_info_lan_part">
+						<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+							<tr>
+								<th><script>I18N("h","Commom_Status_LAN");</script></th>
+							</tr>
+						</table>
+						<div class="clearboth moreline1"></div>
+						<div align="left">
+							<table border="0" cellspacing="0" cellpadding="0" align="left" class="routertableinfo">
+								<tbody>
+									<tr>
+										<th style="width:95px;"><script>I18N("h","RouterInfo_Lan_IP");</script></th>
+										<td id="lan_ipaddr"></td>
+									</tr>
+									<tr>
+										<th><script>I18N("h","Network_Sub_Mask");</script></th>
+										<td>255.255.255.0</td>
+									</tr>
+									<tr class="tr_DHCP_Pool">
+										<th><script>I18N("h","RouterInfo_LAN_DHCP_Start");</script></th>
+										<td id="startLanIp"></td>
+									</tr>
+									<tr class="tr_DHCP_Pool">
+										<th><script>I18N("h","RouterInfo_LAN_DHCP_End");</script></th>
+										<td id="endLanIp"></td>
+									</tr>
+								</tbody>
+							</table>
+							<div id="dhcp_table_part">
+								<div class="clearboth"></div>
+								<div class="tablelist_title">
+									<b><script>I18N("h","RouterInfo_LAN_DHCP_Title");</script></b>
+								</div>
+								<table class="clearboth table_list" id="dhcplist_table" align="left" cellpadding="0" cellspacing="0">
+									<tbody>
+										<tr class="tableheader2">
+											<td style="width:192px; "><script>I18N("h","DHCP_Hosts");</script><!-- 主机 --></td>
+											<td style="width:192px; "><script>I18N("h","Commom_MAC_Address");</script><!-- MAC地址 --></td>
+											<td style="width:192px; "><script>I18N("h","Commom_IP_Address");</script><!-- IP地址 --></td>
+											<td style="width:147px; "><script>I18N("h","DHCP_Active_Time");</script><!-- 有效时间 --></td>
+										</tr>
+										<tr id="trnull">
+											<td>&nbsp;</td>
+											<td>&nbsp;</td>
+											<td>&nbsp;</td>
+											<td>&nbsp;</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+							<div class="clearboth"></div>
+							<div class="tablelist_title">
+								<b><script>I18N("h","RouterInfo_LAN_ARP_Title");</script></b>
+							</div>
+							<table class="clearboth table_list" id="arplist" align="left" cellpadding="0" cellspacing="0">
+								<tbody>
+									<tr class="tableheader2">
+										<td style="width:192px; "><script>I18N("h","Commom_IP_Address");</script><!-- IP地址 --></td>
+										<td style="width:192px; "><script>I18N("h","Commom_MAC_Address");</script><!-- MAC地址 --></td>
+									</tr>
+									<tr id="trnu22">
+										<td>&nbsp;</td>
+										<td>&nbsp;</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<div class="clearboth"></div>
+				</div><!--end right_content -->
+			</div>
+	</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

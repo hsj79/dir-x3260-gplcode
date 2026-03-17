@@ -1,0 +1,131 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2010-2012 OpenWrt.org
+
+SERVICE_USE_PID=1
+
+dhcp6s_write_domain() {
+	local rdns
+	
+	config_get rdns basic rdnss
+	[ "$rdns" != "" ] && printf 'option domain-name-servers %s;\n\n' "$rdns"
+}
+
+dhcp6s_write_config() {
+
+	dhcp6s_write_domain
+
+	printf 'interface %s {\n' "$server_ifname"
+	printf '  allow rapid-commit;\n'
+	
+	local preference
+	config_get preference basic preference
+	[ "$preference" != "" ] && printf '  preference %s;\n' "$preference"
+	
+	local range_start range_end pltimevltime
+	
+	config_get range_start basic range_start "1"
+	config_get range_end basic range_end "1"
+	config_get pltime basic pltime
+	config_get vltime basic vltime
+	
+	[ "x$pltime" = "x" ] && pltime=3600
+        [ $pltime -eq -1 ] && pltime="infinity"
+        [ $vltime -eq -1 ] && vltime="infinity"
+	printf '  address-pool %s %s %s;\n' "${server_interface}pool" "$pltime" "$vltime"
+	printf '};\n\n'
+	
+	local pd prefix pref pref_len
+	local AdvManagedFlag=$(uci get radvd.@interface[0].AdvManagedFlag 2>/dev/null)
+	if [ "$AdvManagedFlag" -eq 1 ]; then
+		config_get prefix basic prefix "fe80::/64"
+	else
+		prefix="fe80::/64"
+	fi
+	config_get_bool pd basic pd '0'
+	
+	local dhcppd=$(uci get dhcp6c.basic.pd 2>/dev/null)
+
+	#we get dhcp pd from upper router
+	if [ "x$prefix" != "x" ]; then
+		pref=`echo $prefix|cut -d '/' -f1`
+		pref_len=`echo $prefix|cut -d '/' -f2`
+	fi
+	
+	printf 'pool %s {\n' "${server_interface}pool"
+	printf '  range %s to %s;\n' "${pref}${range_start}" "${pref}${range_end}"
+	printf '};\n\n'
+	
+	[ "$pd" -gt 0 ] && [ "$dhcppd" -gt 0 ] && {
+		local seg_b range
+		if [ "$pref_len" -le 56 ]; then
+			seg_b=4
+			range=15
+		elif [ "$pref_len" -le 59 ]; then
+			seg_b=3
+			range=7
+		elif [ "$pref_len" -le 61 ]; then
+			seg_b=2
+			range=3
+		elif [ "$pref_len" -le 62 ]; then
+			seg_b=1
+			range=1
+		else 
+			seg_b=0
+			range=0
+		fi
+		
+		[ "x$prefix" != "x" ] && [ "$seg_b" -gt 0 ] && {
+			printf 'pd_conf default {\n'
+			printf '  prefix %s %s %s;\n' "$prefix" "$pltime" "$vltime"
+			printf '  segment_bits %s;\n' "$seg_b"
+			printf '  pd_range 1 to %s;\n' "$range"
+			printf '};\n\n'
+		}
+	}
+}
+
+start() {
+	network_mode=$(uci get network.globals.network_mode 2>/dev/null)
+	[ -n "$network_mode" -a "$network_mode" != "router" ] && return 1
+
+	network_mode=$(uci get network.globals.network_mode 2>/dev/null)
+	if [ "$network_mode" == "bridge" -o "$network_mode" == "repeater" ] ; then
+		echo "We work in $network_mode mode, do not start dhcp6s." > /dev/console;
+		return 1;
+	fi
+
+	[ ! -e /etc/dhcp6sctlkey ] && `dd if=/dev/urandom count=1 2> /dev/null | md5sum | cut -d" " -f1 > /etc/dhcp6sctlkey`
+
+	[ -e /var/run/dhcp6s.pid ] && return 0
+
+	. /lib/functions/network.sh
+
+	config_load "dhcp6s"
+
+	local enabled
+	config_get_bool enabled basic enabled 0
+	[ $enabled -eq 0 ] && return 0
+
+	logger starting dhcp6s
+
+	local server_interface server_ifname
+	config_get server_interface basic interface
+	network_get_device server_ifname "$server_interface" || return 1
+
+	#local config_file
+	#config_get config_file basic config_file
+	local config_file="/var/etc/dhcp6s.conf"
+
+	mkdir -m 755 -p /var/etc	
+	dhcp6s_write_config > $config_file 
+	
+	[ ! -e $config_file ] && return 1
+
+	service_start /usr/sbin/dhcp6s -c $config_file $server_ifname
+}
+
+stop() {
+	logger stopping dhcp6s
+	service_stop /usr/sbin/dhcp6s
+}
+

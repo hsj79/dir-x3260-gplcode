@@ -1,0 +1,40 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/common/cmm_info.c
++++ mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+@@ -4971,7 +4971,7 @@ VOID RTMPIoctlGetSiteSurvey(
+ 	RTMP_STRING *this_char;
+ 	UINT32		bss_start_idx;
+ 	BSS_ENTRY *pBss;
+-	UINT32 TotalLen, BufLen = IW_SCAN_MAX_DATA;
++	UINT32 TotalLen, BufLen = 4*IW_SCAN_MAX_DATA;
+ #ifdef WSC_INCLUDED
+ max_len += WPS_LINE_LEN;
+ #endif
+@@ -5003,7 +5003,7 @@ max_len += OWETRANSIE_LINE_LEN;
+ 	MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s(): After check, this_char = %s, out = %d\n"
+ 			 , __func__, this_char, bss_start_idx));
+ 	TotalLen = sizeof(CHAR) * ((MAX_LEN_OF_BSS_TABLE) * max_len) + 100;
+-	BufLen = IW_SCAN_MAX_DATA;
++	BufLen = 4*IW_SCAN_MAX_DATA;
+ 	os_alloc_mem(NULL, (PUCHAR *)&msg, TotalLen);
+ 
+ 	if (msg == NULL) {
+@@ -5126,7 +5126,7 @@ VOID RTMPIoctlGetSiteSurvey(
+ 	RTMP_STRING *this_char;
+ 	UINT32		bss_start_idx;
+ 	BSS_ENTRY *pBss;
+-	UINT32 TotalLen, BufLen = IW_SCAN_MAX_DATA;
++	UINT32 TotalLen, BufLen = 4*IW_SCAN_MAX_DATA;
+ 	UINT32	ChannelInfoLen = 0;
+ 
+ #define BSS_LOAD_LEN		(11 + 10)
+@@ -5151,7 +5151,7 @@ VOID RTMPIoctlGetSiteSurvey(
+ 
+ 	/* ChannelInfo appended to scan results. Adjust returned buffer size */
+ 	if (wrq->u.data.length == 0  || wrq->u.data.length == 1)
+-		BufLen = IW_SCAN_MAX_DATA - ChannelInfoLen;
++		BufLen = 4*IW_SCAN_MAX_DATA - ChannelInfoLen;
+ 	else
+ 		BufLen = wrq->u.data.length - ChannelInfoLen;
+ 

@@ -1,0 +1,11 @@
+# Copyright (C) 2006 OpenWrt.org
+
+config 10 Max_Account_Num
+
+config 1 AccountNum
+
+config accountlist
+	option enabled '1'     
+	option username 'Admin'     
+	option password 'password'     
+	option Vpn_Info '0'

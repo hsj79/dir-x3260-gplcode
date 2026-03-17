@@ -1,0 +1,3379 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html xmlns= "http://www.w3c.org/1999/xhtml">
+
+<head>
+<title></title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel="stylesheet" type="text/css" href="/css/style_mobile.css" media="all" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<style>
+body
+{
+	margin: 0;
+	padding: 0;
+	font-size: 62.5%;/*1rem = 10px;*/
+	font-family: "微软雅黑 Regular","微软雅黑";
+}
+.header{
+	height:50px;
+	width:100%;
+	color:#ffffff;
+}
+.indexlogo{
+	background-color:#2bbdd4;
+	width:100%;
+}
+.download {
+	height:20px;
+	width:20px;
+	float:left;
+}
+.internet_bg {
+    left: 0;
+    position: relative;
+    top: 0;
+	margin:0 auto;
+	cursor:pointer;
+}
+.internet_bg_bridge {
+    left: 0;
+    top: 0;
+	margin:0 auto;
+	position: relative;
+	cursor:pointer;
+}
+
+.nav-title {
+	cursor:pointer;
+}
+.nav-title-pre {
+    color: #2bbdd4;
+}
+
+.menuicon
+{
+    cursor: pointer;
+    position: absolute;
+    z-index: 100;
+}
+._logout{
+	background-color:transparent;
+	color:#ffffff;
+	font-size:1.4em;
+	line-height:50px;
+	width:26%;
+}
+._logout:active{
+	font-size:1.4em;
+	line-height:50px;
+	width:26%;
+	-moz-opacity:0.5;
+	-khtml-opacity:0.5;
+	opacity: 0.5;
+}
+.changemode{
+	position:fixed;
+	bottom:80px;
+	font-size:1.4em;
+	text-align:center;
+	cursor:pointer;
+	color:#399de3;
+	width:100%;
+}
+
+.downloadDIV{
+	-webkit-tap-highlight-color:rgba(0,0,0,0); 
+	position:fixed;
+	bottom:0px;
+	width:100%;
+	font-size:1.4em;
+	background-color:#e9ecf1;
+}
+
+#expandother_div{
+	position:fixed;
+	font-size:1.4em;
+	text-align:left;
+	color:#399de3;
+	width:150px;
+	height:33px;
+	line-height:33px;
+	border:1px solid #d1d3d6;
+	border-radius:33px;
+	background-color:#f8f8f8;
+}
+.titleline{
+	text-align: left;
+	background-color:#858e96;
+    color: #ffffff;
+    font-size: 1.4em;
+	height:33px;
+	line-height:33px;
+}
+.styled-text{
+    color: #3a4046;
+    border:0;
+    font-size: 1.4em;
+    height: 32px;
+	padding-left:10px;
+    width: 100%;
+}
+.input_div{
+	height:44px;
+	line-height:44px;
+	width:93.33%;
+	margin:12px 0 9px;
+	text-align:left;
+	border:1px solid #bbbbbb;
+	border-radius:3px;
+}
+.leftth {
+	color:#3a4046;
+    font-weight: normal;
+    text-align: left;
+	padding-left:14px;
+	width:80px;
+	float:left;
+	font-size:1.4em;
+}
+.frequInfo{
+	font-size:1.6em;
+	text-align:left;
+	padding-left:3.33%;
+	float:left;
+	line-height:45px;
+	color:#3a4046;
+}
+.enable_switch{
+	float:right;
+	vertical-align:middle;
+	padding-right:3.33%;
+}
+.enable_switch div{
+	height:45px;
+	display:table-cell;
+	vertical-align:middle;
+}
+.indexlogo_repeater{
+	background-color:#2bbdd4;
+	width:100%;
+}
+.extend_quality{
+	width:13px;
+	height:12px;
+	margin:0 6px -1px;
+}
+.select{
+	height:18px;
+	width:18px;
+	padding-top:12.5px;
+}
+.div_new_ssid
+{
+	width:265px;
+	text-overflow:ellipsis;
+	overflow:hidden;
+	white-space:nowrap;
+}
+.list{
+	font-size:1.6em;
+	color:#3a4046;
+	height:42px;
+	line-height:42px;
+	padding-right:24px;
+	background-image:linear-gradient(180deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(270deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(0deg, #cccccc, #cccccc 50%, transparent 50%),
+	linear-gradient(90deg, #cccccc, #cccccc 50%, transparent 50%);
+	background-size: 0,0 ,100% 1px, 0;
+	background-repeat: no-repeat;
+	background-position: top, right top,  bottom, left top;
+	padding-bottom: 0px;
+}
+.listLastRow{
+	background-size: 0,0 ,0, 0;
+}
+.radio_text_wep
+{
+	margin:0 4px 0px 15px;
+	vertical-align:middle;
+	width:14px;
+	height:14px;
+}
+.radio_text_psk
+{
+	margin:0 4px 0px 7px;
+	vertical-align:middle;
+	width:14px;
+	height:14px;
+}
+</style>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var timer1=null;
+var timer2=null;
+var timer3=null;
+var time=0;
+var curr_mode = "";
+var G_wifiName_5="";
+var G_wifiName_24="";
+var G_Bf2G_SSID="";
+var G_Bf5G_SSID="";
+var G_Bf_Pwd="";
+var G_Wifi=[];
+var G_apc_wifi_ssid="";
+var G_apc_wifi_channel="";
+var G_apc_wifi_mac="";
+var G_apc_wifi_encrypt_mode="";
+var G_apc_wifi_encrypt_type="";
+var G_apc_wifi_key="";
+var G_wifi_hidden="";
+var G_local_repeater_ssid="";
+var G_local_repeater_ssid_5G="";
+var G_apc_wifi_bw="";
+var isManualInput=false;
+var isRetryInput=false;
+var isExistPassword=false;
+var isSelectAp="0";
+
+var G_Wifi_5G=[];
+var G_apc_wifi_ssid_5G="";
+var G_apc_wifi_channel_5G="";
+var G_apc_wifi_mac_5G="";
+var G_apc_wifi_encrypt_mode_5G="";
+var G_apc_wifi_encrypt_type_5G="";
+var G_apc_wifi_key_5G="";
+var G_wifi_hidden_5G="";
+var G_apc_wifi_bw_5G="";
+var isManualInput_5G=false;
+var isExistPassword_5G=false;
+var isSelectAp_5G="0";
+var repeat_timmer=null;
+var repeat_timeout=10*1000;
+var EncryptionType_2G="wpa";
+var EncryptionType_5G="wpa";
+$(document).ready( function() {
+	GetResult_1st();
+	GetWanStatus();
+	document.title=I18N("j","MobileIndex_HomePage");
+	GetLanWanConfilct_1st();
+
+	checkTimeout();
+	document.getElementById("btn_retry").value = I18N("j","Commom_Retry");//重试
+	document.getElementById("btn_wep_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_repeat_timeout_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_repeat_failed_close").value = I18N("j","MobileIndex_Close");//关闭
+	document.getElementById("btn_rootap_notfound_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_repeater_fail_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("finisrepeater").value = I18N("j","Home_Expand_Btn");//扩展
+	$(".option_none").html(I18N("j","Wireless_Crypto_None"));
+	ChangeEncrytionMode('psk-mixed','24','1');
+	ChangeEncrytionType('aestkip','24','1');
+	selectEncryptionType_router('psk-mixed');
+});
+function GetWanStatus()	
+{	
+	GetResult_3rd();	
+}
+function GetResult_3rd() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("GetMultipleHNAPs/GetNetworkConnectStatus");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshRoleSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml) {GetResult_4th(xml); });
+	} else {
+		if (DebugMode == 1) {
+			alert("[!!GetXML Error!!] Function: GetResult_3rd");
+		}
+	}
+}
+
+function GetResult_4th(result_xml) {
+	var GetResult_4th = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_4th == "OK") {
+		var wizard_status = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkConnectStatusResponse/network_connect_status");
+		var EasyMeshenable = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshSettingsResponse/EasyMeshenable");
+		var EasyMeshRole = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshRoleSettingsResponse/EasyMeshRole");
+		if(curr_mode == "bridge" || curr_mode == "repeater"){
+			$("#internet_bg").removeAttr("onclick");
+			$("#wan_status").removeAttr("onclick");
+			if (wizard_status == '1') {
+				if(EasyMeshenable == "1" && EasyMeshRole == "2"){//mesh开启且为从设备
+					document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_Connect_Mesh_Success");
+				} else{
+					document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_Connect_Sucess_UpAp");
+				}
+				document.getElementById("pic_status").src = "/image/mobile/icon_lianjie_cg.png";
+			}
+			else{
+				if(EasyMeshenable == "1" && EasyMeshRole == "2"){//mesh开启且为从设备
+					document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_Connect_Mesh_Fail");
+				} else {
+					document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_Connect_Fail_UpAp");
+				}
+				document.getElementById("pic_status").src = "/image/mobile/icon_lianjie_sb.png";
+			}
+		}
+		else if(curr_mode == "router"){
+			if (wizard_status == '1') {
+				//document.getElementById("wan_status").innerHTML = "成功连接互联网";
+				document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_Connect_Internet");
+				document.getElementById("pic_status").src = "/image/mobile/icon_lianjie_cg.png";
+			}
+			else{
+				//document.getElementById("wan_status").innerHTML = "无法连接互联网";
+				document.getElementById("wan_status").innerHTML = I18N("j","MobileIndex_not_Connect");
+				document.getElementById("pic_status").src = "/image/mobile/icon_lianjie_sb.png";
+			}
+		}
+		timer3 = setTimeout("GetWanStatus()", 10*1000);
+	} else {
+		if (DebugMode == 1) {
+		  alert("[!!GetXML Error!!] Function: GetResult_4th");
+		}
+	}
+}
+function GetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("GetMultipleHNAPs/GetNetworkModeSettings");
+		result_xml.Set("GetMultipleHNAPs/GetMasterWLanSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml) {GetResult_2nd(xml); });
+	} else {
+		if (DebugMode == 1) {
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml) {
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK") {
+		G_wifiName_24=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).(0)_ssid");
+		G_wifiName_5=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).(0)_ssid");
+		curr_mode = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkModeSettingsResponse/global_network_mode");
+		if( curr_mode == "bridge" || curr_mode =="repeater")
+		{
+			//$("#internet_bg").removeClass("internet_bg").addClass("internet_bg_bridge");
+			document.getElementById("networkBox").style.display = "none";
+			//document.getElementById("deviceBox").style.display = "none";//隐藏终端列表
+			$("#menuBox").removeClass("divmenu_router").addClass("divmenu_repeater");
+			$("#networkBox").removeClass("menu_router").addClass("menu");
+			$("#wirelessBox").removeClass("menu_router").addClass("menu");
+			$("#easymeshBox").removeClass("menu_router").addClass("menu");
+			$("#deviceBox").removeClass("menu_router").addClass("menu");
+			$("#workmodeBox").removeClass("menu_router").addClass("menu");
+			
+			document.getElementById("awifiBox").style.display = "none";
+			$("#menuBox_for_elink").removeClass("divmenu_router").addClass("divmenu_repeater");
+			$("#elinkBox").removeClass("menu_router").addClass("menu");
+			$("#awifiBox").removeClass("menu_router").addClass("menu");
+			$("#systemBox").removeClass("menu_router").addClass("menu");
+			$("#routerinfoBox").removeClass("menu_router").addClass("menu");
+		}
+		if(curr_mode =="repeater")
+		{
+			document.getElementById("elinkBox").style.display = "none";
+			document.getElementById("awifiBox").style.display = "none";
+			$("#div_indexlogo").removeClass("indexlogo").addClass("indexlogo_repeater");
+			document.getElementById("div_repeater_click").style.display = "";
+			$("#div_internetstatue").removeClass("internetstatue").addClass("internetstatue_repeater");
+			//document.getElementById("div_status_24g").style.display = "";
+			GetWirelessResult_1st();
+		}
+		
+	} else {
+		if (DebugMode == 1) {
+		  alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+function changePage(index)
+{
+	clearAllTimeout();
+	switch(index)
+	{
+		case 0:
+			$("#networktext").addClass("nav-title-pre");
+			//document.getElementById("networkimg").src = "image/mobile/icon_wangluo_pre.png";
+			window.location.href = "MobileNetwork.html";
+			break;
+		case 1:
+			$("#wifitext").addClass("nav-title-pre");
+			//document.getElementById('wifiimg').src = "image/mobile/icon_wifishezhi_pre.png";
+			window.location.href = "MobileWireless.html";
+			break;
+		case 2:
+			$("#devicetext").addClass("nav-title-pre");
+			//document.getElementById('deviceimg').src = "image/mobile/icon_zhongduan_pre.png";
+			window.location.href = "MobileDevices.html";
+			break;
+		case 3:
+			$("#workmodetext").addClass("nav-title-pre");
+			window.location.href = "MobileWorkMode.html";
+			break;
+		case 4:
+			$("#elinktext").addClass("nav-title-pre");
+			window.location.href = "MobileElink.html";
+			break;
+		case 5:
+			$("#awifitext").addClass("nav-title-pre");
+			window.location.href = "MobileaWiFi.html";
+			break;
+		case 6:
+			$("#systemtext").addClass("nav-title-pre");
+			window.location.href = "MobileSystem.html";
+			break;
+		case 7:
+			$("#routerinfotext").addClass("nav-title-pre");
+			window.location.href = "MobileRouterInfo.html";
+			break;
+		case 8:
+			$("#easymeshtext").addClass("nav-title-pre");
+			window.location.href = "MobileEasyMesh.html";
+			break;
+	}
+}
+function gotoPCPage()
+{
+	//document.getElementById('pcwebimg').src = "/image/mobile/icon_web-duan_pre.png";
+	clearAllTimeout();
+	window.location.href = "Home.html";
+}
+function clearAllTimeout(){
+	if(timer1!=null){clearTimeout(timer1);timer1 = null;}
+	if(timer2!=null){clearTimeout(timer2);timer2 = null;}
+	if(timer3!=null){clearTimeout(timer3);timer3 = null;}
+}
+
+function Logout()
+{
+	clearAllTimeout();
+	readyLogout();
+}
+function downloadAPP()
+{
+	clearAllTimeout();
+}
+
+//Lan Wan冲突检测
+function GetLanWanConfilct_1st()
+{
+	var result_xml = new StringDoc();
+	if(result_xml != null)
+	{
+		result_xml.Set("GetWanplugInfo");
+		HNAP.SetXMLAsync("GetWanplugInfo", result_xml, function(xml)	{	GetLanWanConfilct_2nd(xml);	});
+	}
+	else 	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetLanWanConfilct_1st");	}	}
+}
+function GetLanWanConfilct_2nd(result_xml)
+{
+	var GetWanIPResult = result_xml.Get("GetWanplugInfoResponse/GetWanplugInfoResult");
+	if(GetWanIPResult == "OK")
+	{
+		var type = result_xml.Get("GetWanplugInfoResponse/wan_status");
+		if(type == "3")
+		{
+			clearAllTimeout();
+			window.location.href = "MobileProblem_Conflict.html";
+		}
+		else
+		{	
+			if(time >= 15000)
+			{
+				if(timer2!=null)
+				{
+					clearTimeout(timer2);
+					timer2=null;
+				}
+				timer1=setTimeout("GetLanWanConfilct_1st()", 15000);//15s后判断一次lan wan冲突
+			}
+			else 
+			{
+				time+=2000;
+				timer2=setTimeout("GetLanWanConfilct_1st()", time);//2s后判断一次lan wan冲突
+			}
+		}
+	}
+	else {if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetLanWanConfilct_2nd");	}	}
+}
+
+//点击回到主页部分
+function gotoIndex()
+{
+	document.getElementById("repeaterpart").style.display="none";
+	document.getElementById("internet_status_content").style.display="";
+	window.location.href = "MobileIndex.html";//回到主页后刷新页面
+}
+
+function changeinput(inputId)
+{
+	if(document.getElementById(inputId).value != "")
+		document.getElementById("clear_"+inputId).style.display="";
+	else
+		document.getElementById("clear_"+inputId).style.display="none";
+}
+function clearInput(inputId)
+{
+	document.getElementById("clear_"+inputId).style.display = "none";
+	document.getElementById(inputId).value = "";
+}
+
+function GetWirelessResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("GetMasterWLanSettings");
+		HNAP.SetXMLAsync("GetMasterWLanSettings", result_xml, function(xml) {GetWirelessResult_2nd(xml); });
+	} else {
+		if (DebugMode == 1) {
+			alert("[!!GetXML Error!!] Function: GetWirelessResult_1st");
+		}
+	}
+}
+
+var wifiName_array_24=[];//ssid
+var security_array_24=[];
+var wifiName_array_5=[];//ssid
+var security_array_5=[];
+function GetWirelessResult_2nd(result_xml) {
+	var GetResult_2nd = result_xml.Get("GetMasterWLanSettingsResponse/GetMasterWLanSettingsResult");
+	if (GetResult_2nd == "OK") {
+		
+		/*2.4G无线网络*/
+		for(var i=0;i<4;i++)
+		{
+			wifiName_array_24[i]=result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_ssid");
+			
+			var crypto=result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_crypto");
+			var crypto_key_array_24=[];
+			crypto_key_array_24[0]=crypto;
+			if(crypto =="none")
+			{
+				crypto_key_array_24[1]="";
+			}
+			else
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					crypto_key_array_24[1]=AES_Decrypt128(result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_wepkey"));
+					crypto_key_array_24[2]=result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_wepkeyindex");
+				}
+				else
+				{
+					crypto_key_array_24[1]=AES_Decrypt128(result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_preshared_key"));
+					crypto_key_array_24[2]=result_xml.Get("GetMasterWLanSettingsResponse/wl(0).("+i+")_encryptype");
+				}
+			}
+			security_array_24[i]=crypto_key_array_24;
+		}
+		
+		/*5G无线网络*/
+		for(var i=0;i<4;i++)
+		{
+			wifiName_array_5[i]=result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_ssid");
+			
+			var crypto=result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_crypto");
+			var crypto_key_array_5=[];
+			crypto_key_array_5[0]=crypto;
+			if(crypto =="none")
+			{
+				crypto_key_array_5[1]="";
+			}
+			else
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					crypto_key_array_5[1]=AES_Decrypt128(result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_wepkey"));
+					crypto_key_array_5[2]=result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_wepkeyindex");
+				}
+				else
+				{
+					crypto_key_array_5[1]=AES_Decrypt128(result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_preshared_key"));
+					crypto_key_array_5[2]=result_xml.Get("GetMasterWLanSettingsResponse/wl(1).("+i+")_encryptype");
+				}
+			}
+			security_array_5[i]=crypto_key_array_5;
+		}
+		document.getElementById("repeater_wifiName_24").value = wifiName_array_24[0];
+		document.getElementById("repeater_wifiName_5").value = wifiName_array_5[0];
+	} else {
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1) {
+		  alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function ExpandOtherNetwork()
+{
+	document.getElementById("internet_status_content").style.display = "none";
+	document.getElementById("repeaterpart").style.display = "";
+	document.getElementById("scanNetworkresult").style.display="";
+	document.getElementById("scanresult").style.display="none";
+	document.getElementById("scanning").style.display="none";
+	document.getElementById("AutoselectNetwork").style.display="none";
+	document.getElementById("MannualselectNetwork").style.display="none";
+	GetScanApData("1");
+	repeaterWirelessFreSelec(2);
+}
+
+function CreateTable(Node,Value)
+{
+	var Table = document.getElementById(Node);
+	var Tbody = Table.getElementsByTagName('tbody')[0];
+	if(Tbody == null){
+		Tbody = document.createElement('tbody');
+	}
+	for(var i = 0; i < Value.length; i++){
+		var Tr = [];
+		Tr[i]  = document.createElement('tr');
+		if(Value[i] == undefined) continue;
+		for(var j = 0; j < Value[i].length; j++){
+			var Td = [];
+			Td[j]  = document.createElement('td');
+			Td[j].innerHTML = Value[i][j];
+			Td[j].align = "center";
+			Td[j].id        = Node + "_" + i.toString() + j.toString();
+			if(j==1){
+				Td[j].style.width= "23px";
+			}
+			if(j==2){
+				Td[j].style.width= "30px";
+			}
+			Tr[i].appendChild(Td[j]);
+		}
+		Tbody.appendChild(Tr[i]);
+	}
+	Table.appendChild(Tbody);
+}
+
+function CreateWifiRepeatTable()
+{
+	ClearTable("table_wifi_repeat",0);
+	var WifiRepeatTableList=[];
+	var n=0;
+	for(var i=0;i<G_Wifi.length;i++)
+	{
+		WifiRepeatTableList[n]=[];
+		var outstring1="";
+		outstring1="<div class='devicename scan_ssid_ellipse' onclick='ExpandWireless(" +i+ ")'>" +G_Wifi[i].SSID+ "</div>";
+		outstring1+="<div class='deviceipmac' onclick='ExpandWireless(" +i+ ")'><span>MAC : " +G_Wifi[i].BSSID + "</span></div>";
+
+		WifiRepeatTableList[n].push(outstring1);
+		var security=G_Wifi[i].Security;
+		var index=security.lastIndexOf("\/");
+		var security_mode="OPEN";
+
+		if(index !=-1)
+		{
+			security_mode=security.substring(index+1);
+		}
+		if("OPEN"==security_mode || "NONE" == security_mode )
+		{
+			WifiRepeatTableList[n].push("<span></span>");
+		}
+		else
+		{
+			WifiRepeatTableList[n].push("<img src='image/mobile/icon_lock.png' width='16' height='16' onclick='ExpandWireless(" +i+ ")' />");
+		}
+		var siganl = parseInt(G_Wifi[i].Siganl,10);
+		var img_src = "image/mobile/icon_wifi01.png";
+		if(66 <= siganl)
+		{
+			img_src = "image/mobile/icon_wifi03.png";
+		}
+		else if(44 <= siganl && siganl <= 65)
+		{
+			img_src = "image/mobile/icon_wifi02.png";
+		}
+		WifiRepeatTableList[n].push("<img src='"+img_src+"' width='16' height='16' onclick='ExpandWireless(" +i+ ")' />");
+		n++;
+	}
+	CreateTable("table_wifi_repeat", WifiRepeatTableList);
+}
+
+function CreateWifiRepeatTable_5G()
+{
+	ClearTable("table_wifi_repeat_5G",0);
+	var WifiRepeatTableList=[];
+	var n=0;
+	for(var i=0;i<G_Wifi_5G.length;i++)
+	{
+		WifiRepeatTableList[n]=[];
+		var outstring1="";
+		outstring1="<div class='devicename scan_ssid_ellipse' onclick='ExpandWireless_5G(" +i+ ")'>" +G_Wifi_5G[i].SSID+ "</div>";
+		outstring1+="<div class='deviceipmac' onclick='ExpandWireless_5G(" +i+ ")'><span>MAC : " +G_Wifi_5G[i].BSSID + "</span></div>";
+
+		WifiRepeatTableList[n].push(outstring1);
+		var security=G_Wifi_5G[i].Security;
+		var index=security.lastIndexOf("\/");
+		var security_mode="OPEN";
+
+		if(index !=-1)
+		{
+			security_mode=security.substring(index+1);
+		}
+		if("OPEN"==security_mode || "NONE" == security_mode )
+		{
+			WifiRepeatTableList[n].push("<span></span>");
+		}
+		else
+		{
+			WifiRepeatTableList[n].push("<img src='image/mobile/icon_lock.png' width='16' height='16' onclick='ExpandWireless_5G(" +i+ ")' />");
+		}
+		var siganl = parseInt(G_Wifi_5G[i].Siganl,10);
+		var img_src = "image/mobile/icon_wifi01.png";
+		if(66 <= siganl)
+		{
+			img_src = "image/mobile/icon_wifi03.png";
+		}
+		else if(44 <= siganl && siganl <= 65)
+		{
+			img_src = "image/mobile/icon_wifi02.png";
+		}
+		WifiRepeatTableList[n].push("<img src='"+img_src+"' width='16' height='16' onclick='ExpandWireless_5G(" +i+ ")' />");
+		n++;
+	}
+	CreateTable("table_wifi_repeat_5G", WifiRepeatTableList);
+}
+
+//选择您需要扩展的无线网络中点击某一行
+function ExpandWireless(i)
+{
+	$("#selectSsid").text(G_Wifi[i].SSID);
+	G_apc_wifi_ssid=G_Wifi[i].SSID;//上行ssid
+	G_apc_wifi_channel=G_Wifi[i].Channel;//上行信道
+	G_apc_wifi_mac=G_Wifi[i].BSSID;//上行mac
+	G_apc_wifi_bw=G_Wifi[i].Bw;//上行无线带宽
+	var security=G_Wifi[i].Security;
+	document.getElementById("scanNetworkresult").style.display="none";
+	document.getElementById("scanresult").style.display="none";
+	document.getElementById("scanning").style.display="none";
+	document.getElementById("AutoselectNetwork").style.display="";
+	document.getElementById("MannualselectNetwork").style.display="none";
+	if(security == "NONE")
+	{
+		G_apc_wifi_encrypt_mode="NONE";
+		G_apc_wifi_encrypt_type="NONE";
+		document.getElementById("havePwd").style.display="none";
+		isExistPassword=false;
+	}
+	else if(security == "WEP")
+	{
+		document.getElementById("scanNetworkresult").style.display="";
+		document.getElementById("scanresult").style.display="";
+		document.getElementById("scanning").style.display="none";
+		document.getElementById("AutoselectNetwork").style.display="none";
+		document.getElementById("MannualselectNetwork").style.display="none";
+		document.getElementById("CreatePopAlert_WEP").style.display="";
+		return false;
+	}
+	else
+	{
+		var index=security.lastIndexOf("\/");
+		if(index !=-1)
+		{
+			G_apc_wifi_encrypt_mode=security.substring(0,index);
+			G_apc_wifi_encrypt_type=security.substring(index+1);
+		}
+		if(G_apc_wifi_encrypt_type=="NONE")
+		{
+			G_apc_wifi_encrypt_mode="NONE";
+			G_apc_wifi_encrypt_type="NONE";
+			document.getElementById("havePwd").style.display="none";
+		}
+		else if(G_apc_wifi_encrypt_type=="WEP")
+		{
+			document.getElementById("scanNetworkresult").style.display="";
+			document.getElementById("scanresult").style.display="";
+			document.getElementById("scanning").style.display="none";
+			document.getElementById("AutoselectNetwork").style.display="none";
+			document.getElementById("MannualselectNetwork").style.display="none";
+			document.getElementById("CreatePopAlert_WEP").style.display="";
+			return false;
+		}
+		else
+		{
+			document.getElementById("havePwd").style.display="";
+		}
+		
+		isExistPassword=true;
+	}
+	document.getElementById("scanautowirelesspwd").value="";
+	document.getElementById("clear_scanautowirelesspwd").style.display="none";
+	document.getElementById("error_mainrouter_notselect").style.display = "none";
+	isManualInput = false;
+	isSelectAp="1";
+}
+
+//选择您需要扩展的无线网络中点击某一行
+function ExpandWireless_5G(i)
+{
+	$("#selectSsid_5G").text(G_Wifi_5G[i].SSID);
+	G_apc_wifi_ssid_5G=G_Wifi_5G[i].SSID;//上行ssid
+	G_apc_wifi_channel_5G=G_Wifi_5G[i].Channel;//上行信道
+	G_apc_wifi_mac_5G=G_Wifi_5G[i].BSSID;//上行mac
+	G_apc_wifi_bw_5G=G_Wifi_5G[i].Bw;//上行无线带宽
+	var security_5G=G_Wifi_5G[i].Security;
+	document.getElementById("scanNetworkresult_5G").style.display="none";
+	document.getElementById("scanresult_5G").style.display="none";
+	document.getElementById("scanning_5G").style.display="none";
+	document.getElementById("AutoselectNetwork_5G").style.display="";
+	document.getElementById("MannualselectNetwork_5G").style.display="none";
+	if(security_5G == "NONE")
+	{
+		G_apc_wifi_encrypt_mode_5G="NONE";
+		G_apc_wifi_encrypt_type_5G="NONE";
+		document.getElementById("havePwd_5G").style.display="none";
+		isExistPassword_5G=false;
+	}
+	else if(security_5G == "WEP")
+	{
+		document.getElementById("scanNetworkresult_5G").style.display="";
+		document.getElementById("scanresult_5G").style.display="";
+		document.getElementById("scanning_5G").style.display="none";
+		document.getElementById("AutoselectNetwork_5G").style.display="none";
+		document.getElementById("MannualselectNetwork_5G").style.display="none";
+		document.getElementById("CreatePopAlert_WEP").style.display="";
+		return false;
+	}
+	else
+	{
+		var index=security_5G.lastIndexOf("\/");
+		if(index !=-1)
+		{
+			G_apc_wifi_encrypt_mode_5G=security_5G.substring(0,index);
+			G_apc_wifi_encrypt_type_5G=security_5G.substring(index+1);
+		}
+		if(G_apc_wifi_encrypt_type_5G=="NONE")
+		{
+			G_apc_wifi_encrypt_mode_5G="NONE";
+			G_apc_wifi_encrypt_type_5G="NONE";
+			document.getElementById("havePwd_5G").style.display="none";
+		}
+		else if(G_apc_wifi_encrypt_type_5G=="WEP")
+		{
+			document.getElementById("scanNetworkresult_5G").style.display="";
+			document.getElementById("scanresult_5G").style.display="";
+			document.getElementById("scanning_5G").style.display="none";
+			document.getElementById("AutoselectNetwork_5G").style.display="none";
+			document.getElementById("MannualselectNetwork_5G").style.display="none";
+			document.getElementById("CreatePopAlert_WEP").style.display="";
+			return false;
+		}
+		else
+		{
+			document.getElementById("havePwd_5G").style.display="";
+		}
+		
+		isExistPassword_5G=true;
+	}
+	document.getElementById("scanautowirelesspwd_5G").value="";
+	document.getElementById("clear_scanautowirelesspwd_5G").style.display="none";
+	document.getElementById("error_mainrouter_notselect").style.display = "none";
+	isManualInput_5G = false;
+	isSelectAp_5G="1";
+}
+
+function ManualInputClick()
+{ 
+	hideAllMainRouterErrorInfo();
+	document.getElementById("scanNetworkresult").style.display="none";
+	document.getElementById("AutoselectNetwork").style.display="none";
+	document.getElementById("MannualselectNetwork").style.display="";
+	document.getElementById("mannual_wireless_name").value="";
+	document.getElementById("mannual_wireless_pwd").value="";
+	document.getElementById("clear_mannual_wireless_name").style.display = "none";
+	document.getElementById("clear_mannual_wireless_pwd").style.display = "none";
+	document.getElementById("error_mainrouter_notselect").style.display = "none";
+	isSelectAp="1";
+	//isSelectAp_5G="0";
+	isManualInput = true;
+	selectEncryptionType("wpa",'2G');
+}
+
+function ManualInputClick_5G()
+{ 
+	hideAllMainRouterErrorInfo();
+	document.getElementById("scanNetworkresult_5G").style.display="none";
+	document.getElementById("AutoselectNetwork_5G").style.display="none";
+	document.getElementById("MannualselectNetwork_5G").style.display="";
+	document.getElementById("mannual_wireless_name_5G").value="";
+	document.getElementById("mannual_wireless_pwd_5G").value="";
+	document.getElementById("clear_mannual_wireless_name_5G").style.display = "none";
+	document.getElementById("clear_mannual_wireless_pwd_5G").style.display = "none";
+	document.getElementById("error_mainrouter_notselect").style.display = "none";
+	isSelectAp_5G="1";
+	//isSelectAp="0";
+	isManualInput_5G = true;
+	selectEncryptionType("wpa",'5G');
+}
+
+function reSelectWireless()
+{
+	hideAllMainRouterErrorInfo();
+	document.getElementById("scanNetworkresult").style.display="";
+	document.getElementById("scanresult").style.display="";
+	document.getElementById("scanning").style.display="none";
+	document.getElementById("AutoselectNetwork").style.display="none";
+	document.getElementById("MannualselectNetwork").style.display="none";
+	isSelectAp="0";
+}
+
+function reSelectWireless_5G()
+{
+	document.getElementById("scanNetworkresult_5G").style.display="";
+	document.getElementById("scanresult_5G").style.display="";
+	document.getElementById("scanning_5G").style.display="none";
+	document.getElementById("AutoselectNetwork_5G").style.display="none";
+	document.getElementById("MannualselectNetwork_5G").style.display="none";
+	isSelectAp_5G="0";
+}
+
+function change_same_ap()
+{
+	var a= document.getElementById("repeater_change_same_enable").checked;
+	if(a)//close
+	{
+		document.getElementById("repeater_change_same_enable").checked = false;
+		document.getElementById("repeater_change_same_statue").src = "image/mobile/icon_chosse_guan.png";
+		document.getElementById("repeater_wireless_table").style.display = "";
+		document.getElementById("clear_repeater_wifiName_24").style.display = "none";
+		document.getElementById("clear_repeater_wifiName_5").style.display = "none";
+	}
+	else
+	{
+		document.getElementById("repeater_change_same_enable").checked = true; 
+		document.getElementById("repeater_change_same_statue").src = "image/mobile/icon_chosse_kai.png";
+		document.getElementById("repeater_wireless_table").style.display = "none";
+		document.getElementById("error_repeater_pwd").style.display = "none";
+	}
+}
+
+//获取扫描的AP信息
+function GetScanApData(status)
+{
+	document.getElementById("scanNetworkresult").style.display="";
+	document.getElementById("scanresult").style.display="none";
+	document.getElementById("scanning").style.display="";
+	document.getElementById("AutoselectNetwork").style.display="none";
+	document.getElementById("MannualselectNetwork").style.display="none";
+	
+	document.getElementById("scanNetworkresult_5G").style.display="";
+	document.getElementById("scanresult_5G").style.display="none";
+	document.getElementById("scanning_5G").style.display="";
+	document.getElementById("AutoselectNetwork_5G").style.display="none";
+	document.getElementById("MannualselectNetwork_5G").style.display="none";	
+	if(document.getElementById("for_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+	{
+		document.getElementById("repeater_24G").style.display="";
+		document.getElementById("repeater_5G").style.display="none";
+	}
+	else
+	{
+		document.getElementById("repeater_24G").style.display="none";
+		document.getElementById("repeater_5G").style.display="";
+	}
+	GetScanApDataXML_1st(status);
+}
+
+function GetScanApDataXML_1st(status)
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		if(status=="0")
+		{
+			result_xml.Set("GetWLanApcliScanSettings");
+		}
+		else
+		{
+			result_xml.Set("GetWLanApcliScanSettings/status","1");
+		}
+		HNAP.SetXMLAsync("GetWLanApcliScanSettings", result_xml, function(xml)	{	GetScanApDataXML_2nd(xml);	});
+	}
+	else{	
+		if (DebugMode == 1)	
+			{	alert("[!!GetXML Error!!] Function: GetRepeaterXML_1st");	}
+	}
+}
+
+function GetScanApDataXML_2nd(result_xml)
+{
+	var GetResult_xml = result_xml.Get("GetWLanApcliScanSettingsResponse/GetWLanApcliScanSettingsResult");
+	if (GetResult_xml == "OK"){
+		var ApcliScanList = result_xml.GetObjectNode("GetWLanApcliScanSettingsResponse/ApcliScanList");
+		var ApcliScanList_5G = result_xml.GetObjectNode("GetWLanApcliScanSettingsResponse/ApcliScanList_5g");
+		G_Wifi = [];
+		G_Wifi_5G = [];
+		if(ApcliScanList!=null)
+		{
+			G_Wifi = ApcliScanList.sort(by("Siganl"));
+		}
+		
+		if(ApcliScanList_5G!=null)
+		{
+			G_Wifi_5G = ApcliScanList_5G.sort(by("Siganl"));
+		}		
+		CreateWifiRepeatTable();
+		CreateWifiRepeatTable_5G();
+		document.getElementById("scanresult").style.display="";
+		document.getElementById("scanning").style.display="none";
+		document.getElementById("scanresult_5G").style.display="";
+		document.getElementById("scanning_5G").style.display="none";
+	}
+	else{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetScanApDataXML_2nd");
+		}
+	}
+}
+
+function scanRefresh()
+{
+	isSelectAp="0";
+	isSelectAp_5G="0";
+	GetScanApData("1");
+}
+
+function scanRefresh_5G()
+{
+	isSelectAp="0";
+	isSelectAp_5G="0";
+	GetScanApData("1");
+	
+}
+
+//隐藏扩展错误部分
+function hideAllMainRouterErrorInfo()
+{
+	document.getElementById("error_mannual_wireless_name").style.display = "none";
+	document.getElementById("error_mannual_wireless_pwd").style.display = "none";
+	document.getElementById("error_autopassword").style.display = "none";
+	document.getElementById("error_mannual_wireless_name_5G").style.display = "none";
+	document.getElementById("error_mannual_wireless_pwd_5G").style.display = "none";
+	document.getElementById("error_autopassword_5G").style.display = "none";
+}
+
+function hideAllRouterErrorInfo()
+{
+	document.getElementById("error_repeater_wifiName_24").style.display = "none";
+	document.getElementById("error_repeater_pwd").style.display = "none";
+	document.getElementById("error_mainrouter_notselect").style.display = "none";
+}
+
+function checkRepeateWirelessInput()
+{
+	if(isManualInput == true)
+	{
+		var MainWifiValue=$("#mannual_wireless_name").val();
+		if(MainWifiValue == "")
+		{
+			showErr("error_mannual_wireless_name","errorinfo_mannual_wireless_name",I18N("j","Err_Wizard_MaiRouterNameEmpty"));
+			return false;
+		}
+
+		var passwordstr_manul = $("#mannual_wireless_pwd").val();
+		var select_encr_type=EncryptionType_2G;
+		if(select_encr_type != "none")
+		{
+			if(passwordstr_manul == "")
+			{
+				showErr("error_mannual_wireless_pwd","errorinfo_mannual_wireless_pwd",I18N("j","Err_Wizard_MainRouterPwdEmpty"));
+				return false;
+			}
+			if(!checkDoubleByteStr(passwordstr_manul))//验证是否有双字节
+			{
+				if(!isKeyboardInput(passwordstr_manul))//是否只为ASCII码
+				{
+					showErr("error_mannual_wireless_pwd","errorinfo_mannual_wireless_pwd",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+					return false;
+				}
+				if(!checkInputLength(passwordstr_manul,8,64))
+				{
+					showErr("error_mannual_wireless_pwd","errorinfo_mannual_wireless_pwd",I18N("j","Err_Wizard_MainRouterPwdLength"));
+					return false;
+				}
+			}
+			else
+			{
+				showErr("error_mannual_wireless_pwd","errorinfo_mannual_wireless_pwd",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+				return false;
+			}
+		}
+		
+	}
+	else//如果不是手动输入
+	{
+		if(isExistPassword == true)
+		{
+			if(G_apc_wifi_encrypt_mode!="NONE" && G_apc_wifi_encrypt_mode!="OPEN")
+			{
+				var passwordstr = $("#scanautowirelesspwd").val();
+				if(passwordstr == "")
+				{
+					showErr("error_autopassword","errorinfo_autopassword",I18N("j","Err_Wizard_MainRouterPwdEmpty"));
+					return false;
+				}
+				if(!checkDoubleByteStr(passwordstr))//验证是否有双字节
+				{
+					if(!isKeyboardInput(passwordstr))//是否只为ASCII码
+					{
+						showErr("error_autopassword","errorinfo_autopassword",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+						return false;
+					}
+					if(!checkInputLength(passwordstr,8,64))
+					{
+						showErr("error_autopassword","errorinfo_autopassword",I18N("j","Err_Wizard_MainRouterPwdLength"));
+						return false;
+					}
+				}
+				else
+				{
+					showErr("error_autopassword","errorinfo_autopassword",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+					return false;
+				}
+			}
+		}
+	}
+	
+	if(document.getElementById("repeater_change_same_enable").checked==false)
+	{	
+		var wifi2GNameValue=$("#repeater_wifiName_24").val();//设置中继的SSID
+		var wifi5NameValue=$("#repeater_wifiName_5").val();//设置中继的SSID
+		var result2GSSID=verifySSID(wifi2GNameValue);
+		var result5GSSID=verifySSID(wifi5NameValue);
+		if(document.getElementById("for_wireless_repeater_sum").src.indexOf("/image/mobile/but_radio_pre.png") >0 || document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			switch(result2GSSID)
+			{
+				case ERR_SSID_NULL:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GEmpty"));
+					return false;
+				case ERR_SSID_SPACE:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GSpace"));
+					return false;
+				case ERR_SSID_IVALID:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GInvalid"));
+					return false;
+				case ERR_SSID_LEN:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GLength"));
+					return false;
+				default:
+					break;
+			}
+		}
+		if(document.getElementById("for_wireless_repeater_sum").src.indexOf("/image/mobile/but_radio_pre.png") >0 || document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			switch(result5GSSID)
+			{
+				case ERR_SSID_NULL:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GEmpty"));
+					return false;
+				case ERR_SSID_SPACE:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GSpace"));
+					return false;
+				case ERR_SSID_IVALID:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GInvalid"));
+					return false;
+				case ERR_SSID_LEN:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GLength"));
+					return false;
+				default:
+					break;
+			}
+		}
+		
+		var wifi2GPwdValue=$("#repeater_password_1").val();//设置中继的SSID
+		var crypto24 = $("#select_security_mode_24_1").val();
+		if(crypto24=="wep-open" || crypto24=="wep-shared")
+		{
+			if(!isKeyboardInput(wifi2GPwdValue))
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在非键盘输入字符
+				return false;
+			}
+			else if(checkInputStr(wifi2GPwdValue) == ERR_INPUT_INVALID)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GSpace"));
+				return false;
+			}
+			else if(wifi2GPwdValue.length!=5 && wifi2GPwdValue.length!=10 && wifi2GPwdValue.length!=13 && wifi2GPwdValue.length!=26)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format"));
+				return false;
+			}
+			else if(wifi2GPwdValue.length == 10 && !checkStrAllHex(wifi2GPwdValue))
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format_Not_Hex10"));//存在非十六进制字符
+				return false;
+			}
+			else if(wifi2GPwdValue.length == 26 && !checkStrAllHex(wifi2GPwdValue))
+			{
+
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format_Not_Hex26"));
+				return false;
+			}
+		}
+		if(crypto24 !="none")
+		{
+			if(checkInputStr(wifi2GPwdValue) == ERR_INPUT_INVALID)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GSpace"));
+				return false;
+			}
+			if(!checkDoubleByteStr(wifi2GPwdValue))//验证是否有双字节
+			{
+				if(!isKeyboardInput(wifi2GPwdValue))//是否只为ASCII码
+				{
+					showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+					return false;
+				}
+				if(!checkInputLength(wifi2GPwdValue,8,63))
+				{
+					showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GLength"));
+					return false;
+				}
+			}
+			else
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+				return false;
+			}
+		}
+	}
+	
+	return true;
+}
+
+function checkRepeateWirelessInput_5G()
+{
+	if(isManualInput_5G == true)
+	{
+		var MainWifiValue=$("#mannual_wireless_name_5G").val();
+		if(MainWifiValue == "")
+		{
+			showErr("error_mannual_wireless_name_5G","errorinfo_mannual_wireless_name_5G",I18N("j","Err_Wizard_MaiRouterNameEmpty"));
+			return false;
+		}
+
+		var passwordstr_manul = $("#mannual_wireless_pwd_5G").val();
+		var select_encr_type=EncryptionType_5G;
+		if(select_encr_type != "none")
+		{
+			if(passwordstr_manul == "")
+			{
+				showErr("error_mannual_wireless_pwd_5G","errorinfo_mannual_wireless_pwd_5G",I18N("j","Err_Wizard_MainRouterPwdEmpty"));
+				return false;
+			}
+			if(!checkDoubleByteStr(passwordstr_manul))//验证是否有双字节
+			{
+				if(!isKeyboardInput(passwordstr_manul))//是否只为ASCII码
+				{
+					showErr("error_mannual_wireless_pwd_5G","errorinfo_mannual_wireless_pwd_5G",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+					return false;
+				}
+				if(!checkInputLength(passwordstr_manul,8,64))
+				{
+					showErr("error_mannual_wireless_pwd_5G","errorinfo_mannual_wireless_pwd_5G",I18N("j","Err_Wizard_MainRouterPwdLength"));
+					return false;
+				}
+			}
+			else
+			{
+				showErr("error_mannual_wireless_pwd_5G","errorinfo_mannual_wireless_pwd_5G",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+				return false;
+			}
+		}
+		
+	}
+	else//如果不是手动输入
+	{
+		if(isExistPassword_5G == true)
+		{
+			if(G_apc_wifi_encrypt_mode_5G!="NONE" && G_apc_wifi_encrypt_mode_5G!="OPEN")
+			{
+				var passwordstr = $("#scanautowirelesspwd_5G").val();
+				if(passwordstr == "")
+				{
+					showErr("error_autopassword_5G","errorinfo_autopassword_5G",I18N("j","Err_Wizard_MainRouterPwdEmpty"));
+					return false;
+				}
+				if(!checkDoubleByteStr(passwordstr))//验证是否有双字节
+				{
+					if(!isKeyboardInput(passwordstr))//是否只为ASCII码
+					{
+						showErr("error_autopassword_5G","errorinfo_autopassword_5G",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+						return false;
+					}
+					if(!checkInputLength(passwordstr,8,64))
+					{
+						showErr("error_autopassword_5G","errorinfo_autopassword_5G",I18N("j","Err_Wizard_MainRouterPwdLength"));
+						return false;
+					}
+				}
+				else
+				{
+					showErr("error_autopassword_5G","errorinfo_autopassword_5G",I18N("j","Err_Wizard_MainRouterPwdInvalid"));
+					return false;
+				}
+			}
+		}
+	}
+	
+	if(document.getElementById("repeater_change_same_enable").checked==false)
+	{	
+		var wifi2GNameValue=$("#repeater_wifiName_24").val();//设置中继的SSID
+		var wifi5NameValue=$("#repeater_wifiName_5").val();//设置中继的SSID
+		var result2GSSID=verifySSID(wifi2GNameValue);
+		var result5GSSID=verifySSID(wifi5NameValue);
+		if(document.getElementById("for_wireless_repeater_sum").src.indexOf("/image/mobile/but_radio_pre.png") >0 || document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			switch(result2GSSID)
+			{
+				case ERR_SSID_NULL:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GEmpty"));
+					return false;
+				case ERR_SSID_SPACE:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GSpace"));
+					return false;
+				case ERR_SSID_IVALID:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GInvalid"));
+					return false;
+				case ERR_SSID_LEN:
+					showErr("error_repeater_wifiName_24","errorinfo_repeater_wifiName_24",I18N("j","Err_Wizard_Name2GLength"));
+					return false;
+				default:
+					break;
+			}
+		}
+		if(document.getElementById("for_wireless_repeater_sum").src.indexOf("/image/mobile/but_radio_pre.png") >0 ||  document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			switch(result5GSSID)
+			{
+				case ERR_SSID_NULL:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GEmpty"));
+					return false;
+				case ERR_SSID_SPACE:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GSpace"));
+					return false;
+				case ERR_SSID_IVALID:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GInvalid"));
+					return false;
+				case ERR_SSID_LEN:
+					showErr("error_repeater_wifiName_5","errorinfo_repeater_wifiName_5",I18N("j","Err_Wizard_Name5GLength"));
+					return false;
+				default:
+					break;
+			}
+		}
+		
+		var wifi2GPwdValue=$("#repeater_password_1").val();//设置中继的SSID
+		var crypto24 = $("#select_security_mode_24_1").val();
+		if(crypto24=="wep-open" || crypto24=="wep-shared")
+		{
+			if(!isKeyboardInput(wifi2GPwdValue))
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在非键盘输入字符
+				return false;
+			}
+			else if(checkInputStr(wifi2GPwdValue) == ERR_INPUT_INVALID)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GSpace"));
+				return false;
+			}
+			else if(wifi2GPwdValue.length!=5 && wifi2GPwdValue.length!=10 && wifi2GPwdValue.length!=13 && wifi2GPwdValue.length!=26)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format"));
+				return false;
+			}
+			else if(wifi2GPwdValue.length == 10 && !checkStrAllHex(wifi2GPwdValue))
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format_Not_Hex10"));//存在非十六进制字符
+				return false;
+			}
+			else if(wifi2GPwdValue.length == 26 && !checkStrAllHex(wifi2GPwdValue))
+			{
+
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wireless_Wep_Format_Not_Hex26"));
+				return false;
+			}
+		}
+		else if(crypto24 !="none")
+		{
+			if(checkInputStr(wifi2GPwdValue) == ERR_INPUT_INVALID)
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GSpace"));
+				return false;
+			}
+			if(!checkDoubleByteStr(wifi2GPwdValue))//验证是否有双字节
+			{
+				if(!isKeyboardInput(wifi2GPwdValue))//是否只为ASCII码
+				{
+					showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+					return false;
+				}
+				if(!checkInputLength(wifi2GPwdValue,8,63))
+				{
+					showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GLength"));
+					return false;
+				}
+			}
+			else
+			{
+				showErr("error_repeater_pwd","errorinfo_repeater_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+				return false;
+			}
+		}
+	}
+	
+	return true;
+}
+
+//点击下一步
+function SetRepeateData()
+{
+	hideAllMainRouterErrorInfo();
+	hideAllRouterErrorInfo();
+	isRetryInput = false;
+	if(document.getElementById("for_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+	{
+		if(isSelectAp=="0")
+		{
+			showErr("error_mainrouter_notselect","errorinfo_mainrouter_notselect",I18N("j","Err_Wizard_MainRouterNotSelect"));
+			return false;
+		}
+	
+		var checkresult = checkRepeateWirelessInput();
+		if(checkresult)
+		{
+			SetRepeateDataFinish();
+		}
+	}
+	else if(document.getElementById("for_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+	{
+		if(isSelectAp_5G=="0")
+		{
+			showErr("error_mainrouter_notselect","errorinfo_mainrouter_notselect",I18N("j","Err_Wizard_MainRouterNotSelect"));
+			return false;
+		}
+	
+		var checkresult_5G = checkRepeateWirelessInput_5G();
+		if(checkresult_5G)
+		{
+			SetRepeateDataFinish();
+		}	
+	}
+}
+
+function SetRepeateDataFinish()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetRepeaterJson();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+
+}
+
+function SetRepeaterJson()
+{
+	document.getElementById("save_repeat_settings").style.display="";
+	document.getElementById("dialog_msg_black2").innerHTML = I18N("j","Home_Wireless_Expanding");
+	document.getElementById("createPop_Repeat_Fail").style.display = "inline";
+	document.getElementById("div_wrong_password").style.display="none";
+	document.getElementById("div_not_search").style.display="none";
+	document.getElementById("div_repeate_uprouter_fail").style.display="none";
+	SetRepeateDataXML_1st();
+}
+
+function SetRepeateDataXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("for_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			if(isManualInput)//如果手动输入
+			{
+				G_apc_wifi_ssid = document.getElementById("mannual_wireless_name").value;//上行ssid
+				G_apc_wifi_key = document.getElementById("mannual_wireless_pwd").value;
+				G_apc_wifi_mac="";
+				G_apc_wifi_channel="";
+				G_apc_wifi_bw="0";
+				var select_encr_type=EncryptionType_2G;
+				if(select_encr_type=="none")
+				{
+					G_apc_wifi_encrypt_mode="NONE";
+					G_apc_wifi_encrypt_type="NONE";
+				}
+				else if(select_encr_type=="wpa")
+				{
+					G_apc_wifi_encrypt_mode="WPAPSK";
+					G_apc_wifi_encrypt_type="TKIP";
+				}
+				else
+				{
+					G_apc_wifi_encrypt_mode="WPA2PSK";
+					G_apc_wifi_encrypt_type="AES";
+				}
+				for(var i=0;i<G_Wifi.length;i++)
+				{
+					if(G_apc_wifi_ssid == G_Wifi[i].SSID)
+					{
+						G_apc_wifi_channel=G_Wifi[i].Channel;//上行信道
+						G_apc_wifi_mac=G_Wifi[i].BSSID;//上行mac
+						G_apc_wifi_bw=G_Wifi[i].Bw;//上行无线带宽
+						var security=G_Wifi[i].Security;
+						if(security == "NONE")
+						{
+							G_apc_wifi_encrypt_mode="NONE";
+							G_apc_wifi_encrypt_type="NONE";
+						}
+						else
+						{
+							var index=security.lastIndexOf("\/");
+							if(index !=-1)
+							{
+								G_apc_wifi_encrypt_mode=security.substring(0,index);
+								G_apc_wifi_encrypt_type=security.substring(index+1);
+							}
+						}
+						break;
+					}
+				}
+			}
+			else//点击某一行得到的扩展信息
+			{
+				G_apc_wifi_key = document.getElementById("scanautowirelesspwd").value;
+			}
+			if(isRetryInput)//如果是重试的输入
+			{
+				G_apc_wifi_key = document.getElementById("mainwireless_password_retry").value;
+			}
+			
+			if(document.getElementById("repeater_change_same_enable").checked==true)
+			{
+				if(document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+				{
+					G_local_repeater_ssid =G_apc_wifi_ssid;//中继本身ssid
+					var G_local_repeater_pwd=G_apc_wifi_key;
+					var G_local_repeate_encrypt_mode=G_apc_wifi_encrypt_mode;
+					var G_local_repeate_encrypt_type=G_apc_wifi_encrypt_type;
+					
+					//G_local_repeater_ssid_5G=G_Bf5G_SSID;
+					//var G_local_repeater_pwd_5G=G_Bf_Pwd;
+					G_local_repeater_ssid_5G=wifiName_array_5[0];
+					var G_local_repeater_pwd_5G=security_array_5[0][1];
+					if(security_array_5[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(security_array_5[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else if(security_array_5[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData(security_array_5[0][0]);
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData(security_array_5[0][2]);
+					}
+				}
+				
+				else if(document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+				{
+					G_local_repeater_ssid_5G =G_apc_wifi_ssid;//中继本身ssid
+					var G_local_repeater_pwd_5G=G_apc_wifi_key;
+					var G_local_repeate_encrypt_mode_5G=G_apc_wifi_encrypt_mode;
+					var G_local_repeate_encrypt_type_5G=G_apc_wifi_encrypt_type;
+					
+					//G_local_repeater_ssid=G_Bf2G_SSID;
+					//var G_local_repeater_pwd=G_Bf_Pwd;
+					G_local_repeater_ssid=wifiName_array_24[0];
+					var G_local_repeater_pwd=security_array_24[0][1];
+					if(security_array_24[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(security_array_24[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else if(security_array_24[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData(security_array_24[0][0]);
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData(security_array_24[0][2]);
+					}
+				}
+				
+				else/*下行选择2.4G&5G*/
+				{
+					G_local_repeater_ssid_5G =G_apc_wifi_ssid;//中继本身ssid
+					var G_local_repeater_pwd_5G=G_apc_wifi_key;
+					var G_local_repeate_encrypt_mode_5G=G_apc_wifi_encrypt_mode;
+					var G_local_repeate_encrypt_type_5G=G_apc_wifi_encrypt_type;
+					
+					G_local_repeater_ssid =G_apc_wifi_ssid;//中继本身ssid
+					var G_local_repeater_pwd=G_apc_wifi_key;
+					var G_local_repeate_encrypt_mode=G_apc_wifi_encrypt_mode;
+					var G_local_repeate_encrypt_type=G_apc_wifi_encrypt_type;							
+				}
+			}
+			else/*如果不选择同步上行*/
+			{
+				if(document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)/*选择下行2.4G*/
+				{
+					//G_local_repeater_ssid_5G=G_Bf5G_SSID;
+					//var G_local_repeater_pwd_5G=G_Bf_Pwd;
+					G_local_repeater_ssid =document.getElementById("repeater_wifiName_24").value;//中继本身ssid
+					var G_local_repeater_pwd=document.getElementById("repeater_password_1").value;
+					G_local_repeater_ssid_5G=wifiName_array_5[0];
+					var G_local_repeater_pwd_5G=security_array_5[0][1];
+					if(security_array_5[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(security_array_5[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else if(security_array_5[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData(security_array_5[0][0]);
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData(security_array_5[0][2]);
+					}
+					
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+				
+				else if(document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)/*选择下行5G*/
+				{
+					G_local_repeater_ssid_5G =document.getElementById("repeater_wifiName_5").value;//中继本身ssid
+					var G_local_repeater_pwd_5G=document.getElementById("repeater_password_1").value;
+					
+					//G_local_repeater_ssid=G_Bf2G_SSID;
+					//var G_local_repeater_pwd=G_Bf_Pwd;
+					G_local_repeater_ssid=wifiName_array_24[0];
+					var G_local_repeater_pwd=security_array_24[0][1];
+					if(security_array_24[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(security_array_24[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else if(security_array_24[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData(security_array_24[0][0]);
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData(security_array_24[0][2]);
+					}
+
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+				
+				else/*选择下行2.4G&5G*/
+				{
+					G_local_repeater_ssid =document.getElementById("repeater_wifiName_24").value;//中继本身ssid
+					G_local_repeater_ssid_5G =document.getElementById("repeater_wifiName_5").value;//中继本身ssid
+					var G_local_repeater_pwd=document.getElementById("repeater_password_1").value;
+					var G_local_repeater_pwd_5G=document.getElementById("repeater_password_1").value;
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+			}
+	
+			result_xml.Set("SetWLanRepeaterSettings/ApCliSsid",G_apc_wifi_ssid);//上行ssid
+			result_xml.Set("SetWLanRepeaterSettings/ApCliBssid",G_apc_wifi_mac);//上行mac
+			result_xml.Set("SetWLanRepeaterSettings/ApCliChannel",G_apc_wifi_channel);//上行信道
+			result_xml.Set("SetWLanRepeaterSettings/ApCliAuthMode",G_apc_wifi_encrypt_mode);
+			result_xml.Set("SetWLanRepeaterSettings/ApCliEncrypType",G_apc_wifi_encrypt_type);
+			result_xml.Set("SetWLanRepeaterSettings/wl(0).(0)_bw",G_apc_wifi_bw);//上行无线带宽
+			result_xml.Set("SetWLanRepeaterSettings/ApCliKeyStr",AES_Encrypt128(G_apc_wifi_key));
+			result_xml.Set("SetWLanRepeaterSettings/wl(0).(0)_ssid_hidden","0");//无线隐身
+			result_xml.Set("SetWLanRepeaterSettings/Mode","2.4G");//无线隐身
+		}
+		
+		else/*如果选择扩展的是5G*/
+		{
+			if(isManualInput_5G)//如果手动输入
+			{
+				G_apc_wifi_ssid_5G = document.getElementById("mannual_wireless_name_5G").value;//上行ssid
+				G_apc_wifi_key_5G = document.getElementById("mannual_wireless_pwd_5G").value;
+				G_apc_wifi_mac_5G="";
+				G_apc_wifi_channel_5G="";
+				G_apc_wifi_bw_5G="0";
+				var select_encr_type_5G=EncryptionType_5G;
+				if(select_encr_type_5G=="none")
+				{
+					G_apc_wifi_encrypt_mode_5G="NONE";
+					G_apc_wifi_encrypt_type_5G="NONE";
+				}
+				else if(select_encr_type_5G=="wpa")
+				{
+					G_apc_wifi_encrypt_mode_5G="WPAPSK";
+					G_apc_wifi_encrypt_type_5G="TKIP";
+				}
+				
+				else
+				{
+					G_apc_wifi_encrypt_mode_5G="WPA2PSK";
+					G_apc_wifi_encrypt_type_5G="AES";
+				}
+				for(var i=0;i<G_Wifi_5G.length;i++)
+				{
+					if(G_apc_wifi_ssid_5G == G_Wifi_5G[i].SSID)
+					{
+						G_apc_wifi_channel_5G=G_Wifi_5G[i].Channel;//上行信道
+						G_apc_wifi_mac_5G=G_Wifi_5G[i].BSSID;//上行mac
+						G_apc_wifi_bw_5G=G_Wifi_5G[i].Bw;//上行无线带宽
+						var security_5G=G_Wifi_5G[i].Security;
+						if(security_5G == "NONE")
+						{
+							G_apc_wifi_encrypt_mode_5G="NONE";
+							G_apc_wifi_encrypt_type_5G="NONE";
+						}
+						else
+						{
+							var index_5G=security_5G.lastIndexOf("\/");
+							if(index_5G !=-1)
+							{
+								G_apc_wifi_encrypt_mode_5G=security_5G.substring(0,index_5G);
+								G_apc_wifi_encrypt_type_5G=security_5G.substring(index_5G+1);
+							}
+						}
+						break;
+					}
+				}
+			}
+			else//点击某一行得到的扩展信息
+			{
+				G_apc_wifi_key_5G = document.getElementById("scanautowirelesspwd_5G").value;
+			}
+			if(isRetryInput)//如果是重试的输入
+			{
+				G_apc_wifi_key_5G = document.getElementById("mainwireless_password_retry").value;
+			}
+			
+			if(document.getElementById("repeater_change_same_enable").checked==true)
+			{
+				if(document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+				{
+					G_local_repeater_ssid =G_apc_wifi_ssid_5G;//中继本身ssid
+					var G_local_repeater_pwd=G_apc_wifi_key_5G;
+					var G_local_repeate_encrypt_mode=G_apc_wifi_encrypt_mode_5G;
+					var G_local_repeate_encrypt_type=G_apc_wifi_encrypt_type_5G;
+					
+					//G_local_repeater_ssid_5G=G_Bf5G_SSID;
+					//var G_local_repeater_pwd_5G=G_Bf_Pwd;
+					G_local_repeater_ssid_5G=wifiName_array_5[0];
+					var G_local_repeater_pwd_5G=security_array_5[0][1];
+					if(security_array_5[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(security_array_5[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else if(security_array_5[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData(security_array_5[0][0]);
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData(security_array_5[0][2]);
+					}
+				}
+				
+				else if(document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+				{
+					G_local_repeater_ssid_5G =G_apc_wifi_ssid_5G;//中继本身ssid
+					var G_local_repeater_pwd_5G=G_apc_wifi_key_5G;
+					var G_local_repeate_encrypt_mode_5G=G_apc_wifi_encrypt_mode_5G;
+					var G_local_repeate_encrypt_type_5G=G_apc_wifi_encrypt_type_5G;
+					
+					//G_local_repeater_ssid=G_Bf2G_SSID;
+					//var G_local_repeater_pwd=G_Bf_Pwd;
+					G_local_repeater_ssid=wifiName_array_24[0];
+					var G_local_repeater_pwd=security_array_24[0][1];
+					if(security_array_24[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(security_array_24[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else if(security_array_24[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData(security_array_24[0][0]);
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData(security_array_24[0][2]);
+					}	
+				}
+				else
+				{
+					G_local_repeater_ssid_5G =G_apc_wifi_ssid_5G;//中继本身ssid
+					var G_local_repeater_pwd_5G=G_apc_wifi_key_5G;
+					var G_local_repeate_encrypt_mode_5G=G_apc_wifi_encrypt_mode_5G;
+					var G_local_repeate_encrypt_type_5G=G_apc_wifi_encrypt_type_5G;
+					
+					G_local_repeater_ssid =G_apc_wifi_ssid_5G;//中继本身ssid
+					var G_local_repeater_pwd=G_apc_wifi_key_5G;
+					var G_local_repeate_encrypt_mode=G_apc_wifi_encrypt_mode_5G;
+					var G_local_repeate_encrypt_type=G_apc_wifi_encrypt_type_5G;							
+				}
+			}
+			else/*如果不选择同步上行*/
+			{
+				if(document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)/*选择下行2.4G*/
+				{
+					//G_local_repeater_ssid_5G=G_Bf5G_SSID;
+					//var G_local_repeater_pwd_5G=G_Bf_Pwd;
+					G_local_repeater_ssid =document.getElementById("repeater_wifiName_24").value;//中继本身ssid
+					var G_local_repeater_pwd=document.getElementById("repeater_password_1").value;
+					G_local_repeater_ssid_5G=wifiName_array_5[0];
+					var G_local_repeater_pwd_5G=security_array_5[0][1];
+					if(security_array_5[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(security_array_5[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else if(security_array_5[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = security_array_5[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData(security_array_5[0][0]);
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData(security_array_5[0][2]);
+					}
+
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+				
+				else if(document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)/*选择下行5G*/
+				{
+					G_local_repeater_ssid_5G =document.getElementById("repeater_wifiName_5").value;//中继本身ssid
+					var G_local_repeater_pwd_5G=document.getElementById("repeater_password_1").value;
+					
+					//G_local_repeater_ssid=G_Bf2G_SSID;
+					//var G_local_repeater_pwd=G_Bf_Pwd;
+					G_local_repeater_ssid=wifiName_array_24[0];
+					var G_local_repeater_pwd=security_array_24[0][1];
+					if(security_array_24[0][0]=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+					}
+					else if(security_array_24[0][0] == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else if(security_array_24[0][0] == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_wepkey_index = security_array_24[0][2];
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData(security_array_24[0][0]);
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData(security_array_24[0][2]);
+					}
+
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+						
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+				
+				else/*选择下行2.4G&5G*/
+				{
+					G_local_repeater_ssid =document.getElementById("repeater_wifiName_24").value;//中继本身ssid
+					G_local_repeater_ssid_5G =document.getElementById("repeater_wifiName_5").value;//中继本身ssid
+					var G_local_repeater_pwd=document.getElementById("repeater_password_1").value;
+					var G_local_repeater_pwd_5G=document.getElementById("repeater_password_1").value;
+					var crypto = document.getElementById("select_security_mode_24_1").value;
+					if(crypto=="none")
+					{
+						var G_local_repeate_encrypt_mode="NONE";
+						var G_local_repeate_encrypt_type="NONE";
+						var G_local_repeate_encrypt_mode_5G="NONE";
+						var G_local_repeate_encrypt_type_5G="NONE";
+					}
+					else if(crypto == "wep-open")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="OPEN";
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="OPEN";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else if(crypto == "wep-shared")
+					{
+						var G_local_repeate_encrypt_mode="WEP";
+						var G_local_repeate_encrypt_type="Shared";
+						var G_local_repeate_encrypt_mode_5G="WEP";
+						var G_local_repeate_encrypt_type_5G="Shared";
+						var G_local_wepkey_index = document.getElementById("select_default_tx_key_24_1").value;
+						var G_local_wepkey_index_5G = document.getElementById("select_default_tx_key_24_1").value;
+					}
+					else
+					{
+						var G_local_repeate_encrypt_mode=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+						var G_local_repeate_encrypt_mode_5G=ChangeEncrytionModeData($("#select_security_mode_24_1").val());
+						var G_local_repeate_encrypt_type_5G=ChangeEncrytionTypeData($("#select_encryption_mode_24_1").val());
+					}
+				}
+			}
+	
+			result_xml.Set("SetWLanRepeaterSettings/ApCliSsid",G_apc_wifi_ssid_5G);//上行ssid
+			result_xml.Set("SetWLanRepeaterSettings/ApCliBssid",G_apc_wifi_mac_5G);//上行mac
+			result_xml.Set("SetWLanRepeaterSettings/ApCliChannel",G_apc_wifi_channel_5G);//上行信道
+			result_xml.Set("SetWLanRepeaterSettings/ApCliAuthMode",G_apc_wifi_encrypt_mode_5G);
+			result_xml.Set("SetWLanRepeaterSettings/ApCliEncrypType",G_apc_wifi_encrypt_type_5G);
+			result_xml.Set("SetWLanRepeaterSettings/wl(0).(0)_bw",G_apc_wifi_bw_5G);//上行无线带宽
+			result_xml.Set("SetWLanRepeaterSettings/ApCliKeyStr",AES_Encrypt128(G_apc_wifi_key_5G));
+			result_xml.Set("SetWLanRepeaterSettings/wl(0).(0)_ssid_hidden","0");//无线隐身
+			result_xml.Set("SetWLanRepeaterSettings/Mode","5G");
+		
+		}
+		if(document.getElementById("for_wireless_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable","0");
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable_5G","1");
+		}
+		
+		else if(document.getElementById("for_wireless_repeater_5G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable","1");
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable_5G","0");
+		}
+		else
+		{
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable","0");
+			result_xml.Set("SetWLanRepeaterSettings/LocalDisable_5G","0");		
+		}
+		
+		result_xml.Set("SetWLanRepeaterSettings/global_network_mode","repeater");
+		result_xml.Set("SetWLanRepeaterSettings/LocalSsid",G_local_repeater_ssid);//设置中继的ssid
+		result_xml.Set("SetWLanRepeaterSettings/LocalAuthMode",G_local_repeate_encrypt_mode);
+		result_xml.Set("SetWLanRepeaterSettings/LocalEncrypType",G_local_repeate_encrypt_type);
+		result_xml.Set("SetWLanRepeaterSettings/LocalKeyStr",AES_Encrypt128(G_local_repeater_pwd));
+		if(G_local_repeate_encrypt_mode=="WEP")
+		{
+			result_xml.Set("SetWLanRepeaterSettings/LocalWepkeyIndex",G_local_wepkey_index);
+		}
+		
+		result_xml.Set("SetWLanRepeaterSettings/LocalSsid_5G",G_local_repeater_ssid_5G);//设置中继的ssid
+		result_xml.Set("SetWLanRepeaterSettings/LocalAuthMode_5G",G_local_repeate_encrypt_mode_5G);
+		result_xml.Set("SetWLanRepeaterSettings/LocalEncrypType_5G",G_local_repeate_encrypt_type_5G);
+		result_xml.Set("SetWLanRepeaterSettings/LocalKeyStr_5G",AES_Encrypt128(G_local_repeater_pwd_5G));
+		if(G_local_repeate_encrypt_mode_5G == "WEP")
+		{
+			result_xml.Set("SetWLanRepeaterSettings/LocalWepkeyIndex_5G",G_local_wepkey_index_5G);
+		}
+		HNAP.SetXMLAsync("SetWLanRepeaterSettings", result_xml, function(xml)	{	SetRepeateDataXML_2nd(xml);	});
+		ClearRepeateTimmer();
+		repeat_timmer = setTimeout("ShowRepeateTimmer()",repeat_timeout);
+	} 
+	else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetRepeateDataXML_1st");
+		}
+	}
+}
+
+function SetRepeateDataXML_2nd(result_xml)
+{
+	ClearRepeateTimmer();
+	var SetResult_1st = result_xml.Get("SetWLanRepeaterSettingsResponse/SetWLanRepeaterSettingsResult");
+	if (SetResult_1st == "OK")
+	{
+		document.getElementById("createPop_Repeat_Fail").style.display="none";
+		$("#success_ssid").text(G_wifiName_24);
+		$("#success_ssid_5g").text(G_wifiName_5);
+		document.getElementById("repeaterpart").style.display="none";
+		document.getElementById("repeat_success_content").style.display="";
+		document.getElementById("CreatePopAlert_Timeout").style.display="none";
+	} 
+	else if(SetResult_1st == "PASSWORD_FAILURE")
+	{
+		document.getElementById("mainwireless_password_retry").value="";
+		if(document.getElementById("for_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			$("#repeat_fail_password").text(G_apc_wifi_ssid);
+		}
+		else
+		{
+			$("#repeat_fail_password").text(G_apc_wifi_ssid_5G);
+		}
+		document.getElementById("createPop_Repeat_Fail").style.display="";
+		document.getElementById("CreatePopAlert_Timeout").style.display="none";
+		document.getElementById("save_repeat_settings").style.display="none";
+		document.getElementById("div_not_search").style.display="none";
+		document.getElementById("div_wrong_password").style.display="";
+		document.getElementById("div_repeate_uprouter_fail").style.display="none";
+	}
+	else if(SetResult_1st == "ROOTAP_NOTFOUND")
+	{
+		if(document.getElementById("for_repeater_24G").src.indexOf("/image/mobile/but_radio_pre.png") >0)
+		{
+			$("#repeat_fail_reason").text(G_apc_wifi_ssid);
+		}
+		else
+		{
+			$("#repeat_fail_reason").text(G_apc_wifi_ssid_5G);
+		}
+		document.getElementById("createPop_Repeat_Fail").style.display="";
+		document.getElementById("CreatePopAlert_Timeout").style.display="none";
+		document.getElementById("save_repeat_settings").style.display="none";
+		document.getElementById("div_not_search").style.display="";
+		document.getElementById("div_wrong_password").style.display="none";
+		document.getElementById("div_repeate_uprouter_fail").style.display="none";
+		document.getElementById("createPop_Repeat_Fail").style.display="";
+		document.getElementById("save_repeat_settings").style.display="none";
+		document.getElementById("div_not_search").style.display="none";
+		document.getElementById("div_wrong_password").style.display="none";
+		document.getElementById("div_repeate_uprouter_fail").style.display="";
+	}
+	else {	if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetRepeateDataXML_2nd");	}	}
+}
+
+function RepeatFailRetry_Password()
+{
+	$("#error_retry_pwd").hide();
+	var passwordstr_retry = $("#mainwireless_password_retry").val();
+	if(passwordstr_retry == "")
+	{
+		showErr("error_retry_pwd","errorinfo_retry_pwd",I18N("j","Err_Wizard_Pwd2GEmpty"));
+		return false;
+	}
+	if(!checkDoubleByteStr(passwordstr_retry))//验证是否有双字节
+	{
+		if(!isKeyboardInput(passwordstr_retry))//是否只为ASCII码
+		{
+			showErr("error_retry_pwd","errorinfo_retry_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+			return false;
+		}
+		if(!checkInputLength(passwordstr_retry,8,64))
+		{
+			showErr("error_retry_pwd","errorinfo_retry_pwd",I18N("j","Err_Wizard_MainRouterPwdLength"));
+			return false;
+		}
+	}
+	else
+	{
+		showErr("error_retry_pwd","errorinfo_retry_pwd",I18N("j","Err_Wizard_Pwd2GInvalid"));
+		return false;
+	}
+	
+	isRetryInput = true;
+	document.getElementById("createPop_Repeat_Fail").style.display="none";
+	SetRepeateDataFinish();
+}
+
+//扩展失败时点击取消
+function RepeatFailCancel()
+{
+	document.getElementById("createPop_Repeat_Fail").style.display="none";
+}
+
+function RepeatFailRetry_NotFound()
+{
+	document.getElementById("createPop_Repeat_Fail").style.display="none";
+	SetRepeateDataFinish();
+}
+
+//2.4G和5G扩展切换
+function repeaterFreSelec(tag)
+{
+	if(tag==0)
+	{
+		document.getElementById("for_repeater_24G").src = "/image/mobile/but_radio_pre.png";
+		document.getElementById("for_repeater_5G").src = "/image/mobile/but_radio.png";
+		document.getElementById("repeater_24G").style.display="";
+		document.getElementById("repeater_5G").style.display="none";
+		
+	}
+	else if(tag==1)
+	{
+		document.getElementById("for_repeater_24G").src = "/image/mobile/but_radio.png";
+		document.getElementById("for_repeater_5G").src = "/image/mobile/but_radio_pre.png";
+		document.getElementById("repeater_24G").style.display="none";
+		document.getElementById("repeater_5G").style.display="";
+	}
+}
+
+//设置中继模式的频段切换
+function repeaterWirelessFreSelec(tag)
+{
+	if(tag==0)
+	{
+		document.getElementById("for_wireless_repeater_24G").src = "/image/mobile/but_radio_pre.png";
+		document.getElementById("for_wireless_repeater_5G").src = "/image/mobile/but_radio.png";
+		document.getElementById("for_wireless_repeater_sum").src = "/image/mobile/but_radio.png";
+		document.getElementById("repeater_wireless_table_2G").style.display="";
+		document.getElementById("repeater_wireless_table_5G").style.display="none";
+		
+	}
+	else if(tag==1)
+	{
+		document.getElementById("for_wireless_repeater_24G").src = "/image/mobile/but_radio.png";
+		document.getElementById("for_wireless_repeater_5G").src = "/image/mobile/but_radio_pre.png";
+		document.getElementById("for_wireless_repeater_sum").src = "/image/mobile/but_radio.png";
+		document.getElementById("repeater_wireless_table_2G").style.display="none";
+		document.getElementById("repeater_wireless_table_5G").style.display="";
+	}
+	else if(tag==2)
+	{
+		document.getElementById("for_wireless_repeater_24G").src = "/image/mobile/but_radio.png";
+		document.getElementById("for_wireless_repeater_5G").src = "/image/mobile/but_radio.png";
+		document.getElementById("for_wireless_repeater_sum").src = "/image/mobile/but_radio_pre.png";
+		document.getElementById("repeater_wireless_table_2G").style.display="";
+		document.getElementById("repeater_wireless_table_5G").style.display="";		
+	}
+}
+
+//页面扩展时加入超时，规避扩展时wifi断开没有收到response
+function ShowRepeateTimmer()
+{
+	document.getElementById("createPop_Repeat_Fail").style.display="none";
+	document.getElementById("CreatePopAlert_Timeout").style.display="";
+}
+
+//清除超时的定时器
+function ClearRepeateTimmer()
+{
+	if(repeat_timmer!=null)
+	{
+		clearTimeout(repeat_timmer);
+		repeat_timmer=null;
+	}
+}
+
+//收不到response超时后点击确定
+function TimeoutComfirm()
+{
+	document.getElementById("CreatePopAlert_Timeout").style.display="none";
+}
+
+function WEPEncryptionComfirm()
+{
+	document.getElementById("CreatePopAlert_WEP").style.display="none";
+}
+
+function showEncryptionSelect(id)
+{
+	document.getElementById("creatPop_encryption_select_"+id).style.display = "";
+	//禁止背景滚动
+	$("body").removeClass("allow");
+	$("body").addClass("forbidden");
+}
+
+function selectEncryptionType(type,id)
+{
+	//允许背景滚动
+	$("body").removeClass("forbidden");
+	$("body").addClass("allow");
+	
+	document.getElementById("encrytion_0_"+id).style.display = "none";
+	document.getElementById("encrytion_1_"+id).style.display = "none";
+	document.getElementById("encrytion_2_"+id).style.display = "none";
+	if(type == "none")
+	{
+		document.getElementById("encrytion_0_"+id).style.display = "";
+		document.getElementById("select_encryption_type_"+id).innerHTML = I18N("j","MobileIndex_Crypto_None");
+		if(id == "2G")
+		{
+			document.getElementById("mannual_wireless_pwd").value ="";
+			document.getElementById("clear_mannual_wireless_pwd").style.display = "none";
+			document.getElementById("error_mannual_wireless_pwd").style.display = "none";
+		}
+		else if(id == "5G")
+		{
+			document.getElementById("mannual_wireless_pwd_5G").value ="";
+			document.getElementById("clear_mannual_wireless_pwd_5G").style.display = "none";
+			document.getElementById("error_mannual_wireless_pwd_5G").style.display = "none";
+		}
+		document.getElementById("div_manual_password_"+id).style.display = "none";
+		document.getElementById("div_manual_password_"+id).style.display = "none";
+	}
+	else if(type == "wpa")
+	{
+		document.getElementById("encrytion_1_"+id).style.display = "";
+		document.getElementById("select_encryption_type_"+id).innerHTML = I18N("j","WPA-TKIP");
+		document.getElementById("div_manual_password_"+id).style.display = "";
+	}
+	else if(type == "wpa2")
+	{
+		document.getElementById("encrytion_2_"+id).style.display = "";
+		document.getElementById("select_encryption_type_"+id).innerHTML = I18N("j","WPA2-AES");
+		document.getElementById("div_manual_password_"+id).style.display = "";
+	}
+	document.getElementById("creatPop_encryption_select_"+id).style.display = "none";
+	if(id == "2G")
+	{
+		EncryptionType_2G = type;
+	}
+	else if(id == "5G")
+	{
+		EncryptionType_5G = type;
+	}
+}
+
+function quitSelectEncryptionType(id)
+{
+	var a = ["none","wpa","wpa2"];
+	for(var i=0;i<3;i++)
+	{
+		var display = $("#encrytion_"+i+id).css("display");
+		if(display == "" || display == "block")
+		{
+			selectEncryptionType(a[i],id);
+			break;
+		}
+	}
+}
+
+function ChangeEncrytionMode(mode,type,id)
+{
+	var table_encrytion_wep_id = "table_encrytion_wep_"+type+"_"+id;
+	var table_encrytion_other_id = "table_encrytion_other_"+type+"_"+id;
+	var show_encryption_mode_id = "show_encryption_mode_"+type+"_"+id;
+	
+	document.getElementById(table_encrytion_wep_id).style.display="none";
+	document.getElementById(table_encrytion_other_id).style.display="none";
+	document.getElementById("div_repeater_password").style.display = "";
+	document.getElementById("error_repeater_pwd").style.display = "none";
+	
+	switch(mode)
+	{
+		case "none":
+			document.getElementById(show_encryption_mode_id).innerHTML = I18N("j","Wireless_Crypto_None");
+			document.getElementById("div_repeater_password").style.display = "none";
+			break;
+		case "wep-open":
+			document.getElementById(show_encryption_mode_id).innerHTML = "WEP-Open";
+			document.getElementById(table_encrytion_wep_id).style.display="";
+			break;
+		case "wep-shared":
+			document.getElementById(show_encryption_mode_id).innerHTML = "WEP-Shared";
+			document.getElementById(table_encrytion_wep_id).style.display="";
+			break;
+		case "psk":
+			document.getElementById(show_encryption_mode_id).innerHTML = "WPA-PSK";
+			document.getElementById(table_encrytion_other_id).style.display="";
+			break;
+		case "psk2":
+			document.getElementById(show_encryption_mode_id).innerHTML = "WPA2-PSK";
+			document.getElementById(table_encrytion_other_id).style.display="";
+			break;
+		case "psk-mixed":
+			document.getElementById(show_encryption_mode_id).innerHTML = "WPA-PSK/WPA2-PSK";
+			document.getElementById(table_encrytion_other_id).style.display="";
+			break;
+	}
+}
+
+function ChangeEncrytionType(mode,type,id)
+{
+	document.getElementById("for_encryption_type_tkip_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	document.getElementById("for_encryption_type_aes_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	document.getElementById("for_encryption_type_aestkip_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	
+	if(mode == "tkip")
+	{
+		document.getElementById("for_encryption_type_tkip_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	else if(mode == "aes")
+	{
+		document.getElementById("for_encryption_type_aes_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	else if(mode == "aestkip")
+	{
+		document.getElementById("for_encryption_type_aestkip_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	document.getElementById("select_encryption_mode_"+type+"_"+id).value = mode;
+}
+
+function ChangeWEPKeyIndex(index,type,id)
+{
+	document.getElementById("for_wepkeyindex_1_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	document.getElementById("for_wepkeyindex_2_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	document.getElementById("for_wepkeyindex_3_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	document.getElementById("for_wepkeyindex_4_"+type+"_"+id).src = "/image/mobile/but_radio.png";
+	
+	if(index == "1")
+	{
+		document.getElementById("for_wepkeyindex_1_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	else if(index == "2")
+	{
+		document.getElementById("for_wepkeyindex_2_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	else if(index == "3")
+	{
+		document.getElementById("for_wepkeyindex_3_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	else if(index == "4")
+	{
+		document.getElementById("for_wepkeyindex_4_"+type+"_"+id).src = "/image/mobile/but_radio_pre.png";
+	}
+	document.getElementById("select_default_tx_key_"+type+"_"+id).value = index;
+}
+
+function showEncryptionSelectRouter(type,id)
+{
+	//禁止背景滚动
+	$("body").removeClass("allow");
+	$("body").addClass("forbidden");
+	var mode = document.getElementById("select_security_mode_"+type+"_"+id).value;
+	
+	document.getElementById("encrytion_none").style.display="none";
+	document.getElementById("encrytion_wepopen").style.display="none";
+	document.getElementById("encrytion_wepshared").style.display="none";
+	document.getElementById("encrytion_psk").style.display="none";
+	document.getElementById("encrytion_psk2").style.display="none";
+	document.getElementById("encrytion_pskmixed").style.display="none";
+	
+	switch(mode)
+	{
+		case "none":
+			document.getElementById("encrytion_none").style.display="";
+			break;
+		case "wep-open":
+			document.getElementById("encrytion_wepopen").style.display="";
+			break;
+		case "wep-shared":
+			document.getElementById("encrytion_wepshared").style.display="";
+			break;
+		case "psk":
+			document.getElementById("encrytion_psk").style.display="";
+			break;
+		case "psk2":
+			document.getElementById("encrytion_psk2").style.display="";
+			break;
+		case "psk-mixed":
+			document.getElementById("encrytion_pskmixed").style.display="";
+			break;
+	}
+	document.getElementById("creatPop_encryption_select_router").style.display = "";
+}
+
+function selectEncryptionType_router(type)
+{
+	//允许背景滚动
+	$("body").removeClass("forbidden");
+	$("body").addClass("allow");
+	var id = 1;
+	document.getElementById("select_security_mode_24_"+id).value = type;
+	ChangeEncrytionMode(type,'24',id);
+	document.getElementById("creatPop_encryption_select_router").style.display = "none";
+	document.getElementById("select_encryption_mode_24_"+id).value="aestkip";//默认选择AES/TKIP
+	ChangeEncrytionType('aestkip','24',id);
+}
+
+function ChangeEncrytionModeData(value)
+{
+	if(value=="none"){
+		return "NONE";
+	}
+	else if(value=="psk-mixed"){
+		return "WPA1PSKWPA2PSK";
+	}
+	else if(value=="psk"){
+		return "WPA1PSK";
+	}
+	else if(value=="psk2"){
+		return "WPA2PSK";
+	}
+	else if(value=="wep-open"){
+		return "OPEN";
+	}
+	else if(value=="wep-shared"){
+		return "shared";
+	}
+}
+
+function ChangeEncrytionTypeData(value)
+{
+	if(value=="tkip"){
+		return "TKIP";
+	}
+	else if(value=="aes"){
+		return "AES";
+	}
+	else if(value=="aestkip"){
+		return "TKIPAES";
+	}
+}
+
+function repeaterpasswordType()
+{
+	if(document.getElementById("offline_repeater_eye_img").src.indexOf("/image/mobile/icon_yingcang.png")>0)
+	{
+		document.getElementById("offline_repeater_eye_img").src="/image/mobile/icon_xianshi.png";
+		document.getElementById("repeater_password_1").style.display="none";
+		document.getElementById('repeater_password_2').style.display="";
+	}
+	else
+	{
+		document.getElementById("offline_repeater_eye_img").src="/image/mobile/icon_yingcang.png";
+		document.getElementById("repeater_password_1").style.display="";
+		document.getElementById('repeater_password_2').style.display="none";
+	}
+}
+
+function hideAllClear()
+{
+	document.getElementById("clear_scanautowirelesspwd").style.display = "none";
+	document.getElementById("clear_scanautowirelesspwd_5G").style.display = "none";
+	document.getElementById("clear_mannual_wireless_pwd").style.display = "none";
+	document.getElementById("clear_mannual_wireless_pwd_5G").style.display = "none";
+	document.getElementById("clear_repeater_wifiName_24").style.display = "none";
+	document.getElementById("clear_repeater_wifiName_5").style.display = "none";
+}
+</script>
+</head>
+
+<body>
+<div id="internet_status_content">
+	<div class="content">
+		<div id="div_indexlogo" class="indexlogo">
+			<div class="header">
+				<div style="padding-left:3.33%;text-align:left" class="_logout left" align="left" onclick="Logout();">
+					<script>I18N("h","Commom_Logout");</script>
+				</div>
+				<div style="width:40%;height:50px;line-height:50px;text-align:center;font-size:1.9em" class="left">
+					<script>I18N("h","Login_Router_Name");</script>
+				</div>
+				<div style="padding-right:3.33%;text-align:right" class="_logout right" align="right" onclick="gotoPCPage();">
+					<script>I18N("h","MobileIndex_PC");</script>
+				</div>
+			</div>
+			<div id="div_internetstatue" class="internetstatue">
+				<div align="center" id="internet_bg" class="internet_bg" onclick="changePage(0);">
+					<img id="pic_status" src="/image/mobile/icon_lianjie_cg.png" style="width:34px;height:34px;position:absolute;right:1px;bottom:0;" />
+				</div>
+				<div align="center" id="wan_status" style="height:30px;line-height:30px; font-size:1.6em;padding-top:11px;color:#e6eaef; cursor:pointer;" onclick="changePage(0);"><script>I18N("h","MobileIndex_Connect_Internet");</script></div>
+				<div id="div_status_24g" align="center" style="display:none;font-size:1.2em;padding-top:6px;color:#caccce;">
+					<span><script>I18N("h","MobileIndex_Signal_24G");</script></span>
+					<img class="extend_quality" id="img_extend_quality_24g" src="image/mobile/wifi_signal_03.png" />
+					<span id="expand_status_24g"><script>I18N("h","MobileIndex_Signal_Good");</script></span>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="menuBox" class="divmenu_router">
+		<div id="networkBox" class="menu_router">
+			  <div id="networkimg" onclick="changePage(0);">
+			  </div>
+			<div id="networktext" class="nav-title" onclick="changePage(0);">
+			  <span>
+				<script>I18N("h","Commom_Internet");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="wirelessBox" class="menu_router">
+			<div id="wifiimg" onclick="changePage(1);">
+			</div>
+			<div id="wifitext" class="nav-title" onclick="changePage(1);">
+			  <span>
+				<script>I18N("h","Commom_Wireless");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="easymeshBox" class="menu_router">
+			<div id="easymeshimg" onclick="changePage(8);">
+			</div>
+			<div id="easymeshtext" class="nav-title" onclick="changePage(8)">
+				<span>
+					<script>I18N("h","EasyMesh");</script>
+				</span>
+			</div>
+		</div>
+		<div id="workmodeBox" class="menu_router">
+			  <div id="workmodeimg" onclick="changePage(3);" >
+			  </div>
+			<div id="workmodetext" class="nav-title" onclick="changePage(3)">
+			  <span>
+				<script>I18N("h","MobileIndex_Mode_Work");</script>
+			  </span>
+			</div>
+		</div>
+	</div>
+	<div id="menuBox_for_elink" class="divmenu_router">
+		<div id="elinkBox" class="menu_router" style="display:none;">
+			  <div id="elinkimg" onclick="changePage(4);">
+			  </div>
+			<div id="elinktext" class="nav-title" onclick="changePage(4);">
+			  <span>
+				<script>I18N("h","e-Link");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="awifiBox" class="menu_router" style="display:none;">
+			<div id="awifiimg" onclick="changePage(5);">
+			</div>
+			<div id="awifitext" class="nav-title" onclick="changePage(5);">
+			  <span>
+				<script>I18N("h","Commom_aWiFi_Settings");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="deviceBox" class="menu_router">
+			  <div id="deviceimg" onclick="changePage(2);" >
+			  </div>
+			<div id="devicetext" class="nav-title" onclick="changePage(2)">
+			  <span>
+				<script>I18N("h","Commom_Device_Users");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="systemBox" class="menu_router">
+			  <div id="systemimg" onclick="changePage(6);">
+			  </div>
+			<div id="systemtext" class="nav-title" onclick="changePage(6)">
+			  <span>
+				<script>I18N("h","Commom_System_Management");</script>
+			  </span>
+			</div>
+		</div>
+		<div id="routerinfoBox" class="menu_router">
+			  <div id="routerinfoimg" onclick="changePage(7);">
+			  </div>
+			<div id="routerinfotext" class="nav-title" onclick="changePage(7)">
+			  <span>
+				<script>I18N("h","RouterInfo_Router_Info");</script>
+			  </span>
+			</div>
+		</div>
+	</div>
+	<div id="div_repeater_click" align="center" style="display:none;margin:0 auto;width:152px;">
+		<div id="expandother_div" onclick="ExpandOtherNetwork();">
+			<div class="pull-left" style="padding:3px 8px 0 20px;">
+				<img src="image/mobile/icon_expand.png" width="16" height="16"/>
+			</div>
+			<div class="pull-left"><script>I18N("h","Home_Expand_Other");</script></div>
+		</div>
+	</div>
+	<div align="center" class="downloadDIV" onclick="downloadAPP();" style="display:none;">
+		<div style="width:200px;vertical-align:middle;">
+			<img style="vertical-align:middle;" border=0 src="/image/mobile/icon_xiazai.png" class="download" /><script>I18N("h","MobileIndex_Download_App");</script>
+		</div>
+	</div>
+</div>
+	
+	<div align="center" id="repeaterpart" style="display:none;">
+		<div style="padding:0 3.33%;text-align: center;background-color:#2bbdd4;" class="headerline" align="center">
+			<script>I18N("h","Home_Expand_Other");</script>
+			<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;height:23px;width:23px " src="/image/mobile/icon_back.png" align="left">
+		</div>
+		<div class="space_word">
+			<script>I18N("h","Wizard_Network_San");</script>
+		</div>
+		<div style="padding:12px 3.33%;color:#3a4046;font-size:1.6em;text-align:left;">
+			<span><script>I18N("h","MobileIndex_Choose_Radio");</script></span>
+			<img id="for_repeater_24G" onclick="repeaterFreSelec(0)" width="14" height="14" src="/image/mobile/but_radio_pre.png" style="margin:0 4px 2px 8px;vertical-align:middle;"/>
+			<span><script>I18N("h","2.4G");</script></span>
+			<img id="for_repeater_5G" onclick="repeaterFreSelec(1)" width="14" height="14" src="/image/mobile/but_radio.png" style="margin:0 4px 2px 12px;vertical-align:middle;"/>
+			<span><script>I18N("h","5G");</script></span>
+		</div>
+		<div class="clearboth titlespace" style="height:9px;"></div>
+		
+		<!-- 扩展2.4G无线网络部分 -->
+		<div id="repeater_24G">
+			<div id="scanNetworkresult">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words"><script>I18N("h","Wireless_24G_Network");</script></div>
+					<div class="manual_input_words" onClick="ManualInputClick();" style="display:none;"><script>I18N("h","Home_Manual_Input");</script></div>
+					<div class="imgrefresh" onClick="scanRefresh();"></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div style="display:none;" id="scanning">
+					<div align="center" style="padding-top:20px;"><img style="width:42px;height:42px" src="/image/mobile/Wait.gif"></div>
+					<div style="color:#3a4046; font-size:1.2em; margin-top:8px; margin-bottom:20px;"><script>I18N("h","MobileIndex_Scanning");</script></div>
+				</div>
+				<div style="margin:0px;display:none;" id="scanresult">
+					<table border="0" cellpadding="0" cellspacing="0" align="center" id="table_wifi_repeat" class="repeat_scan_content"></table>
+				</div>
+			</div><!--end scanNetworkresult -->
+			
+			<!-- 选择已有网络部分 -->
+			<div id="AutoselectNetwork" style="display:none;">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words pull-left"><script>I18N("h","Wireless_24G_Network");</script></div>
+					<div class="auto_select_words" onClick="ManualInputClick();" style="display:none;"><script>I18N("h","Home_Manual_Input");</script></div>
+					<div class="clearboth"></div>
+					<div class="manual_input_words" onClick="reSelectWireless();"><script>I18N("h","MobileWizard_Re_Select");</script></div>
+					<div id="selectSsid" class="select_ssid"></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div id="havePwd">
+					<div class="input_div">
+						<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+						<div style="float:left;width:55%" align="left">
+							<input type="text" id="scanautowirelesspwd" size="27" maxlength="64" name="scanautowirelesspwd" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+						</div>
+						<div id="clear_scanautowirelesspwd" style="float:right;padding-right:14px;display:none;">
+							<div style="vertical-align:middle;" onClick="clearInput(scanautowirelesspwd.id);">
+								<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+							</div>
+						</div>
+					</div>
+					<div id="error_autopassword" class="errordiv">
+						<div class="errorimg">
+							<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+						</div>
+						<div id="errorinfo_autopassword" class="errorinfo"></div>
+					</div>
+				</div>
+				<div id="NonePwd_24" style="display:none;">
+					<div class="input_div">
+						<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+						<div style="float:left;width:55%" align="left">
+							<input type="text" class="styled-text" placeholder="" value="None" readonly="readonly">
+						</div>
+					</div>
+				</div>
+			</div><!--end AutoselectNetwork -->
+			
+			<!-- 手动输入部分 -->
+			<div id="MannualselectNetwork" style="display:none;">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words pull-left"><script>I18N("h","Wireless_24G_Network");</script></div>
+					<div class="auto_select_words" onClick="reSelectWireless();"><script>I18N("h","MobileIndex_Network_Select");</script></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Name");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="mannual_wireless_name" size="27" maxlength="32" name="mannual_wireless_name" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_mannual_wireless_name" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(mannual_wireless_name.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_mannual_wireless_name" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+					</div>
+					<div id="errorinfo_mannual_wireless_name" class="errorinfo"></div>
+				</div>
+				<div style="padding:3px 0 0 3.33%;">
+					<div style="padding:13px 0;border-bottom:1px solid #dddddd;border-top:1px solid #dddddd;font-size:1.4em;color:#3a4046">
+						<div class="pull-left"><script>I18N("h","RouterInfo_WLAN_Encrypt");</script></div>
+						<div class="pull-right" style="padding-right:3.33%;" onclick="showEncryptionSelect('2G');">
+							<span id="select_encryption_type_2G" style="margin-right:5px;color:#b6b7b8;"><script>I18N("h","MobileIndex_Crypto_None");</script></span>
+							<img src="/image/mobile/icon_next.png" style="width:10px;height:10px;vertical-align:middle;padding-bottom:2px;" />
+						</div>
+						<div class="clearboth"></div>
+					</div>
+				</div>
+				<div id="div_manual_password_2G" class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="mannual_wireless_pwd" size="27" maxlength="64" name="mannual_wireless_pwd" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_mannual_wireless_pwd" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(mannual_wireless_pwd.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_mannual_wireless_pwd" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+					</div>
+					<div id="errorinfo_mannual_wireless_pwd" class="errorinfo"></div>
+				</div>
+			</div><!--end MannualselectNetwork -->
+		</div>
+	
+		<!-- 扩展5G无线网络部分 -->
+		<div id="repeater_5G" style="display:none;">
+			<div id="scanNetworkresult_5G">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words"><script>I18N("h","Wireless_5G_Network");</script></div>
+					<div class="manual_input_words" onClick="ManualInputClick_5G();" style="display:none;"><script>I18N("h","Home_Manual_Input");</script></div>
+					<div class="imgrefresh" onClick="scanRefresh();"></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div style="display:none;" id="scanning_5G">
+					<div align="center" style="padding-top:20px;"><img style="width:42px;height:42px" src="/image/mobile/Wait.gif"></div>
+					<div style="color:#3a4046; font-size:1.2em; margin-top:8px; margin-bottom:20px;"><script>I18N("h","MobileIndex_Scanning");</script></div>
+				</div>
+				<div style="margin:0px;display:none;" id="scanresult_5G">
+					<table border="0" cellpadding="0" cellspacing="0" align="center" id="table_wifi_repeat_5G" class="repeat_scan_content"></table>
+				</div>
+			</div><!--end scanNetworkresult_5G -->
+
+			<!-- 选择已有网络部分 -->
+			<div id="AutoselectNetwork_5G" style="display:none;">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words pull-left"><script>I18N("h","Wireless_5G_Network");</script></div>
+					<div class="auto_select_words" onClick="ManualInputClick_5G();" style="display:none;"><script>I18N("h","Home_Manual_Input");</script></div>
+					<div class="clearboth"></div>
+					<div class="manual_input_words" onClick="reSelectWireless_5G();"><script>I18N("h","MobileWizard_Re_Select");</script></div>
+					<div id="selectSsid_5G" class="select_ssid"></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div id="havePwd_5G">
+					<div class="input_div">
+						<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+						<div style="float:left;width:55%" align="left">
+							<input type="text" id="scanautowirelesspwd_5G" size="27" maxlength="64" name="scanautowirelesspwd_5G" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+						</div>
+						<div id="clear_scanautowirelesspwd_5G" style="float:right;padding-right:14px;display:none;">
+							<div style="vertical-align:middle;" onClick="clearInput(scanautowirelesspwd_5G.id);">
+								<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+							</div>
+						</div>
+					</div>
+					<div id="error_autopassword_5G" class="errordiv">
+						<div class="errorimg">
+							<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+						</div>
+						<div id="errorinfo_autopassword_5G" class="errorinfo"></div>
+					</div>
+				</div>
+				<div id="NonePwd_5G" style="display:none;">
+					<div class="input_div">
+						<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+						<div style="float:left;width:55%" align="left">
+							<input type="text" class="styled-text" placeholder="" value="None" readonly="readonly">
+						</div>
+					</div>
+				</div>
+			</div><!--end AutoselectNetwork_5G -->
+
+			<!-- 手动输入部分 -->
+			<div id="MannualselectNetwork_5G" style="display:none;">
+				<div style="padding:0 3.33%;">
+					<div class="scan_head_words pull-left"><script>I18N("h","Wireless_5G_Network");</script></div>
+					<div class="auto_select_words" onClick="reSelectWireless_5G();"><script>I18N("h","MobileIndex_Network_Select");</script></div>
+				</div>
+				<div class="clearboth line"></div>
+				<div class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Name");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="mannual_wireless_name_5G" size="27" maxlength="32" name="mannual_wireless_name_5G" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_mannual_wireless_name_5G" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(mannual_wireless_name_5G.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_mannual_wireless_name_5G" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+					</div>
+					<div id="errorinfo_mannual_wireless_name_5G" class="errorinfo"></div>
+				</div>
+				<div style="padding:3px 0 0 3.33%;">
+					<div style="padding:13px 0;border-bottom:1px solid #dddddd;border-top:1px solid #dddddd;font-size:1.4em;color:#3a4046">
+						<div class="pull-left"><script>I18N("h","RouterInfo_WLAN_Encrypt");</script></div>
+						<div class="pull-right" style="padding-right:3.33%;" onclick="showEncryptionSelect('5G');">
+							<span id="select_encryption_type_5G" style="margin-right:5px;color:#b6b7b8;"><script>I18N("h","MobileIndex_Crypto_None");</script></span>
+							<img src="/image/mobile/icon_next.png" style="width:10px;height:10px;vertical-align:middle;padding-bottom:2px;" />
+						</div>
+						<div class="clearboth"></div>
+					</div>
+				</div>
+				<div id="div_manual_password_5G" class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="mannual_wireless_pwd_5G" size="27" maxlength="64" name="mannual_wireless_pwd_5G" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_mannual_wireless_pwd_5G" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(mannual_wireless_pwd_5G.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_mannual_wireless_pwd_5G" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+					</div>
+					<div id="errorinfo_mannual_wireless_pwd_5G" class="errorinfo"></div>
+				</div>
+			</div><!--end MannualselectNetwork_5G -->
+		</div>
+
+		<div class="space_word" style="margin-top:12px;">
+			<script>I18N("h","MobileIndex_SSID_Pwd_Setting");</script>
+		</div>
+		<div class="tabletitle" id="tabletitle_same_ap" style="border-bottom:0;">
+			<div class="frequInfo" ><script>I18N("h","MobileIndex_SSID_Pwd_Same_Up");</script></div>
+			<div class="enable_switch" align="right">
+				<div onclick="change_same_ap()">
+					<img id="repeater_change_same_statue" class="checkbox_switch" src="image/mobile/icon_chosse_guan.png" align="right">
+					<input type="checkbox" id="repeater_change_same_enable" name="repeater_change_same_enable" style="display:none">
+				</div>
+			</div>
+		</div>
+		<div class="clearboth titlespace" style="height:9px;"></div>
+		<div style="padding:12px 3.33% 0;color:#3a4046;font-size:1.6em;text-align:left;">
+			<span><script>I18N("h","MobileIndex_Choose_Radio");</script></span>
+			<img id="for_wireless_repeater_24G" onclick="repeaterWirelessFreSelec(0)" width="14" src="/image/mobile/but_radio_pre.png" style="margin:0 4px 2px 0px;vertical-align:middle;"/>
+			<span><script>I18N("h","2.4G");</script></span>
+			<img id="for_wireless_repeater_5G" onclick="repeaterWirelessFreSelec(1)" width="14" src="/image/mobile/but_radio.png" style="margin:0 4px 2px 4px;vertical-align:middle;"/>
+			<span><script>I18N("h","5G");</script></span>
+			<img id="for_wireless_repeater_sum" onclick="repeaterWirelessFreSelec(2)" width="14" src="/image/mobile/but_radio.png" style="margin:0 4px 2px 4px;vertical-align:middle;"/>
+			<span><script>I18N("h","2.4G&5G");</script></span>
+		</div>
+		<div id="repeater_wireless_table">
+			<div id="repeater_wireless_table_2G">
+				<div class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_24G_SSID");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="repeater_wifiName_24" size="27" maxlength="32" name="repeater_wifiName_24" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_repeater_wifiName_24" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(repeater_wifiName_24.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_repeater_wifiName_24" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" />
+					</div>
+					<div id="errorinfo_repeater_wifiName_24" class="errorinfo"></div>
+				</div>
+			</div>
+			<div id="repeater_wireless_table_5G" style="display:none;">
+				<div class="input_div">
+					<div class="leftth" style="width:90px"><script>I18N("h","MobileWizard_5G_SSID");</script></div>
+					<div style="float:left;width:55%" align="left">
+						<input type="text" id="repeater_wifiName_5" size="27" maxlength="32" name="repeater_wifiName_5" class="styled-text"  placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+					</div>
+					<div id="clear_repeater_wifiName_5" style="float:right;padding-right:14px;display:none;">
+						<div style="vertical-align:middle;" onClick="clearInput(repeater_wifiName_5.id);">
+							<img src="/image/mobile/icon_all-del.png" class="input_del_img">
+						</div>
+					</div>
+				</div>
+				<div id="error_repeater_wifiName_5" class="errordiv">
+					<div class="errorimg">
+						<img src="/image/mobile/icon_jingshi.png" class="ic-sign" />
+					</div>
+					<div id="errorinfo_repeater_wifiName_5" class="errorinfo"></div>
+				</div>
+			</div>
+			<div class="input_div" id="div_repeater_password">
+				<div class="leftth"><script>I18N("h","MobileWizard_Wireless_Password");</script></div>
+				<div style="float:left;width:55%" align="left">
+					<input type="password" id="repeater_password_1" size="30" maxlength="63" name="repeater_password_1" class="styled-text"  placeholder="" onblur="repeater_password_2.value=this.value;" onfocus="hideAllClear();">
+					<input type="text" id="repeater_password_2" size="30" maxlength="63" name="repeater_password_2" class="styled-text"  placeholder="" onblur="repeater_password_1.value=this.value;" onfocus="hideAllClear();" style="display:none; ">
+				</div>
+				<div style="float:right;padding-right:14px;">
+					<div style="vertical-align:middle;" onClick="repeaterpasswordType();">
+						<img id="offline_repeater_eye_img" src="/image/mobile/icon_yingcang.png" class="imgrighteye_hide" />
+					</div>
+				</div>
+			</div>
+			<div id="error_repeater_pwd" class="errordiv">
+				<div class="errorimg">
+					<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+				</div>
+				<div id="errorinfo_repeater_pwd" class="errorinfo"></div>
+			</div>
+			<div style="padding:3px 0 0 3.33%;">
+				<div style="padding:12px 0;border-bottom:1px solid #dddddd;border-top:1px solid #dddddd;font-size:1.4em;color:#3a4046">
+					<div class="pull-left"><script>I18N("h","Wireless_Crypto");</script></div>
+					<div class="pull-right" style="padding-right:3.33%;" onclick="showEncryptionSelectRouter('24','1');">
+						<span id="show_encryption_mode_24_1" style="margin-right:5px;color:#b6b7b8;"><script>I18N("h","Wireless_Crypto_None");</script></span>
+						<img src="/image/mobile/icon_next.png" style="width:10px;height:10px;vertical-align:middle;padding-bottom:2px;" />
+					</div>
+					<div style="display:none;">
+						<select id="select_security_mode_24_1">
+							<option class="option_none" value="none"></option>
+							<option value="wep-open">WEP-Open</option>
+							<option value="wep-shared">WEP-Shared</option>
+							<option value="psk">WPA-PSK</option>
+							<option value="psk2">WPA2-PSK</option>
+							<option value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+						</select>
+					</div>
+					<div class="clearboth"></div>
+				</div>
+			</div>
+			
+			<div id="table_encrytion_wep_24_1">
+				<div style="padding:13px 3.33%;color:#3a4046;font-size:1.4em;text-align:left;">
+					<span><script>I18N("h","MobileIndex_WEP_Keyindex");</script></span>
+					<img id="for_wepkeyindex_1_24_1" class="radio_text_wep" onclick="ChangeWEPKeyIndex('1','24','1');" src="/image/mobile/but_radio_pre.png"/>
+					<span>1</span>
+					<img id="for_wepkeyindex_2_24_1" class="radio_text_wep" onclick="ChangeWEPKeyIndex('2','24','1');" src="/image/mobile/but_radio.png"/>
+					<span>2</span>
+					<img id="for_wepkeyindex_3_24_1" class="radio_text_wep" onclick="ChangeWEPKeyIndex('3','24','1');" src="/image/mobile/but_radio.png"/>
+					<span>3</span>
+					<img id="for_wepkeyindex_4_24_1" class="radio_text_wep" onclick="ChangeWEPKeyIndex('4','24','1');" src="/image/mobile/but_radio.png"/>
+					<span>4</span>
+				</div>
+				<div style="display:none;">
+					<select id="select_default_tx_key_24_1">
+						<option value="1">1</option>
+						<option value="2">2</option>
+						<option value="3">3</option>
+						<option value="4">4</option>
+					</select>
+				</div>
+				<div style="margin-left:3.33%;border-bottom:1px solid #dddddd;"></div>
+			</div>
+			
+			<div id="table_encrytion_other_24_1">
+				<div style="padding:13px 3.33%;color:#3a4046;font-size:1.4em;text-align:left;">
+					<span><script>I18N("h","MobileIndex_Encrypto");</script></span>
+					<img id="for_encryption_type_aestkip_24_1" class="radio_text_psk" onclick="ChangeEncrytionType('aestkip','24','1');" src="/image/mobile/but_radio.png"/>
+					<span>AES/TKIP</span>
+					<img id="for_encryption_type_aes_24_1" class="radio_text_psk" onclick="ChangeEncrytionType('aes','24','1');" src="/image/mobile/but_radio.png"/>
+					<span>AES</span>
+					<img id="for_encryption_type_tkip_24_1" class="radio_text_psk" onclick="ChangeEncrytionType('tkip','24','1');" src="/image/mobile/but_radio_pre.png"/>
+					<span>TKIP</span>
+				</div>
+				<div style="display:none;">
+					<select id="select_encryption_mode_24_1">
+						<option value="aestkip">AES/TKIP</option>
+						<option value="aes">AES</option>
+						<option value="tkip">TKIP</option>
+					</select>
+				</div>
+				<div style="margin-left:3.33%;border-bottom:1px solid #dddddd;"></div>
+			</div>
+		</div><!-- end of repeater_wireless_table -->
+		<div id="error_mainrouter_notselect" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+			</div>
+			<div id="errorinfo_mainrouter_notselect" class="errorinfo"></div>
+		</div>
+		<div align="center" style="margin:30px 0;"><input type="button" value="扩展" id="finisrepeater" class="styled_button_s" onClick="SetRepeateData();"></div>
+	</div><!--end repeaterpart div-->
+
+	<div align="center" id="repeat_success_content" style="display:none;">
+		<div style="text-align:center;background-color:#2bbdd4;" class="headerline" align="center">
+			<script>I18N("h","Home_Expand_Other");</script>
+		</div>
+		<div style="padding:0 3.33%;margin-top:35px;">
+			<div><img src="image/mobile/icon_keep_succeed.png" width="68" height="68" /></div>
+			<div class="connect_word">
+				<script>I18N("h","MobileIndex_Expand_Success");</script>
+			</div>
+			<div style="font-size:1.4em;color:#3a4046;">
+				<div style="color:#82878d;"><script>I18N("h","MobileWizard_Saving2");</script></div>
+				<div class="div_new_ssid" id="success_ssid" style="padding-top:16px;">CMCC-2.4XXX</div>
+				<div class="div_new_ssid" id="success_ssid_5g" style="padding-top:9px;">CMCC-5GXXX</div>
+			</div>
+			<div style="width:296px;height:28px;background-color:#e5e6e8;border-radius:28px;margin-top:30px;">
+				<div style="padding:6px 0;color:#82878d;font-size:1.2em;">
+					<span><script>I18N("h","MobileIndex_Domain_Tips");</script></span><span style="color:#399de3"><script>I18N("h","Login_Router_Domain");</script></span><span><script>I18N("h","MobileIndex_Domain_Tips2");</script></span>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div id="createPop_Repeat_Fail" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div class="AlertPopRect_repeat">
+			<div class="AlertPopBody_repeat">
+				<img class="loading_big" src="/image/mobile/white_background.png" />
+				<div class="myAlertPop_div_b" id="save_repeat_settings" border="0" cellspacing="0" style="display:none;top:45px;">
+					<center>
+						<div><img style="width:42px;height:42px" src="/image/mobile/Wait.gif" /></div>
+						<div id="dialog_msg_black2" style="font-size:1.4em;padding:18px 33px 0"><script>I18N("h","Home_Wireless_Expanding");</script><!-- 无线正在扩展中，请稍候... --></div>
+					</center>
+				</div>
+				<div class="myAlertPop_div_b" id="div_not_search" style="display:none;">
+					<center style="height:97px;padding:0 33px;">
+						<div class="fail_word"><script>I18N("h","MobileIndex_Expand_Fail");</script></div>
+						<div align="center" style="font-size:1.4em;">
+							<div><script>I18N("h","MobileIndex_Expand_Fail_Reason");</script></div>
+							<table border="0" cellpadding="0" cellspacing="0" style="margin-top:5px;">
+								<tr>
+									<td>“</td>
+									<td><div class="ssid_ellipse" id="repeat_fail_reason">HUAWEI-2345fadfasdfadfafffa</div></td>
+									<td>”</td>
+								</tr>
+							</table>
+						</div>
+					</center>
+					<div style="height:44px;" align="center">
+						<span style="width:50%"><input type="button" value="取消" class="styled_button_left" onClick="RepeatFailCancel();" id="btn_rootap_notfound_cancel"></span><span><input type="button" value="重试" class="styled_button_right" onClick="RepeatFailRetry_NotFound();" id="btn_rootap_notfound_retry"></span>
+					</div>
+				</div>
+				<div class="myAlertPop_div_b" id="div_wrong_password" style="display:none;">
+					<center style="padding:0 10px;">
+						<div class="fail_word" style="margin-bottom:5px;"><script>I18N("h","MobileIndex_Connect_Status_Fail");</script></div>
+						<div align="center" style="font-size:1.4em;line-height:19px;">
+							<table border="0" cellpadding="0" cellspacing="0">
+								<tr>
+									<td><script>I18N("h","MobileIndex_Input_Password1");</script>"</td>
+									<td><div class="ssid_ellipse" id="repeat_fail_password" style="max-width:105px;">HUAWEI-2345fadfasdfadfafadfasdf</div></td>
+									<td>"<script>I18N("h","MobileIndex_Input_Password2");</script></td>
+								</tr>
+							</table>
+						</div>
+						<div class="input_div" style="height:34px;line-height:34px;width:100%;margin:8px 0 12px;">
+							<input type="text" id="mainwireless_password_retry" size="30" placeholder="" name="mainwireless_password_retry" class="styled-text" maxlength="64" style="width:90%;">
+						</div>
+						<div id="error_retry_pwd" class="errordiv">
+							<div class="errorimg" style="width:8%;">
+								<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+							</div>
+							<div id="errorinfo_retry_pwd" class="errorinfo" style="color:#3a4046;"></div>
+						</div>
+					</center>
+					<div style="height:44px;" align="center">
+						<span style="width:50%"><input type="button" value="取消" class="styled_button_left" onClick="RepeatFailCancel();" id="btn_repeater_fail_cancel"></span><span><input type="button" value="确认" class="styled_button_right" onClick="RepeatFailRetry_Password();" id="btn_rootap_notfound_retry"></span>
+					</div>
+				</div>
+				<div class="myAlertPop_div_b" id="div_repeate_uprouter_fail" style="display:none;">
+					<img width="40" height="40" src="/image/mobile/icon_hint.png" />
+					<div style="color:#3a4046;font-size:1.6em;padding:16px 0">
+						<script>I18N("h","MobileIndex_WiFi_Expand_Fail");</script>
+					</div>
+					<div style="height:44px;" align="center">
+						<input type="button" value="关闭" class="styled_button_retry" onClick="RepeatFailCancel();" id="btn_repeat_failed_close">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="CreatePopAlert_WEP" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div class="AlertPopRect_repeat">
+			<div class="AlertPopBody_repeat">
+				<img class="loading_big" src="/image/mobile/white_background.png" />
+				<div class="myAlertPop_div_b">
+					<center style="height:90px;padding:0 33px;">
+						<div class="fail_word" style="padding-top:22px;"><script>I18N("h","MobileIndex_WEP_Tips");</script></div>
+					</center>
+					<div style="height:44px;" align="center">
+						<input type="button" value="确定" class="styled_button_retry" onClick="WEPEncryptionComfirm();" id="btn_wep_confirm">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- 对于扩展过程中wifi断开超时提示 -->
+	<div id="CreatePopAlert_Timeout" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div class="AlertPopRect_repeat">
+			<div class="AlertPopBody_repeat">
+				<img class="loading_big" src="/image/mobile/white_background.png" />
+				<div class="myAlertPop_div_b">
+					<center style="font-size:1.4em;height:95px;padding:0 28px;">
+						<div style="padding-top:16px;line-height:22px;"><script>I18N("h","Home_Repeat_Timeout");</script></div>
+					</center>
+					<div style="height:44px;" align="center">
+						<input type="button" value="确定" class="styled_button_retry" onClick="TimeoutComfirm();" id="btn_repeat_timeout_confirm">
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="creatPop_encryption_select_2G" class="CreatePopAlertMessage_repeat" onclick="quitSelectEncryptionType('2G');" style="display:none;">
+		<div style="margin:0 auto;position:relative;top:30%;padding:12px 0;width:290px;background-color:white;border-radius:3px;">
+			<div style="color:#82878d;margin-left:24px;">
+				<div onclick="selectEncryptionType('none','2G');" class="list" align="left">
+					<script>I18N("h","MobileIndex_Crypto_None");</script>
+					<img id="encrytion_0_2G" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType('wpa','2G');" class="list" align="left">
+					<script>I18N("h","WPA-TKIP");</script>
+					<img id="encrytion_1_2G" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType('wpa2','2G');" class="list listLastRow" align="left">
+					<script>I18N("h","WPA2-AES");</script>
+					<img id="encrytion_2_2G" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="creatPop_encryption_select_5G" class="CreatePopAlertMessage_repeat" onclick="quitSelectEncryptionType('5G');" style="display:none;">
+		<div style="margin:0 auto;position:relative;top:30%;padding:12px 0;width:290px;background-color:white;border-radius:3px;">
+			<div style="color:#82878d;margin-left:24px;">
+				<div onclick="selectEncryptionType('none','5G');" class="list" align="left">
+					<script>I18N("h","MobileIndex_Crypto_None");</script>
+					<img id="encrytion_0_5G" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType('wpa','5G');" class="list" align="left">
+					<script>I18N("h","WPA-TKIP");</script>
+					<img id="encrytion_1_5G" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType('wpa2','5G');" class="list listLastRow" align="left">
+					<script>I18N("h","WPA2-AES");</script>
+					<img id="encrytion_2_5G" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- Detect Router Connection, hujian Add 2016/12/03 -->
+	<div style="display:none" id="DetectRouterConnection">
+		<div id="AlertPopRect">
+			<div id="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png" />
+				<div class="myAlertPop_div_b">
+					<div style="height:62px;padding:17px 18px;text-align:left;font-size: 1.4em;">
+						<div>
+							<script>I18N("h","MobileNetwork_Router_not_Connected1");</script>
+						</div>
+						<div align="left" style="padding-top:7px">
+							<script>I18N("h","MobileNetwork_Router_not_Connected2");</script>
+						</div>
+					</div>
+					<div style="height:44px;" align="center">
+						<span><input type="button" id="btn_retry" value="重试" class="styled_button_retry" onClick="CheckHTMLStatus('');"></span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="creatPop_encryption_select_router" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div style="margin:0 auto;position:relative;top:30%;padding:12px 0;width:290px;background-color:white;border-radius:3px;">
+			<div style="color:#82878d;margin-left:24px;">
+				<div onclick="selectEncryptionType_router('none');" class="list" align="left">
+					<script>I18N("h","Wireless_Crypto_None");</script>
+					<img id="encrytion_none" class="clearboth select" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType_router('wep-open');" class="list" align="left">
+					<script>I18N("h","WEP-Open");</script>
+					<img id="encrytion_wepopen" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType_router('wep-shared');" class="list" align="left">
+					<script>I18N("h","WEP-Shared");</script>
+					<img id="encrytion_wepshared" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType_router('psk');" class="list" align="left">
+					<script>I18N("h","WPA-PSK");</script>
+					<img id="encrytion_psk" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType_router('psk2');" class="list" align="left">
+					<script>I18N("h","WPA2-PSK");</script>
+					<img id="encrytion_psk2" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+				<div onclick="selectEncryptionType_router('psk-mixed');" class="list listLastRow" align="left">
+					<script>I18N("h","WPA-PSK/WPA2-PSK");</script>
+					<img id="encrytion_pskmixed" class="clearboth select" style="display:none" src="/image/mobile/icon_gouxuan.png" align="right" />
+				</div>
+			</div>
+		</div>
+	</div>
+	
+</body>
+</html>

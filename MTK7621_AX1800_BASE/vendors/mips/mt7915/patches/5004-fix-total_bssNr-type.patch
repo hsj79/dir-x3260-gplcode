@@ -1,0 +1,15 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/mgmt/bss_ops.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/mgmt/bss_ops.c	2020-12-25 17:22:16.617616151 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/mgmt/bss_ops.c	2021-01-02 13:24:01.986695579 +0800
+@@ -1557,8 +1557,8 @@
+ 	IN ULONG MaxRxTimeDiff,
+ 	IN UCHAR MaxSameRxTimeCount)
+ {
+-	UCHAR	i, j;
+-	UCHAR	total_bssNr = Tab->BssNr;
++	UINT	i, j;
++	UINT	total_bssNr = Tab->BssNr;
+ 	BOOLEAN	bDelEntry = FALSE;
+ 	ULONG	now_time = 0;
+ 	PSTA_ADMIN_CONFIG pStaCfg = GetStaCfgByWdev(pAd, wdev);

@@ -1,0 +1,13 @@
+Index: ppp-2.4.7/pppd/plugins/rp-pppoe/pppoe-discovery.c
+===================================================================
+--- ppp-2.4.7.orig/pppd/plugins/rp-pppoe/pppoe-discovery.c	2020-11-17 22:32:28.476408498 +0800
++++ ppp-2.4.7/pppd/plugins/rp-pppoe/pppoe-discovery.c	2020-11-18 13:55:57.854766841 +0800
+@@ -555,7 +555,7 @@
+ 	    fflush(conn->debugFile);
+ 	}
+ 	/* If it's not for us, loop again */
+-	if (!packetIsForMe(conn, &packet)) continue;
++	if (!packetIsForMe(conn, &packet)) return;
+ 
+ 	if (packet.code == CODE_PADO) {
+ 		fprintf(stderr, "Detect pppoe server\n");

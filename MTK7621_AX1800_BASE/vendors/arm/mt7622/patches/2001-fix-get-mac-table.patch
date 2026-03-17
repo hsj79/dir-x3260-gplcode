@@ -1,0 +1,64 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+===================================================================
+--- mt7622_mt_wifi/mt_wifi.orig/embedded/common/cmm_info.c
++++ mt7622_mt_wifi/mt_wifi/embedded/common/cmm_info.c
+@@ -5399,6 +5399,7 @@ VOID RTMPIoctlGetMacTable(
+ 	MAC_TABLE_ENTRY *pEntry;
+ 	STA_TR_ENTRY *tr_entry;
+ 	char *msg;
++	BOOLEAN need_send = FALSE;
+ 	/* allocate memory */
+ 	os_alloc_mem(NULL, (UCHAR **)&pMacTab, sizeof(RT_802_11_MAC_TABLE));
+ 
+@@ -5413,7 +5414,14 @@ VOID RTMPIoctlGetMacTable(
+ 	for (i = 0; VALID_UCAST_ENTRY_WCID(pAd, i); i++) {
+ 		pEntry = &(pAd->MacTab.Content[i]);
+ 		tr_entry = &(pAd->MacTab.tr_entry[i]);
+-		if (IS_ENTRY_CLIENT(pEntry) && (pEntry->Sst == SST_ASSOC))
++		if (pEntry->wdev != NULL) {
++		/* As per new GUI design ifname with index as ra0/ra1/rai0/rai1/... (may not work with older GUI)*/
++			if (!strcmp(wrq->ifr_ifrn.ifrn_name, pEntry->wdev->if_dev->name))
++				need_send = TRUE;
++			else
++				need_send = FALSE;
++		}
++		if (IS_ENTRY_CLIENT(pEntry) && (pEntry->Sst == SST_ASSOC) && need_send == TRUE)
+ 		{
+ 			pDst = &pMacTab->Entry[pMacTab->Num];
+ 			pDst->ApIdx = (UCHAR)pEntry->func_tb_idx;
+@@ -5473,12 +5481,19 @@ VOID RTMPIoctlGetMacTable(
+ 
+ 	for (i = 0; VALID_UCAST_ENTRY_WCID(pAd, i); i++) {
+ 		MAC_TABLE_ENTRY *pEntry = &pAd->MacTab.Content[i];
+-		if (IS_ENTRY_CLIENT(pEntry) && (pEntry->Sst == SST_ASSOC))
++		if (pEntry->wdev != NULL) {
++		/* As per new GUI design ifname with index as ra0/ra1/rai0/rai1/... (may not work with older GUI)*/
++			if (!strcmp(wrq->ifr_ifrn.ifrn_name, pEntry->wdev->if_dev->name))
++				need_send = TRUE;
++			else
++				need_send = FALSE;
++		}
++		if (IS_ENTRY_CLIENT(pEntry) && (pEntry->Sst == SST_ASSOC) && need_send == TRUE)
+ 		{
+ 			if ((strlen(msg) + MAC_LINE_LEN) >= (GET_MAX_UCAST_NUM(pAd)*MAC_LINE_LEN))
+ 				break;
+ 
+-			sprintf(msg + strlen(msg), "%02x%02x%02x%02x%02x%02x  ", PRINT_MAC(pEntry->Addr));
++			sprintf(msg + strlen(msg), "%02x:%02x:%02x:%02x:%02x:%02x  ", PRINT_MAC(pEntry->Addr));
+ 			sprintf(msg + strlen(msg), "%-4d", (int)pEntry->func_tb_idx);
+ 			sprintf(msg + strlen(msg), "%-4d", (int)pEntry->Aid);
+ 			sprintf(msg + strlen(msg), "%-4d", (int)pEntry->PsMode);
+@@ -5490,7 +5505,12 @@ VOID RTMPIoctlGetMacTable(
+ 			sprintf(msg + strlen(msg), "%-10d\n", 0/*pAd->MacTab.Content[i].HSCounter.TotalTxByteCount*/); /* ToDo*/
+ 		}
+ 	}
+-
++	/* Copy the information into the user buffer */
++	wrq->u.data.length = strlen(msg);
++	if(copy_to_user(wrq->u.data.pointer, msg, wrq->u.data.length))
++	{
++		MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_ERROR, ("%s: copy_to_user() fail\n", __FUNCTION__));
++	}
+ 	/* for compatible with old API just do the printk to console*/
+ 	MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s", msg));
+ 	os_free_mem(msg);

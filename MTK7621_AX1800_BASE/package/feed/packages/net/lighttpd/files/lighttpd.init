@@ -1,0 +1,28 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+SERVICE_USE_PID=1
+
+START=50
+
+start() {
+	mkdir -m 0755 -p /var/log/lighttpd
+	if [ ! -f "/etc/lighttpd.pem" -o ! -s "/etc/lighttpd.pem" ];then
+		openssl req -new -x509 -keyout /etc/lighttpd.pem -out /etc/lighttpd.pem -nodes -subj "/C=TW/ST=Taiwan/L=Taipei/O=D-Link Corporation/OU=D-Link WRPD/CN=General Root CA/emailAddress=webmaster@localhost" -days 7300
+	else
+		echo "/etc/lighttpd.pem file exist"
+		flag=`grep -rin "END CERTIFICATE" /etc/lighttpd.pem`
+		if [ -z "$flag" ];then
+			echo "/etc/lighttpd.pem file is invalid"
+			openssl req -new -x509 -keyout /etc/lighttpd.pem -out /etc/lighttpd.pem -nodes -subj "/C=TW/ST=Taiwan/L=Taipei/O=D-Link Corporation/OU=D-Link WRPD/CN=General Root CA/emailAddress=webmaster@localhost" -days 7300
+		fi
+	fi
+	
+	service_start /usr/sbin/lighttpd -f /etc/lighttpd/lighttpd.conf
+}
+
+stop() {
+	service_stop /usr/sbin/lighttpd
+	killall -9 myinfo.cgi
+}
+

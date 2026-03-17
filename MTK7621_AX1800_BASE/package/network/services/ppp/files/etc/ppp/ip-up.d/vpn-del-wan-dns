@@ -1,0 +1,19 @@
+#!/bin/sh
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+
+echo up > /var/ppp.status
+
+vpn=$(uci get network.vpn.proto) 
+
+if [ -n "$vpn" ];then
+    vpn=1
+else
+    vpn=0
+fi
+
+if [ "$vpn" == "1" ];then
+    #del wan dns
+    sed -i -e '/wan/,$d' /tmp/resolv.conf.auto
+fi
+
+

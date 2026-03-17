@@ -1,0 +1,2 @@
+/* gitbranch:special/DIR-X3260_1.00a $ Revision:1647326 $ Date:2021-03-19_11:37:53 $ */
+document.write('<script type="text/javascript" charset="utf-8" src="/js/jquery.validate.js?v=5a131c8e16"><\/script>');

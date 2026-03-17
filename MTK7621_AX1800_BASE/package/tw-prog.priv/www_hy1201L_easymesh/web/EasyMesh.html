@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<link href="topo/vis-network.min.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="topo/xhr.js"></script>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var G_EasyMesh_CGI_Name = "SetEasyMeshALLDataSettings";
+var EasyMeshenable = "1";
+var graph_timmer = null;
+var G_topology_json_str = "{}";
+var is_box_shape = 0;//是否以原始的box形状显示
+var is_sta_node_show = 1;//是否显示终端的节点
+var G_tree_info = [];
+var G_lanmac = "";
+var G_lanip = "";
+var G_arpTableList = [];
+var G_DhcpmonTableList = [];
+var G_Device_Online=[];//所有在线列表[Medium,Hostname,IP,MAC,Vendor]
+var G_Wire=[];
+var G_Wlan2g=[];
+var G_Wlan2gGuest=[];
+var G_Wlan5gGuest=[];
+var G_Wlan5g=[];
+var G_WlanOffLine=[];
+var G_timer = null;
+var G_click_node_unbind_mac = "";
+var DEFAULT_ROAM_VALUE_CONTROLLER = "-60";
+var DEFAULT_ROAM_VALUE_AGENT = "-50";
+var G_EasyMesh_Role = "1";
+
+function Load_HTML()
+{
+	GetXML();
+}
+
+function GetXML()
+{
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshRoleSettings");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkSettings");
+		result_xml.Set("GetMultipleHNAPs/GetArpListInfo");
+		result_xml.Set("GetMultipleHNAPs/GetDhcpMonListInfo");
+		result_xml.Set("GetMultipleHNAPs/GetStationSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshRoamSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		//EasyMesh开关
+		EasyMeshenable = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshSettingsResponse/EasyMeshenable");
+		if(EasyMeshenable == "1")
+		{
+			document.getElementById("easymesh_switch_enable").checked = true;
+			document.getElementById("easymesh_switch_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("easymesh_switch_enable").checked = false;
+			document.getElementById("easymesh_switch_status").className = "checkbox_off";
+		}
+		
+		//EasyMesh角色
+		var EasyMeshRole = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshRoleSettingsResponse/EasyMeshRole");
+		G_EasyMesh_Role = EasyMeshRole;
+		if(EasyMeshRole == "1")
+		{
+			SetEasyMeshRole(1, 0);//Controller
+		}
+		else if(EasyMeshRole == "2")
+		{
+			SetEasyMeshRole(2, 0);//Agent
+		}
+		else
+		{
+			SetEasyMeshRole(0, 0);//Auto
+		}
+		G_lanmac = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_mac").toLowerCase();
+		G_lanip = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkSettingsResponse/lan(0)_ipaddr");
+		
+		//漫游阈值
+		var rssi_value = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshRoamSettingsResponse/roamrssi");
+		document.getElementById("roaming_threshold").value = rssi_value;
+		
+		//ARP列表
+		var arpinfo = result_xml.Get("GetMultipleHNAPsResponse/GetArpListInfoResponse/lan(0)_arp_listinfo");
+		var arplisttem = [];
+		if(arpinfo != "") {
+			arplisttem = arpinfo.split(";");
+		}
+		var arplist = [];
+
+		for(var i=0; i < arplisttem.length; i++) {
+			arplist[i] = [];
+			arplist[i] = arplisttem[i].split(",");
+		}
+		for(var i=0; i< arplist.length; i++) {
+			G_arpTableList[i] = [];
+			G_arpTableList[i].push(arplist[i][0]);
+			G_arpTableList[i].push(arplist[i][1].toLowerCase());
+		}
+		
+		//Dhcpmon列表
+		var dhcpmoninfo = result_xml.Get("GetMultipleHNAPsResponse/GetDhcpMonListInfoResponse/dhcp_mon_listinfo");
+		var dhcpmonlisttem = [];
+		if(dhcpmoninfo != "") {
+			dhcpmonlisttem = dhcpmoninfo.split(";");
+		}
+		var dhcpmonlist = [];
+
+		for(var i=0; i < dhcpmonlisttem.length; i++) {
+			dhcpmonlist[i] = [];
+			dhcpmonlist[i] = dhcpmonlisttem[i].split(",");
+		}
+		for(var i=0; i< dhcpmonlist.length; i++) {
+			G_DhcpmonTableList[i] = [];
+			G_DhcpmonTableList[i].push(dhcpmonlist[i][0]);
+			G_DhcpmonTableList[i].push(dhcpmonlist[i][1].toLowerCase());
+		}
+		
+		var wire_sta_list = result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wire_sta_list");
+		var wireless_sta_2g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_list");
+		var wireless_sta_2g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_guest_list");
+		var wireless_sta_5g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_list");
+		var wireless_sta_5g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_guest_list");
+		var offline_sta_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/offline_sta_list");
+		//有线在线
+		var wirelisttem=[];
+		if(wire_sta_list!="")
+		{
+			wirelisttem=wire_sta_list.split(";");
+		}
+		for(var i=0;i<wirelisttem.length;i++)
+		{
+			G_Wire.push(wirelisttem[i].split(","));
+		}
+		for(var i=0;i<G_Wire.length;i++)
+		{
+			G_Device_Online.push(["Ethernet",G_Wire[i][2],G_Wire[i][1],G_Wire[i][0],G_Wire[i][6]]);
+		}
+		//2.4G在线
+		var wireless_sta_2g_listttem=[];
+		if(wireless_sta_2g_list!="")
+		{
+			wireless_sta_2g_listttem=wireless_sta_2g_list.split(";");
+		}
+		for(var i=0;i<wireless_sta_2g_listttem.length;i++)
+		{
+			G_Wlan2g.push(wireless_sta_2g_listttem[i].split(","));
+		}
+		for(var i=0;i<G_Wlan2g.length;i++)
+		{
+			G_Device_Online.push(["2.4G",G_Wlan2g[i][2],G_Wlan2g[i][1],G_Wlan2g[i][0],G_Wlan2g[i][6]]);
+		}
+		//2.4G访客在线
+		var wireless_sta_2g_guest_list_tem=[];
+		if(wireless_sta_2g_guest_list!="")
+		{
+			wireless_sta_2g_guest_list_tem=wireless_sta_2g_guest_list.split(";");
+		}
+		for(var i=0;i<wireless_sta_2g_guest_list_tem.length;i++)
+		{
+			G_Wlan2gGuest.push(wireless_sta_2g_guest_list_tem[i].split(","));
+		}
+		for(var i=0;i<G_Wlan2gGuest.length;i++)
+		{
+			G_Device_Online.push(["2.4G",G_Wlan2gGuest[i][2],G_Wlan2gGuest[i][1],G_Wlan2gGuest[i][0],G_Wlan2gGuest[i][6]]);
+		}
+		//5G在线
+		var wireless_sta_5g_lis_tem=[];
+		if(wireless_sta_5g_list!="")
+		{
+			wireless_sta_5g_lis_tem=wireless_sta_5g_list.split(";");
+		}
+		for(var i=0;i<wireless_sta_5g_lis_tem.length;i++)
+		{
+			G_Wlan5g.push(wireless_sta_5g_lis_tem[i].split(","));
+		}
+		for(var i=0;i<G_Wlan5g.length;i++)
+		{
+			G_Device_Online.push(["5G",G_Wlan5g[i][2],G_Wlan5g[i][1],G_Wlan5g[i][0],G_Wlan5g[i][6]]);
+		}
+		//5G访客在线
+		var wireless_sta_5g_guest_listtem=[];
+		if(wireless_sta_5g_guest_list!="")
+		{
+			wireless_sta_5g_guest_listtem=wireless_sta_5g_guest_list.split(";");
+		}
+		for(var i=0;i<wireless_sta_5g_guest_listtem.length;i++)
+		{
+			G_Wlan5gGuest.push(wireless_sta_5g_guest_listtem[i].split(","));
+		}
+		for(var i=0;i<G_Wlan5gGuest.length;i++)
+		{
+			G_Device_Online.push(["5G",G_Wlan5gGuest[i][2],G_Wlan5gGuest[i][1],G_Wlan5gGuest[i][0],G_Wlan5gGuest[i][6]]);
+		}
+		//离线设备
+		var offline_sta_listtem=[];
+		if(offline_sta_list!="")
+		{
+			offline_sta_listtem=offline_sta_list.split(";");
+		}
+		for(var i=0;i<offline_sta_listtem.length;i++)
+		{
+			G_WlanOffLine.push(offline_sta_listtem[i].split(","));
+		}
+		for(var i=0;i<G_WlanOffLine.length;i++)
+		{
+			G_Device_Online.push(["Offline",G_WlanOffLine[i][2],G_WlanOffLine[i][1],G_WlanOffLine[i][0],G_WlanOffLine[i][6]]);
+		}
+		
+		//router模式agent选项隐藏掉，其他模式才显示
+		if($.cookie("work_mode") == "router")
+		{
+			$(".div_agent_part").hide();
+		}
+		
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	checkTimeout();
+	
+	document.getElementById("btn_show_topology").value = I18N("j","EasyMesh_Show_Running_Topology");
+	document.getElementById("btn_hide_topology").value = I18N("j","EasyMesh_Hide_Running_Topology");
+	document.getElementById("savebutton").value = I18N("j","Commom_Save");//保存
+	document.getElementById("savebutton_all").value = I18N("j","Commom_Save");
+	document.getElementById("btn_onboard_by_wifi").value = I18N("j","EasyMesh_On_Board_By_WiFi");
+	document.getElementById("btn_onboard_by_ethernet").value = I18N("j","EasyMesh_On_Board_By_Ethernet");
+	document.getElementById("btn_unbind_confirm").value = I18N("j","EasyMesh_Unbind_Btn_Confirm");
+	document.getElementById("btn_unbind_cancel").value = I18N("j","Commom_Cancel");
+	document.getElementById("btn_unbind_ok_confirm").value = I18N("j","Commom_Confirm");
+});
+
+function changecheckbox(id)
+{
+	var checkbox_id = id + "_enable";
+	var checkbox_on_off_id = id + "_status";
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else//开启
+	{
+		$("#error_onboarding").hide();
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+}
+
+function ChangeEasyMeshEnableStatus()
+{
+	changecheckbox("easymesh_switch");
+}
+
+function SetDefaultRoamValue(role)
+{
+	var roaming_threshold_value = document.getElementById("roaming_threshold").value;
+	if(role == 1)
+	{
+		if(roaming_threshold_value == DEFAULT_ROAM_VALUE_AGENT)//由从设备切换到主设备时
+		{
+			document.getElementById("roaming_threshold").value = DEFAULT_ROAM_VALUE_CONTROLLER;
+		}
+	}
+	else if(role == 2)
+	{
+		if(roaming_threshold_value == DEFAULT_ROAM_VALUE_CONTROLLER)//由主备切换到从设备时
+		{
+			document.getElementById("roaming_threshold").value = DEFAULT_ROAM_VALUE_AGENT;
+		}
+	}
+}
+
+function SetEasyMeshRole(tag, is_set)
+{
+	if(tag == 0)
+	{
+		document.getElementById("for_role_auto").className = "ic-radio-press";
+		document.getElementById("for_role_controller").className = "ic-radio";
+		document.getElementById("for_role_agent").className = "ic-radio";
+		document.getElementById("radio_role_auto").checked = true;
+		document.getElementById("radio_role_controller").checked = false;
+		document.getElementById("radio_role_agent").checked = false;
+	}
+	else if(tag == 1)
+	{
+		document.getElementById("for_role_auto").className = "ic-radio";
+		document.getElementById("for_role_controller").className = "ic-radio-press";
+		document.getElementById("for_role_agent").className = "ic-radio";
+		document.getElementById("radio_role_auto").checked = false;
+		document.getElementById("radio_role_controller").checked = true;
+		document.getElementById("radio_role_agent").checked = false;
+		document.getElementById("div_btn_by_ethernet").style.display = "none";//隐藏by Ethernet按钮
+	}
+	else if(tag == 2)
+	{
+		document.getElementById("for_role_auto").className = "ic-radio";
+		document.getElementById("for_role_controller").className = "ic-radio";
+		document.getElementById("for_role_agent").className = "ic-radio-press";
+		document.getElementById("radio_role_auto").checked = false;
+		document.getElementById("radio_role_controller").checked = false;
+		document.getElementById("radio_role_agent").checked = true;
+		document.getElementById("div_btn_by_ethernet").style.display = "";//显示by Ethernet按钮
+	}
+	
+	SetDefaultRoamValue(tag);//设置默认的漫游阈值
+}
+
+function SetEasyMeshOnBoard(tag)
+{
+	$("#error_onboarding").hide();
+	if(EasyMeshenable == "0")
+	{
+		showErr("error_onboarding","errorinfo_onboarding",I18N("j","MobileEasyMesh_Onboard_Error"));
+		return false;
+	}
+	if(tag == 0)
+	{
+		G_EasyMesh_CGI_Name = "SetEasyMeshOnBoardingByWiFiSettings";
+	}
+	else if(tag == 1)
+	{
+		G_EasyMesh_CGI_Name = "SetEasyMeshOnBoardingByEthSettings";
+	}
+	
+	SaveEasyMeshData();
+}
+
+function SaveEasyMeshRoamThreshold()
+{
+	$("#error_roaming").hide();
+	var rssi_value = $("#roaming_threshold").val();
+	if(rssi_value == "")
+	{
+		showErr("error_roaming","errorinfo_roaming",I18N("j","EasyMesh_Roaming_Empty"));
+		return false;
+	}
+	else if(/^-[1-9]\d*$/.test(rssi_value) == false)
+	{
+		showErr("error_roaming","errorinfo_roaming",I18N("j","EasyMesh_Roaming_Invalid"));
+		return false;
+	}
+	else if(parseInt(rssi_value) < -80 || parseInt(rssi_value) > -40)
+	{
+		showErr("error_roaming","errorinfo_roaming",I18N("j","EasyMesh_Roaming_Invalid"));
+		return false;
+	}
+
+	return true;
+}
+
+function SaveEasyMeshAllData()
+{
+	if(SaveEasyMeshRoamThreshold() == true)
+	{
+		G_EasyMesh_CGI_Name = "SetEasyMeshALLDataSettings";
+		SaveEasyMeshData();
+	}
+}
+
+function SaveEasyMeshData()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetEasyMeshXML();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetEasyMeshXML()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetEasyMeshXML_1st();
+}
+
+function SetEasyMeshXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		if(G_EasyMesh_CGI_Name == "SetEasyMeshALLDataSettings")
+		{
+			//EasyMesh开关
+			if(document.getElementById("easymesh_switch_enable").checked == true)
+			{
+				result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshenable", "1");
+			}
+			else
+			{
+				result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshenable", "0");
+			}
+			//EasyMesh角色
+			if(document.getElementById("radio_role_controller").checked == true)
+			{
+				result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshRole", "1");
+			}
+			else if(document.getElementById("radio_role_agent").checked == true)
+			{
+				result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshRole", "2");
+			}
+			else
+			{
+				result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshRole", "0");
+			}
+			//漫游阈值
+			result_xml.Set(G_EasyMesh_CGI_Name + "/roamrssi", document.getElementById("roaming_threshold").value);
+		}
+		else if(G_EasyMesh_CGI_Name == "SetEasyMeshOnBoardingByWiFiSettings")
+		{
+			result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshOnBoardingByWiFi", "1");
+		}
+		else if(G_EasyMesh_CGI_Name == "SetEasyMeshOnBoardingByEthSettings")
+		{
+			result_xml.Set(G_EasyMesh_CGI_Name + "/EasyMeshOnBoardingByEth", "1");
+		}
+		
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync(G_EasyMesh_CGI_Name, result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		SetSaveDataTimeoutTimer();
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+
+function SetResult_2nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get(G_EasyMesh_CGI_Name + "Response/" + G_EasyMesh_CGI_Name + "Result");
+	ClearSaveDataTimeoutTimer();
+	if (SetResult_1st == "OK")
+	{
+		setTimeout("hideSavingWindow()", 1000);
+	}
+	if (SetResult_1st == "ERROR")
+	{
+		if (DebugMode == 1) { alert("[!!SetXML Error!!] Function: SetResult_2nd");	}
+		window.location.reload();
+	}
+}
+
+function hideSavingWindow()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "none";
+}
+
+function waitSettingFinished()
+{
+	window.location.reload();
+}
+</script>
+
+<script type="text/javascript">
+var max_cellspan = 2;
+function set_max_cellspan(o)
+{
+	for(var k in o){
+		var v = o[k];
+		if (v instanceof Array){
+			max_cellspan++;
+			for(var a_idx=0; a_idx < v.length; a_idx++){
+				if(((typeof v[a_idx]) == "object") && v[a_idx] != null){
+					set_max_cellspan(v[a_idx]);
+				}
+				else{
+					//console.log("set_max_cellspan: Incorrect Topology: Array element is not an object!",v[a_idx]);
+				}
+			}
+		}
+		else if(((typeof v) == "object") && v != null){
+			set_max_cellspan(v);
+		}
+	}
+}
+
+function set_rowspan(o)
+{
+	var rowspan = 0;
+	for(var k in o){
+		var v = o[k];
+		if (v instanceof Array){
+			for(var a_idx=0; a_idx < v.length; a_idx++){
+				if(((typeof v[a_idx]) == "object") && v[a_idx] != null){
+					rowspan = rowspan + set_rowspan(v[a_idx]);
+				}
+				else{
+					//console.log("set_rowspan: Incorrect Topology: Array element is not an object!",v[a_idx]);
+				}
+			}
+		}
+		else if(((typeof v) == "object") && v != null){
+			rowspan = rowspan + set_rowspan(v);
+		}
+		else{
+			rowspan++;
+		}
+	}
+	return rowspan;
+}
+
+function obj_loop(table_id, row, o)
+{
+	var cell;
+	for(var k in o){
+		var v = o[k];
+		if (v instanceof Array){
+			arr_loop(table_id, k, v);
+		}
+		else if(((typeof v) == "object") && v != null){
+			obj_loop(table_id, row, v);
+		}
+		else{
+			if(row == null){
+				row = table_id.insertRow(-1);
+			}
+			cell = row.insertCell(-1);
+			cell.innerHTML = k;
+			if(k == "Device role"){
+				v = get_dev_role_string(v);
+			}
+			cell = row.insertCell(-1);
+			cell.colSpan = max_cellspan - row.cells.length + 1;
+			cell.innerHTML = v;
+			row = null;
+		}
+	}
+}
+
+function arr_loop(table_id, k, a)
+{
+	var row, cell;
+	for(var a_idx=0; a_idx < a.length; a_idx++){
+		var v = a[a_idx];
+		if(((typeof v) == "object") && v != null){
+			row = table_id.insertRow(-1);
+			cell = row.insertCell(-1);
+			cell.rowSpan = set_rowspan(v);
+			cell.style.verticalAlign  = "middle";
+			cell.innerHTML = "<strong>" + k + ' - ' + (a_idx + 1) + "</strong>";
+			obj_loop(table_id, row, v);
+		}
+		else{
+			//console.log("Incorrect Topology: Array element is not an object!",a);
+		}
+	}
+}
+
+function draw_topology_table(jsTopoInfo)
+{
+	var tree_info = [];
+	var topoInfoArr = jsTopoInfo['topology information'];
+	if(!(topoInfoArr instanceof Array)){
+		//console.log("Incorrect TopologyInfo: Value of topology information is not an Array!");
+		return;
+	}
+
+	for(var idx_1905=0; idx_1905 < topoInfoArr.length; idx_1905++){
+		var obj_1905 = topoInfoArr[idx_1905];
+		var dev1905tbl = document.createElement("TABLE");
+		dev1905tbl.setAttribute("class", "cbi-section-table");
+		var dev1905fset = document.createElement("FIELDSET");
+		dev1905fset.setAttribute("class", "cbi-section");
+		var dev1905legend = document.createElement("LEGEND");
+		var dev1905a = document.createElement("A");
+		var dev1905text = document.createTextNode("1905 Device - " + (idx_1905 + 1));
+		dev1905a.setAttribute("href", "#");
+		dev1905a.appendChild(dev1905text);
+		dev1905legend.appendChild(dev1905a);
+		dev1905fset.appendChild(dev1905legend);
+		document.getElementById("display_all_1905_dev_info_div").appendChild(dev1905fset);
+
+		set_max_cellspan(obj_1905);
+		obj_loop(dev1905tbl, null, obj_1905);
+		tree_info[idx_1905] = prep_tree_info(obj_1905);
+
+		document.getElementById("display_all_1905_dev_info_div").appendChild(dev1905tbl);
+	}
+	tree_info.sort(function(a, b){return a.hopCount - b.hopCount});
+	return disp_topology_vis(tree_info);
+}
+
+function prep_tree_info(dev1905Obj)
+{
+	var node = {};
+	node["devRole"] = get_dev_role_string(dev1905Obj['Device role']);
+	node["alMac"] = dev1905Obj['AL MAC'];
+	node["hopCount"] = parseInt(dev1905Obj['Distance from controller']);
+	node['UplinkAlMac'] = dev1905Obj['Upstream 1905 device'];
+	node["wifiStaInfo"] = {};
+	node["ethStaInfo"] = {};
+	node["Medium"] = {};
+	for(var radIdx=0; radIdx < dev1905Obj['Radio Info'].length; radIdx++){
+		for(var bssIdx=0; bssIdx < dev1905Obj['Radio Info'][radIdx]['BSSINFO'].length; bssIdx++){
+			if(dev1905Obj['Radio Info'][radIdx]['BSSINFO'][bssIdx].hasOwnProperty('connected sta info')){
+				for(var staIdx=0; staIdx < dev1905Obj['Radio Info'][radIdx]['BSSINFO'][bssIdx]["connected sta info"].length; staIdx++){
+					var medium = dev1905Obj['Radio Info'][radIdx]['BSSINFO'][bssIdx]["connected sta info"][staIdx]['Medium'];
+					var staMac = dev1905Obj['Radio Info'][radIdx]['BSSINFO'][bssIdx]["connected sta info"][staIdx]['STA MAC address'];
+					var bhSta = dev1905Obj['Radio Info'][radIdx]['BSSINFO'][bssIdx]["connected sta info"][staIdx]['BH STA'];
+					if(bhSta == "Yes"){
+						continue;//过滤BH的mac
+					}
+					if (node["wifiStaInfo"].hasOwnProperty(medium))
+						node["wifiStaInfo"][medium].push(staMac);
+					else
+						node["wifiStaInfo"][medium] = Array(staMac);
+				}
+			}
+		}
+	}
+
+	for (var cliIdx=0; cliIdx < dev1905Obj['Other Clients Info'].length; cliIdx++){
+		if (dev1905Obj['Other Clients Info'][cliIdx].hasOwnProperty('Client Address')){
+			var cliAdd = dev1905Obj['Other Clients Info'][cliIdx]['Client Address']
+			var medium = dev1905Obj['Other Clients Info'][cliIdx]['Medium']
+			if (node["ethStaInfo"].hasOwnProperty(medium))
+					node["ethStaInfo"][medium].push(cliAdd);
+			else
+					node["ethStaInfo"][medium] = Array(cliAdd);
+		}
+	}
+
+	for (var bhIdx=0; bhIdx < dev1905Obj['BH Info'].length; bhIdx++){
+		if (dev1905Obj['BH Info'][bhIdx].hasOwnProperty('Backhaul Medium Type')){
+			var medium = dev1905Obj['BH Info'][bhIdx]['Backhaul Medium Type']
+			node["Medium"] = medium;
+		}
+	}
+
+	return node;
+}
+
+function get_uplink_tree_info(tree_info, mac)
+{
+	for(var nIdx=0; nIdx < tree_info.length; nIdx++){
+		if(tree_info[nIdx]['alMac'] == mac){
+			return '"' + tree_info[nIdx]['devRole'] + '' + "" + '-' + tree_info[nIdx]['alMac'] + '"';
+		}
+	}
+	return "";
+}
+
+function get_node_hopCount_info(mac)
+{
+	for(var nIdx = 0; nIdx < G_tree_info.length; nIdx++){
+		if(G_tree_info[nIdx]['alMac'] == mac){
+			return G_tree_info[nIdx]['hopCount'];
+		}
+	}
+	return 1;
+}
+
+function get_sta_node_hopCount_info(mac)
+{
+	for(var nIdx = 0; nIdx < G_tree_info.length; nIdx++){
+		for(var medium in G_tree_info[nIdx]['wifiStaInfo']){
+			var staIdx;
+			for(var staIdx = 0; staIdx < G_tree_info[nIdx]['wifiStaInfo'][medium].length; staIdx++){
+				if(G_tree_info[nIdx]['wifiStaInfo'][medium][staIdx] == mac){
+					return G_tree_info[nIdx]['hopCount'] + 1;
+				}
+			}
+		}
+
+		for(var medium in G_tree_info[nIdx]['ethStaInfo']){
+			var ethStaIdx;
+			for(var ethStaIdx = 0; ethStaIdx < G_tree_info[nIdx]['ethStaInfo'][medium].length; ethStaIdx++){
+				if(G_tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx] == mac){
+					return G_tree_info[nIdx]['hopCount'] + 1;
+				}
+			}
+		}
+	}
+	return 2;
+}
+
+function get_sta_node_Medium_info(mac)
+{
+	for(var nIdx = 0; nIdx < G_tree_info.length; nIdx++){
+		for(var medium in G_tree_info[nIdx]['wifiStaInfo']){
+			var staIdx;
+			for(var staIdx = 0; staIdx < G_tree_info[nIdx]['wifiStaInfo'][medium].length; staIdx++){
+				if(G_tree_info[nIdx]['wifiStaInfo'][medium][staIdx] == mac){
+					return medium;
+				}
+			}
+		}
+
+		for(var medium in G_tree_info[nIdx]['ethStaInfo']){
+			var ethStaIdx;
+			for(var ethStaIdx = 0; ethStaIdx < G_tree_info[nIdx]['ethStaInfo'][medium].length; ethStaIdx++){
+				if(G_tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx] == mac){
+					return medium;
+				}
+			}
+		}
+	}
+	return "";
+}
+
+function get_node_Medium_info(mac)
+{
+	for(var nIdx = 0; nIdx < G_tree_info.length; nIdx++){
+		if(G_tree_info[nIdx]['alMac'] == mac){
+			return G_tree_info[nIdx]['Medium'];
+		}
+	}
+	return "";
+}
+
+function get_node_IP_by_mac(mac)
+{
+	if(mac == G_lanmac){
+		return G_lanip;
+	}
+
+	for(var nIdx = 0; nIdx < G_arpTableList.length; nIdx++){
+		if(G_arpTableList[nIdx][1] == mac){
+			return G_arpTableList[nIdx][0];
+		}
+	}
+
+	for(var nIdx = 0; nIdx < G_DhcpmonTableList.length; nIdx++){
+		if(G_DhcpmonTableList[nIdx][1] == mac){
+			return G_DhcpmonTableList[nIdx][0];
+		}
+	}
+	return "";
+}
+
+function disp_topology_vis(tree_info)
+{
+	G_tree_info = tree_info;
+	var div = document.getElementById("display_tree_vis");
+	div.style.display = "";
+	var topoErrMsg = document.getElementById("topoErrMsgDiv");
+	topoErrMsg.innerHTML = "";
+	var str = "";
+	var numStaPerDev = 0;
+	//console.log("TREE INFO VIS = ",tree_info);
+	for(var nIdx=0; nIdx < tree_info.length; nIdx++){
+		if (tree_info[nIdx]['devRole'] == "Agent"){
+			var upLinkNodeStr = get_uplink_tree_info(tree_info, tree_info[nIdx]['UplinkAlMac']);
+			if(upLinkNodeStr != ""){
+				str += upLinkNodeStr + '->' + '"' + tree_info[nIdx]['devRole'] + '' + "" + '-' + tree_info[nIdx]['alMac'] + '"' + " ";
+			}
+			else{
+				//console.log("INFO: AGENT WITH NO UP-LINK MAC = ",tree_info[nIdx]['alMac']);
+				topoErrMsg.innerHTML += "<br />ERROR: Agent with AL-MAC " + tree_info[nIdx]['alMac'] +" has no upstream 1905 device!";
+				topoErrMsg.style.display = "";
+			}
+		}
+		for(var medium in tree_info[nIdx]['wifiStaInfo']){
+			var staIdx;
+			for(var staIdx=0; staIdx < tree_info[nIdx]['wifiStaInfo'][medium].length; staIdx++){
+				/*//解决部分终端无法显示在拓扑图中的问题
+				var mac1stOctet = parseInt(tree_info[nIdx]['wifiStaInfo'][medium][staIdx].substring(0,2),16);
+				if(mac1stOctet & 0x02){
+					continue;
+				}
+				*/
+				//解决压力挂机偶现00:00:00:00:00:00终端问题
+				var macaddr = tree_info[nIdx]['wifiStaInfo'][medium][staIdx];
+				if(macaddr == "00:00:00:00:00:00")
+				{
+					continue;
+				}
+				str += '"' + tree_info[nIdx]['devRole'] + '' + "" + '-' + tree_info[nIdx]['alMac'] + '"' + '->' + '"STA-' + tree_info[nIdx]['wifiStaInfo'][medium][staIdx] + ' Medium-' + medium + '"' + " ";
+				numStaPerDev += 1;
+			}
+		}
+
+		for(var medium in tree_info[nIdx]['ethStaInfo']){
+			var ethStaIdx;
+			for(var ethStaIdx=0; ethStaIdx < tree_info[nIdx]['ethStaInfo'][medium].length; ethStaIdx++){
+				/*//解决部分终端无法显示在拓扑图中的问题
+				var mac1stOctet = parseInt(tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx].substring(0,2),16);
+				if(mac1stOctet & 0x02){
+					continue;
+				}
+				*/
+				//解决压力挂机偶现00:00:00:00:00:00终端问题
+				var macaddr = tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx];
+				if(macaddr == "00:00:00:00:00:00")
+				{
+					continue;
+				}
+				
+				if(G_EasyMesh_Role == "1" && tree_info[nIdx]['devRole'] == "Controller" && !check_sta_node_islocal(tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx])){
+					continue;//桥模式下主设备不显示WAN口上行且为有线的终端
+				}
+				str += '"' + tree_info[nIdx]['devRole'] + '' + "" + '-' + tree_info[nIdx]['alMac'] + '"' + '->' + '"STA-' + tree_info[nIdx]['ethStaInfo'][medium][ethStaIdx] + ' Medium-' + medium + '"' + " ";
+				numStaPerDev += 1;
+			}
+		}
+
+		if (numStaPerDev == 0 && tree_info.length == 1 &&
+			(tree_info[nIdx]['devRole'] == "Controller" ||
+			tree_info[nIdx]['devRole'] == "Agent")){
+			str += '"' + tree_info[nIdx]['devRole'] + '' + '' + '-' + tree_info[nIdx]['alMac'] + '"' + " ";
+		}
+
+		/* Uncomment below if connected STA bug is observed in mapd. */
+		/*
+		if (tree_info.length == 1 &&
+			(tree_info[nIdx]['devRole'] == "Controller" ||
+			tree_info[nIdx]['devRole'] == "Agent")){
+			str += '"' + tree_info[nIdx]['devRole'] + '\n' + 'AL_MAC' + ' - ' + tree_info[nIdx]['alMac'] + '"' + " ";
+		}
+		*/
+	}
+	//console.log("TREE INFO str = ",str);
+	if(str == ""){
+		return false;//topology date error
+	}
+	var NewDOTstring = "dinetwork{"+str+"}";
+
+	var parsedData = vis.network.convertDot(NewDOTstring);
+
+if(is_box_shape)
+{
+	for(var count=0;count<parsedData.nodes.length;count++){
+		//console.log("NODE LABEL = ",parsedData.nodes[count].label);
+		if(parsedData.nodes[count].label.startsWith('Agent')){
+			parsedData.nodes[count].color='Orange';
+		}
+		else if(parsedData.nodes[count].label.startsWith('STA')){
+			parsedData.nodes[count].color='Green';
+		}
+		else{
+			parsedData.nodes[count].shape='box';
+		}
+	}
+	var data = {
+	  nodes: parsedData.nodes,
+	  edges: parsedData.edges
+	}
+	var options = parsedData.options;
+
+	// create a network
+	var network = new vis.Network(div, data, options);
+	network.setSize('100%','600px');
+	div.style.height = "600px";
+}
+else
+{
+	var nodes = new vis.DataSet([]);
+	var edges = new vis.DataSet([]);
+	var data = {nodes: nodes, edges: edges};
+	var options = {
+		nodes: {
+			shape: 'image',
+			size: 35
+		},
+		edges: {
+			length: 150
+		},
+		layout: {
+			hierarchical: {direction: 'UD', sortMethod: 'hubsize'}
+		},
+		interaction: {
+			hover: true
+		},
+		locale: (G_Language == "en-us" ? 'en' : 'cn') //工具栏语言
+	};
+
+	for(var i=0; i < parsedData.nodes.length; i++){
+		var node = parsedData.nodes[i];
+		if(node.label.indexOf('STA') >= 0)
+		{
+			if(!is_sta_node_show)
+				continue;
+			var mac = node.label.split('-')[1].split(' ')[0];
+			nodes.add({
+				id: node.id,
+				label: mac, //get_sta_node_hostname(mac),
+				level: get_sta_node_hopCount_info(mac),
+				image: get_sta_node_vendor_image(mac),
+				shape: 'circularImage',
+				size: 24,
+				borderWidth: 0,
+				color: {
+					background: "#fff"
+				}
+			});
+		}
+		else
+		{
+			var mac = node.label.split('-')[1].split(' ')[0];
+			var role = node.label.split('-')[0];
+			var role_lable = I18N("j","Login_Router_Name") + '(';
+			role_lable += (role == 'Controller' ? I18N("j","EasyMesh_Role_Controller") : I18N("j","EasyMesh_Role_Agent"));
+			role_lable += (G_lanmac == mac ? I18N("j","EasyMesh_Local_Device") : '') + ')' + '-' + mac.substring(9, 17);
+			var node_title = get_node_IP_by_mac(mac) == "" ? I18N("j","EasyMesh_Not_Get_IP") : get_node_IP_by_mac(mac);
+			if(G_lanmac == mac)//本机节点
+			{
+				nodes.add({
+					id: node.id,
+					label: '<b>' + role_lable + '</b>',
+					title: node_title,
+					level: get_node_hopCount_info(mac),
+					image: "image/controller.png",
+					font: {
+						color: '#ffa807',
+						multi: true
+					}
+				});
+			}
+			else
+			{
+				nodes.add({
+					id: node.id,
+					label: role_lable,
+					title: node_title,
+					level: get_node_hopCount_info(mac),
+					image: "image/controller.png"
+				});
+			}
+		}
+	}
+
+	for(var i=0; i < parsedData.edges.length; i++){
+		var edge = parsedData.edges[i];
+		if(edge.to.indexOf('STA') >= 0)
+		{
+			if(!is_sta_node_show)
+				continue;
+			var medium = edge.to.split('-')[2];
+			var label_str = "";
+			if(typeof(medium) != "object")
+				label_str = (medium == 'Ethernet' ? I18N("j","EasyMesh_Medium_Ethernet") : 'Wi-Fi' + '(' + medium + ')');
+			edges.add({
+				from: edge.from,
+				to: edge.to,
+				label: label_str
+			});
+		}
+		else
+		{
+			var mac = edge.to.split('-')[1];
+			var medium = get_node_Medium_info(mac);
+			var label_str = "";
+			if(typeof(medium) != "object")
+				label_str = (medium == 'Ethernet' ? I18N("j","EasyMesh_Medium_Ethernet") : 'Wi-Fi' + '(' + medium + ')');
+			edges.add({
+				from: edge.from,
+				to: edge.to,
+				label: label_str
+			});
+		}
+	}
+
+	var network = new vis.Network(div, data, options);
+	network.setSize('100%','600px');
+	div.style.height = "600px";
+
+	network.on("doubleClick", function(params) {
+		if (params.nodes.length != 0) {
+			var click_node_id = params.nodes[0];
+			var mac = click_node_id.split('-')[1];
+			var node_ip = get_node_IP_by_mac(mac);
+			if(node_ip != "" && G_lanmac != mac)
+			{
+				openInNewTab("http://" + node_ip);//新选项卡并跳转至IP
+			}
+		}
+	});
+	
+	network.on("click", function(params) {
+		var options = {};
+		if (params.nodes.length != 0 && params.nodes[0].indexOf('Agent') >=0) {
+			options = {
+				manipulation: {
+					enabled: true, //显示工具栏
+					addNode: false,
+					addEdge: false,
+					editEdge: false,
+					deleteEdge: false,
+					initiallyActive: true,
+					deleteNode: function(data, callback) {
+						callback(data);
+						document.getElementById("createPop_UnbindAgent_Tips").style.display = "";
+						G_click_node_unbind_mac = data.nodes[0].split("-")[1];
+					}
+				}
+			}
+		} else {
+			options = {
+				manipulation: {
+					enabled: false //隐藏工具栏
+				}
+			}
+		}
+		network.setOptions(options);
+	});
+	
+	var node_selector = $("canvas");
+	network.on("hoverNode", function(params) {
+		if(params.node.indexOf('STA') < 0) {
+			node_selector.css({
+				"cursor": "pointer"
+			});
+		}
+	});
+	
+	network.on("blurNode", function(params) {
+		node_selector.css({
+			"cursor": "default"
+		});
+	});
+
+}//end of if
+	return true;
+}
+
+function openInNewTab(url)
+{
+	var win = window.open(url, '_blank');
+	win.focus();
+}
+
+function toggle_disp_dev_table(btn)
+{
+	var div = document.getElementById("display_all_1905_dev_info_div");
+	var btn_str = btn.innerHTML;
+	if(btn_str.startsWith('Show')){
+		btn.innerHTML = 'Hide all device info';
+		div.style.display = "";
+		if(div.children.length == 0){
+			div.innerHTML = "";
+			var b = document.createElement("BIG");
+			var s = document.createElement("STRONG");
+			var t = document.createTextNode("Run-time topology information has not been received yet! Please wait.");
+			s.appendChild(t);
+			b.appendChild(s);
+			div.setAttribute("class", "alert-message");
+			div.appendChild(b);
+		}
+	}
+	else{
+		btn.innerHTML = 'Show all device info';
+		div.style.display = "none";
+	}
+}
+
+function get_dev_role_string(devRole)
+{
+	switch(parseInt(devRole)){
+		case 1:
+			return 'Controller';
+		case 2:
+			return 'Agent';
+		default:
+			return 'Not Configured';
+	}
+}
+
+function get_run_time_topology_cb(rsp)
+{
+	$("#error_topology").hide();
+	try{
+		var r = JSON.parse(rsp);
+	}
+	catch(e){
+		try{
+			var r = eval('('+rsp+')');
+		}
+		catch(E){
+			//console.log("Incorrect response! Failed to get Topology Info!",E.name,E.message);
+			graph_timmer = window.setTimeout(GetGraphTopoResult_1st, 15000);
+			showErr("error_topology", "errorinfo_topology", I18N("j","EasyMesh_Display_Topo_Error"));
+			document.getElementById("content_mesh_graph").style.display = "none";
+			document.getElementById("div_click_redirect_tips").style.display = "none";
+			return;
+		}
+	}
+	if(r.status == "SUCCESS"){
+		//var jsTopoInfo = JSON.parse(r.luaTopologyInfo);
+		var jsTopoInfo = r.luaTopologyInfo;
+		document.getElementById("display_all_1905_dev_info_div").innerHTML = "";
+		document.getElementById("display_tree_vis").innerHTML = "";
+		if(draw_topology_table(jsTopoInfo) == true){
+			document.getElementById("content_mesh_graph").style.display = "";
+			document.getElementById("div_click_redirect_tips").style.display = "";
+			document.getElementById("show_running_topology").style.display = "none";
+			document.getElementById("hide_running_topology").style.display = "";
+		}
+		else{
+			showErr("error_topology", "errorinfo_topology", I18N("j","EasyMesh_Display_Topo_Error"));
+			document.getElementById("content_mesh_graph").style.display = "none";
+			document.getElementById("div_click_redirect_tips").style.display = "none";
+		}
+	}
+	else{
+		//console.log("Failed to get Topology Info!\nStatus: ",r.status);
+	}
+	graph_timmer = window.setTimeout(GetGraphTopoResult_1st, 15000);
+}
+
+function get_run_time_topology()
+{
+	document.getElementById("topoErrMsgDiv").style.display = "none";
+	document.getElementById("display_all_1905_dev_info_div").style.display = "none";
+	document.getElementById("display_all_1905_dev_info_div").removeAttribute("class");
+	document.getElementById("display_tree_vis").style.display = "none";
+	GetGraphTopoResult_1st();
+}
+
+function displayRuntimeTopology()
+{
+	if(IETester_NotIE_HighIE() == false)
+	{
+		showErr("error_topology", "errorinfo_topology", I18N("j","EasyMesh_Browser_Tips"));
+		return;
+	}
+	if(EasyMeshenable == "0")
+	{
+		showErr("error_topology", "errorinfo_topology", I18N("j","EasyMesh_Display_Topo_Disable"));
+		return;
+	}
+	get_run_time_topology();
+}
+
+function hideRuntimeTopology()
+{
+	document.getElementById("content_mesh_graph").style.display = "none";
+	document.getElementById("div_click_redirect_tips").style.display = "none";
+	document.getElementById("show_running_topology").style.display = "";
+	document.getElementById("hide_running_topology").style.display = "none";
+	clearTimeout(graph_timmer);
+}
+
+var test_data = '';
+
+function GetGraphTopoResult_1st()
+{
+	clearTimeout(graph_timmer);
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetShowEasyMeshTopoSettings");
+		HNAP.SetXMLAsync("GetShowEasyMeshTopoSettings", result_xml, function(xml)	{	GetGraphTopoResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetGraphTopoResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetShowEasyMeshTopoSettingsResponse/GetShowEasyMeshTopoSettingsResult");
+	if (GetResult_2nd == "OK"){
+		G_topology_json_str = result_xml.Get("GetShowEasyMeshTopoSettingsResponse/EasyMeshTopo");
+		get_run_time_topology_cb(G_topology_json_str);
+		//get_run_time_topology_cb(test_data);
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function get_sta_node_hostname(mac)
+{
+	for(var i=0; i < G_Device_Online.length; i++)
+	{
+		if(G_Device_Online[i][3].toLowerCase() == mac.toLowerCase())
+		{
+			return G_Device_Online[i][1];
+		}
+	}
+	return mac;
+}
+
+function get_sta_node_vendor_image(mac)
+{
+	var type="";
+	var htmlstr="";
+	var tag="";
+	tag = get_sta_node_Medium_info(mac);
+	for(var i=0; i < G_Device_Online.length; i++)
+	{
+		if(G_Device_Online[i][3].toLowerCase() == mac.toLowerCase())
+		{
+			type = G_Device_Online[i][4];
+			//tag = G_Device_Online[i][0];
+		}
+	}
+	if(type.indexOf("Apple")>-1)
+	{
+		htmlstr="image/devicelogo/icon_apple_pre.png";
+	}
+	else if(type.indexOf("HUAWEI")>-1 || type.indexOf("Huawei")>-1)
+	{
+		htmlstr="image/devicelogo/icon_huawei_pre.png";
+	}
+	else if(type.indexOf("Samsung")>-1 || type.indexOf("SAMSUNG")>-1)
+	{
+		htmlstr="image/devicelogo/icon_sanxing_pre.png";
+	}
+	else if(type.indexOf("XIAOMI")>-1 || type.indexOf("Xiaomi")>-1 )
+	{
+		htmlstr="image/devicelogo/icon_xiaomi_pre.png";
+	}
+
+	else if(type.indexOf("Lenovo")>-1 || type.indexOf("LENOVO")>-1)
+	{
+		htmlstr="image/devicelogo/icon_lx_pre.png";
+	}
+
+	else if(type.indexOf("ACER")>-1 || type.indexOf("Acer")>-1 )
+	{
+		htmlstr="image/devicelogo/icon_acer_pre.png";
+	}
+	
+	else if(type.indexOf("ASUSTek")>-1)
+	{
+		htmlstr="image/devicelogo/icon_asus_pre.png";
+	}
+
+	else if(type.indexOf("Dell")>-1)
+	{
+		htmlstr="image/devicelogo/icon_dell_pre.png";
+	}
+
+	else if(type.indexOf("HP")>-1)
+	{
+		htmlstr="image/devicelogo/icon_hp_pre.png";
+	}
+	else
+	{
+		if(tag=="2.4G" || tag=="5G")
+		{
+			htmlstr="image/devicelogo/icon_wuxian_pre.png";
+		}
+		else
+		{
+			htmlstr="image/devicelogo/icon_youxian_pre.png";
+		}
+	}
+	return htmlstr;
+}
+
+function check_sta_node_islocal(mac)
+{
+	for(var i=0; i < G_Device_Online.length; i++)
+	{
+		if(G_Device_Online[i][3].toLowerCase() == mac.toLowerCase() && G_Device_Online[i][0] != "Offline")
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+function SetSaveDataTimeoutTimer()
+{
+	if(G_timer != null)
+	{
+		clearTimeout(G_timer);//先清除timer
+	}
+	G_timer = setTimeout("hideSavingWindow()", 10*1000);
+}
+
+function ClearSaveDataTimeoutTimer()
+{
+	if(G_timer != null)
+	{
+		clearTimeout(G_timer);
+		G_timer = null;
+	}
+}
+
+function SetAgentUnbind(mac)
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetAgentDisconnectXML();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetAgentDisconnectXML()
+{
+	document.getElementById("createPop_UnbindAgent_Tips").style.display = "none";
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetAgentDisconnect_1st(G_click_node_unbind_mac);
+}
+
+function SetAgentDisconnect_1st(mac)
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetEasyMeshUnBoundAgentSettings/agentBrlanmac", mac);
+		HNAP.SetXMLAsync("SetEasyMeshUnBoundAgentSettings", result_xml, function(xml) { SetAgentDisconnect_2nd(xml); });
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetAgentDisconnect_1st");
+		}
+	}
+}
+
+function SetAgentDisconnect_2nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get("SetEasyMeshUnBoundAgentSettingsResponse/SetEasyMeshUnBoundAgentSettingsResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("UnbindOKPopShow()", 5*1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+			alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function UnbindCancel()
+{
+	GetGraphTopoResult_1st();
+	document.getElementById("createPop_UnbindAgent_Tips").style.display = "none";
+}
+
+function UnbindConfirm()
+{
+	SetAgentUnbind(G_click_node_unbind_mac);
+}
+
+function UnbindOKPopShow()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "none";
+	document.getElementById("waitSettingFinish").style.display = "none";
+	document.getElementById("createPop_UnbindAgent_OK").style.display = "";
+}
+
+function UnbindOKConfirm()
+{
+	document.getElementById("createPop_UnbindAgent_OK").style.display = "none";
+	GetGraphTopoResult_1st();
+}
+</script>
+</head>
+
+<body>
+<div class="wrapper">
+	<div id="header"></div>
+	<div class="clearboth" align="center" id="content" style="display:none;">
+		<div class="basiccontainer" align="center" id="basiccontent">
+			<div class="clearboth headerline" align="left"><script>I18N("h","EasyMesh_Settings");</script></div>
+			<div class="line clearboth"></div>
+			<div class="moredescription"><span class="inlineblock"><script>I18N("h","EasyMesh_Description");</script></span></div>
+			<div align="left">
+				<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" style="margin-top:48px;">
+					<tbody>
+						<tr>
+							<th><script>I18N("h","EasyMesh_Enable");</script></th>
+							<td class="tdcheckbox">
+							   <div id="easymesh_switch_status" class="checkbox_off" onclick="ChangeEasyMeshEnableStatus()">
+									<input type="checkbox" id="easymesh_switch_enable" name="easymesh_switch_enable" class="checkbox_on">
+								</div>
+							</td>
+						</tr>
+						<tr class="space"></tr>
+						<tr>
+							<th><script>I18N("h","EasyMesh_Role");</script></th>
+							<td>
+								<div class="pull-left radio_time_hour" style="display:none;">
+									<input style="display:none;" id="radio_role_auto" checked="checked" type="radio" />
+									<div class="ic-radio-press" onClick="SetEasyMeshRole(0, 1);" id="for_role_auto"></div>
+								</div>
+								<div class="pull-left words2" style="cursor:default;display:none;"><script>I18N("h","EasyMesh_Radio_Role_Auto");</script></div>
+								<div class="pull-left radio_time_immediate">
+									<input style="display:none;" id="radio_role_controller" type="radio" />
+									<div class="ic-radio" onClick="SetEasyMeshRole(1, 1);" id="for_role_controller"></div>
+								</div>
+								<div class="pull-left words2" style="cursor:default;"><script>I18N("h","EasyMesh_Radio_Role_Controller");</script></div>
+								<div class="pull-left radio_time_immediate div_agent_part">
+									<input style="display:none;" id="radio_role_agent" type="radio" />
+									<div class="ic-radio" onClick="SetEasyMeshRole(2, 1);" id="for_role_agent"></div>
+								</div>
+								<div class="pull-left words2 div_agent_part" style="cursor:default;"><script>I18N("h","EasyMesh_Radio_Role_Agent");</script></div>
+							</td>
+						</tr>
+						<tr class="space">
+						<tr>
+							<th><script>I18N("h","EasyMesh_Roaming_Threshold");</script></th>
+							<td style="position:relative;">
+								<input type="text" id="roaming_threshold" maxlength="3" size="30" name="roaming_threshold" class="styled-text">
+								<div class="check_wan_type_btn" style="display:none;">
+									<input type="button" id="savebutton" value="保存" class="styled_button_sss" style="height:39px;" onClick="SaveEasyMeshRoamThreshold();">
+								</div>
+							</td>
+						</tr>
+						<tr>
+							<td>&nbsp;</td>
+							<td><div style="color:#82878d;font-size:12px;"><script>I18N("h","EasyMesh_Roaming_Recommend");</script></div></td>
+						</tr>
+						<tr id="error_roaming" style="display:none;">
+							<td>&nbsp;</td>
+							<td class="errorinfo">
+								<table>
+									<tbody>
+										<tr>
+											<td>
+												<div class="ic-sign ic"></div>
+											</td>
+											<td id="errorinfo_roaming"></td>
+										</tr>
+									</tbody>
+								</table>
+							</td>
+						</tr>
+						<tr>
+							<td>&nbsp;</td>
+							<td><input type="button" value="保存" id="savebutton_all" class="styled_button_s" onClick="SaveEasyMeshAllData();" style="margin-top:20px;"></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="clearboth"></div>
+			<div align="left" style="margin-top:48px;">
+				<div class="clearboth headerline2" style="padding-bottom:12px;">
+					<span class="inlineblock"><script>I18N("h","EasyMesh_On_Board_Title");</script></span>
+				</div>
+				<div class="clearboth moreline1"></div>
+				<div class="moredescription"><span class="inlineblock"><script>I18N("h","EasyMesh_On_Board_Description");</script></span></div>
+				<div align="left" id="error_onboarding" class="description" style="display:none;">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+									<div class="ic-sign ic" style="padding:0"></div>
+								</td>
+								<td id="errorinfo_onboarding"></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div style="margin-top:36px;">
+					<div class="pull-left">
+						<input id="btn_onboard_by_wifi" type="button" value="无线配网" class="styled_button_ss" onClick="SetEasyMeshOnBoard(0);" style="width:134px;">
+					</div>
+					<div id="div_btn_by_ethernet" class="pull-left" style="padding-left:12px;">
+						<input id="btn_onboard_by_ethernet" type="button" value="有线配网" class="styled_button_ss" onClick="SetEasyMeshOnBoard(1);" style="width:134px;">
+					</div>
+					<div class="clearboth"></div>
+				</div>
+			</div>
+			<div align="left" style="margin-top:48px;">
+				<div class="clearboth headerline2" style="padding-bottom:12px;">
+					<span class="inlineblock"><script>I18N("h","EasyMesh_Running_Topology");</script></span>
+				</div>
+				<div class="clearboth moreline1"></div>
+				<div id="div_click_redirect_tips" class="moredescription" style="display:none;"><span class="inlineblock"><script>I18N("h","EasyMesh_Click_IP_Redirect");</script></span></div>
+				<div align="left" id="error_topology" class="description" style="display:none;">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+									<div class="ic-sign ic" style="padding:0"></div>
+								</td>
+								<td id="errorinfo_topology"></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div id="show_running_topology" style="margin-top:36px;">
+					<input id="btn_show_topology" type="button" value="显示网络拓扑" class="styled_button_s" onClick="displayRuntimeTopology();">
+				</div>
+				<div id="hide_running_topology" style="display:none;margin-top:36px;">
+					<input id="btn_hide_topology" type="button" value="隐藏网络拓扑" class="styled_button_s" onClick="hideRuntimeTopology();">
+				</div>
+				<div id="content_mesh_graph" style="display:none;width:100%;margin-top:20px;border:1px solid #d4d8de;border-radius:2px;">
+					<div class="alert-message error" style="display:none">
+						<span><strong id="topoErrMsgDiv"></strong></span>
+					</div>
+					<div id="display_tree_vis" style="display:none"></div>
+					<div id="display_all_1905_dev_info_div" style="display:none"></div>
+				</div>
+			</div>
+		</div>
+		<div class="clearboth"> </div>
+	</div>
+	<div class="footer_placeholder"></div>
+	<div style="display:none;" id="createPop_UnbindAgent_Tips" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:580px;height:auto">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","EasyMesh_Unbind_Title");</script></span>
+			</div>
+			<div align="center" class="descriptionBackup">
+				<div><script>I18N("h","EasyMesh_Unbind_Tips1");</script></div>
+				<div style="line-height:30px;"><script>I18N("h","EasyMesh_Unbind_Tips2");</script></div>
+			</div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px;">
+				<input type="button" value="取消" class="styled_button_ss" onClick="UnbindCancel();" id="btn_unbind_cancel">
+				<input type="button" value="断开" class="styled_button_ss" style="margin-left:18px;" onClick="UnbindConfirm();" id="btn_unbind_confirm">
+			</div>
+		</div>
+	</div>
+	<div style="display:none;" id="createPop_UnbindAgent_OK" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:520px;height:auto">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","EasyMesh_Unbind_Title");</script></span>
+			</div>
+			<div align="center" class="descriptionBackup">
+				<div><script>I18N("h","EasyMesh_Unbind_OK_Tips");</script></div>
+			</div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px;">
+				<input type="button" value="确认" class="styled_button_ss" onClick="UnbindOKConfirm();" id="btn_unbind_ok_confirm">
+			</div>
+		</div>
+	</div>
+</div>
+
+<div id="footer"></div>
+<div id="CreatePopAlertMessage" style=" display:none;"></div>
+<div style=" display:none;" id="DetectRouterConnection"></div>
+<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+<script type="text/javascript">
+	Initial();
+</script>
+<script type="text/javascript">
+function IETester_NotIE_HighIE(userAgent) {
+	var UA = userAgent || navigator.userAgent;
+	var ie_version = 9.0;
+	if (/msie/i.test(UA)) {
+		ie_version = UA.match(/msie (\d+\.\d+)/i)[1];
+	} else if (~UA.toLowerCase().indexOf('trident') && ~UA.indexOf('rv')) {
+		ie_version = UA.match(/rv:(\d+\.\d+)/)[1];
+	}
+	if(ie_version >= 9.0) {
+		return true;//非IE或者IE9及以上
+	}
+	return false;//小于IE9
+}
+
+if(IETester_NotIE_HighIE() == true) {
+	document.write('<script type="text/javascript" charset="utf-8" src="topo/vis-network.min.js"><\/script>');
+}
+
+String.prototype.startsWith = String.prototype.startsWith || (function(str) {
+	var reg = new RegExp("^" + str);
+	return reg.test(this);
+});
+
+String.prototype.endWith = String.prototype.endWith || (function(str) {
+	var reg = new RegExp(str + "$");
+	return reg.test(this);
+});
+
+window.console = window.console || (function() {
+	var c = {};
+	c.log = c.warn = c.debug = c.info = c.error = c.time = c.dir = c.profile = c.clear = c.exception = c.trace = c.assert = function(){};
+	return c;
+});
+
+if(G_Language == "zh-cn") { //优化工具栏中文显示
+	document.write('<style type="text/css">.vis-label{width:90px;}<\/style>');
+}
+</script>
+</body>
+</html>

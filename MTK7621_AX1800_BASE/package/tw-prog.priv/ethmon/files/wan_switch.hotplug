@@ -1,0 +1,52 @@
+#!/bin/sh
+
+. /lib/functions.sh
+. /lib/version.conf
+
+wanport=$CONFIG_WAN_PORT
+iswanport=0
+
+[ "$EVENT" != "link" ] && return 0
+
+check_is_wanport() {
+	local check_port=$1
+
+	if [ "${wanport}" == "$check_port" ];then
+		iswanport=1
+	fi
+}
+
+execute_wait()
+{
+	if [ -n "$1" ] ; then
+		sleep "$1"
+	fi
+}
+
+config_load network
+check_is_wanport "$PORT"
+[ "$iswanport" -eq 0 ] && return 0
+
+
+if [ "$STATE" = "up" ]; then
+	logger -s -t hotplug " ******* wan physical link up ******* "
+elif [ "$STATE" = "down" ]; then
+	logger -s -t hotplug " ******* wan physical link down ******* "
+fi
+
+	echo " ******* wan physical port ${wanport} $EVENT $STATE ******* " > /dev/console
+
+config_get auto_v4 wan auto '1'
+config_get auto_v6 wan6 auto '1'
+if [ "$STATE" = "up" ]; then
+	[ "$auto_v4" -eq 1 ] && ifup wan 2>/dev/null
+	[ "$auto_v6" -eq 1 ] && ifup wan6 2>/dev/null
+	killall -USR1 ifmon
+	uci set network.wan.wanstatus=1
+	uci commit network
+elif [ "$STATE" = "down" ]; then
+	ifdown wan 2>/dev/null
+	ifdown wan6 2>/dev/null
+	uci set network.wan.wanstatus=0
+	uci commit network
+fi

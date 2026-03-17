@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta content="width=device-width, height=device-height,initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <title>连接互联网失败</title> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style>
+*{margin:0;padding:0;list-style:none;}
+body{ font-size:62.5%;}
+input[type="text"], input[type="password"] {
+    -webkit-appearance: none;
+	outline:none;
+    border-radius: 0;
+}
+input[type="button"]{
+    -webkit-appearance: none;
+	outline:none;
+}
+.styled_button_s {
+   background-color:#ffffff;
+    border: 1px solid #3e4954;
+	border-radius: 3px;
+    color: #3e4954;
+	height:42px;
+	width:93.3%;
+    display: inline-block;
+    font-size: 1.8em;
+    position: relative;
+    text-align: center;
+    text-decoration: none;
+    top: 0;
+}
+
+.styled_button_s:active{
+   background-color:#3e4954;
+    border: 1px solid #3e4954;
+	border-radius: 3px;
+    color: #ffffff;
+	height:42px;
+	width:93.3%;
+    display: inline-block;
+    font-size: 1.8em;
+    position: relative;
+    text-align: center;
+    text-decoration: none;
+    top: 0;
+}
+</style>
+<script type="text/javascript">
+
+$(document).ready( function() {
+	document.title=I18N("j","Problem_Internet_Fail");//标题 连接互联网失败
+});
+
+function gotoNetwork()
+{
+	$.cookie('problem_page', "MobileNetwork.html", { path: '/' });
+	window.location.href = "MobileNetwork.html";
+}
+
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white;">
+<!-------------------- Logo menu------------------------->
+<div style="padding-left:10%; padding-right:10%; padding-top:28%; clear: both;">
+	<div style="width:30%; float:left; padding-top:1%;">
+		<img style="width:100%;" src="/image/mobile/icon_hulianwang_03.png">
+	</div>
+	<div style="width:26%; float:left; padding-left:4%; padding-right:4%; padding-top:7%;"><img style="width:100%;" src="/image/mobile/pic_lianjie_sb.png"></div>
+	<div style="width:36%; float:left;">
+		<img style="width:100%;" src="/image/mobile/tu_luyouqi_01.png">
+	</div>
+	<div style="clear:both; "> </div>
+</div>
+<div style=" padding-left:10%; padding-right:10%; padding-top:3%;">
+	<div style="text-align:center; width:30%;color:#b6b7b8; font-size:1.4em; float:left;"><script>I18N("h","Home_Internet");</script><!-- 互联网 --></div>
+	<div style="text-align:center; width:36%;color:#b6b7b8; font-size:1.4em; float:left; padding-left:34%;"><script>I18N("h","Login_Router_Name");</script></div>
+	<div style="clear:both; "> </div>
+</div>
+
+<div style=" padding-top:10%; width:100%; text-align:center;color:#3a4046; font-size:1.8em;"><script>I18N("h","Problem_Internet_Fail");</script><!-- 连接互联网失败 --></div>
+<div align="left" style=" padding-top:8%;font-size:1.6em;padding-left:10%; padding-right:10%; width:80%; color:#82878d;line-height:30px;">
+	<script>I18N("h","MobileProblem_Cable_Internet_not_Connected1");</script><!-- 路由器暂时无法连接互联网，请联系宽带服务商或登录路由器，进入 -->
+	<span style="text-decoration:underline;color:#3e4954;cursor:pointer" onclick="gotoNetwork();"><script>I18N("h","MobileProblem_Cable_Internet_not_Connected2");</script><!-- "网络设置" --></span>
+	<script>I18N("h","MobileProblem_Cable_Internet_not_Connected3");</script><!-- 尝试更多上网方式。 -->
+</div>
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	<!--div align="center">  
+		
+		<table style="margin-top:363px">
+			<tr>
+				<td>
+					<img style="width:229px;height:191px" src="/image/mobile/icon_hulianwang_03.png">
+				</td>
+				<td style="width:265px">
+				<div align="center" style="height:191px">
+					<div style="position:absolute;height:93px;margin-top:49px;margin-left:86px;">
+						<img style="width:93px;height:93px" src="/image/mobile/icon_lianjie_sb.png"></img>
+					</div>
+					<img style="width:198px;height:1px;margin-top:95px" src="/image/mobile/xian_01.png"></img>
+				</div>
+				</td>
+				<td>
+					<img style="width:274px;height:191px" src="/image/mobile/tu_luyouqi_01.png">
+				</td>
+			</tr>
+			<tr align="center" style="height:83px;font-size:33px;color:#b6b7b8">
+				<td>
+					互联网
+				</td>
+				<td>
+				
+				</td>
+				<td>
+				</td>
+			</tr>
+		</table>
+		
+		<div style="font-size:43px;color:#3a4046;height:100px;line-height:100px;margin-top:42px" align="center" >
+			连接互联网失败
+		</div>
+		<div align="left" style="font-size:38px;color:#82878d;max-width:769px;line-height:69px;margin-bottom:94px">
+			路由器暂时无法连接互联网，请联系宽带服务商或登录路由器，进入<span style="text-decoration:underline;color:#3e4954;cursor:pointer" onclick="gotoNetwork();">"网络设置"</span>尝试更多上网方式。
+		</div>
+		
+			
+   </div-->
+
+</body>
+</html>

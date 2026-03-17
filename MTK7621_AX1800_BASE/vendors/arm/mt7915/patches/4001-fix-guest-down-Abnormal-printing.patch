@@ -1,0 +1,12 @@
+Index: mt_wifi/mt_wifi/embedded/common/cmm_radar.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/common/cmm_radar.c
++++ mt_wifi/mt_wifi/embedded/common/cmm_radar.c
+@@ -706,6 +706,7 @@ VOID UpdateDot11hForWdev(RTMP_ADAPTER *p
+ 				 ("%s(): Detach wdev=%d_Dot11_H!\n", __func__, wdev->wdev_idx));
+ 		wdev->pDot11_H = NULL;
+ 		wdev->csa_count = 0;
++		wdev->OmacIdx = 0xff;
+ 	}
+ }
+ 

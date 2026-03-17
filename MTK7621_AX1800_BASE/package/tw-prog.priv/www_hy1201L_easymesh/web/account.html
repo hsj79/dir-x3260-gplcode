@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+function GetResult_1st()
+{
+	var HNAP = new HNAP_XML();
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetNetworkModeSettings");
+		HNAP.SetXMLAsync("GetNetworkModeSettings", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+}
+function GetResult_2nd(result_xml)
+{
+	var GetLangResult = result_xml.Get("GetNetworkModeSettingsResponse/GetNetworkModeSettingsResult");
+	if (GetLangResult == "OK")
+	{
+		var username = result_xml.Get("GetNetworkModeSettingsResponse/username_normal");
+		document.getElementById("current_account").value = username;
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function Logout()
+{
+	var HNAP = new HNAP_XML();
+	var soapAction = new SOAPAction();
+	var setLogin = new SOAPLogin();
+
+	setLogin.Action = "logout";
+	setLogin.Username = "Admin";
+	setLogin.Captcha = "";
+
+	var body = soapAction.createJsonBody("Logout", setLogin);
+	var json = new StringDoc(body);
+	var xml_LogoutResult = HNAP.SetXML("Logout", json);//xml_Logout
+	
+	var logout_Result = xml_LogoutResult.Get("LogoutResponse/LogoutResult");
+	
+	if (logout_Result == "OK")	{	redirect_URL();	}
+	else	{	setTimeout("redirect_URL()", 1000);	}
+}
+
+function redirect_URL()	{	location.assign("/");	}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	checkTimeout();
+	GetResult_1st();
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+});
+
+function hideAllErrorInfo()
+{
+	document.getElementById("error_1").style.display = "none"; 
+	document.getElementById("error_2").style.display = "none"; 
+	document.getElementById("error_3").style.display = "none";
+	document.getElementById("error_current_accout").style.display = "none";
+	document.getElementById("error_new_accout").style.display = "none";
+	$("#passwdstrength").hide();
+}
+
+function verifyPassword()
+{
+	var currentPwdValue=$("#current_password").val();
+	var newPwdValue=$("#new_password").val();
+	var confirmPwdValue=$("#confirm_password").val();
+	var currentAccountValue = $("#current_account").val();
+	var newAccountValue = $("#new_account").val();
+	
+	if(!checkDoubleByteStr(currentAccountValue))//不含汉字、￥等双字节字符
+	{
+		switch(checkInputStr(currentAccountValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_current_accout","errorinfo_current_accout",I18N("j","Err_Account_Current_UserName_Empty"));
+				return false;
+			case ERR_INPUT_INVALID://不能含有空格
+				showErr("error_current_accout","errorinfo_current_accout",I18N("j","Err_Account_Current_UserName_Space"));
+				return false;
+			default:
+				if(!isKeyboardInput(currentAccountValue))
+				{
+					showErr("error_current_accout","errorinfo_current_accout",I18N("j","Err_Account_Current_UserName_Invalid"));
+					return false;
+				}
+				break;
+		}
+	}
+	else
+	{
+		showErr("error_current_accout","errorinfo_current_accout",I18N("j","Err_Account_Current_UserName_Invalid"));
+		return false;
+	}
+	
+	if(!checkDoubleByteStr(newAccountValue))//不含汉字、￥等双字节字符
+	{
+		switch(checkInputStr(newAccountValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_new_accout","errorinfo_new_accout",I18N("j","Err_Account_New_UserName_Empty"));
+				return false;
+			case ERR_INPUT_INVALID://不能含有空格
+				showErr("error_new_accout","errorinfo_new_accout",I18N("j","Err_Account_New_UserName_Space"));
+				return false;
+			default:
+				if(!isKeyboardInput(newAccountValue))
+				{
+					showErr("error_new_accout","errorinfo_new_accout",I18N("j","Err_Account_New_UserName_Invalid"));
+					return false;
+				}
+				break;
+		}
+	}
+	else
+	{
+		showErr("error_new_accout","errorinfo_new_accout",I18N("j","Err_Account_New_UserName_Invalid"));
+		return false;
+	}
+	
+	if(!checkDoubleByteStr(currentPwdValue))//不含汉字、￥等双字节字符
+	{
+		switch(checkInputStr(currentPwdValue))
+		{
+		case ERR_INPUT_EMPTY:
+			showErr("error_1","errorinfo_1",I18N("j","Err_Account_UserOldPwdEmpty"));
+			return false;
+		case ERR_INPUT_INVALID://不能含有空格
+			showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldSpace"));
+			return false;
+		default:
+			if(!isKeyboardInput(currentPwdValue))
+			{
+				showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldCharValid"));
+				return false;
+			}
+			break;
+		}
+	}
+	else
+	{	
+		showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldCharValid"));
+		return false;
+	}
+	if(!checkDoubleByteStr(newPwdValue))//不含汉字、￥等双字节字符
+	{
+		switch(checkInputStr(newPwdValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_2","errorinfo_2",I18N("j","Err_Account_PswNewEmpty"));
+				return false;
+			case ERR_INPUT_INVALID:
+				showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewSpace"));
+				return false;
+			default:
+				if(!isKeyboardInput(newPwdValue))
+				{
+					showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewCharValid"));
+					return false;
+				}
+				break;
+		}
+		if(CORRECT!=checkInputLength(newPwdValue,8,63))
+		{
+			showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdLenInvalid"));
+			return false;
+		}
+	}
+	else
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewCharValid"));
+		return false;
+	}
+	if(!checkDoubleByteStr(confirmPwdValue))//不含汉字、￥等双字节字符
+	{
+	
+		switch(checkInputStr(confirmPwdValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_3","errorinfo_3",I18N("j","Err_Account_PswConfirmEmpty"));
+				return false;
+			case ERR_INPUT_INVALID:
+				showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmSpace"));
+				return false;
+			default:
+				if(!isKeyboardInput(confirmPwdValue))
+				{
+					showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmCharValid"));
+					return false;
+				}
+				break;
+		}
+	}
+	else
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmCharValid"));
+		return false;
+	}
+	if(newPwdValue!=confirmPwdValue)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Account_PswNotMatch"));
+		return false;
+	}
+	if(checkLoginPasswordStrength(confirmPwdValue) == false)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdStrength"));
+		return false;
+	}
+	return true;
+}
+
+function passwordType(tag)
+{
+	if(tag==0)
+	{
+		document.getElementById("ddnspassword_1").style.display="none";
+		document.getElementById('ddnspassword_2').style.display="";
+		document.getElementById('closepassword2').style.display="none";
+		document.getElementById('openpassword2').style.display="";
+
+	}
+	else
+	{
+		document.getElementById('ddnspassword_1').style.display="";
+		document.getElementById('ddnspassword_2').style.display="none";
+		document.getElementById('closepassword2').style.display="";
+		document.getElementById('openpassword2').style.display="none";
+	}
+	
+}
+
+function SaveData()
+{
+	hideAllErrorInfo();
+	var result=verifyPassword();
+	if(result)
+	{
+		$.ajax({
+				cache: false,
+				url: "./js/CheckConnection",
+				timeout: 5000,
+				type: "GET",
+				success: function(data) {
+					//alert("11111");
+					SetXML();
+				},
+				error: function() {
+					document.getElementById("DetectRouterConnection").style.display = "inline";
+				}
+			});
+	}
+}
+
+function SetXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("CheckPasswdSettings/system_root_password",AES_Encrypt128(document.getElementById('current_password').value));
+		result_xml.Set("CheckPasswdSettings/system_root_username_old", document.getElementById("current_account").value);
+
+		HNAP.SetXMLAsync("CheckPasswdSettings", result_xml, function(xml)	{	SetResult_1nd(xml);	});
+	} else {	
+	/*document.getElementById("CreatePopAlertMessage").style.display = "none";
+	document.getElementById("waitSettingFinish").style.display = "none";
+	document.getElementById("error_1").style.display = "";
+	document.getElementById("errorinfo_1").innerHTML = "旧密码错误";*/
+		}	
+}
+
+
+
+function SetResult_1nd(result_xml) {
+	var SetResult_1st = result_xml.Get("CheckPasswdSettingsResponse/CheckPasswdSettingsResult");
+	if (SetResult_1st == "OK") {
+		if(document.getElementById('current_password').value == document.getElementById('new_password').value)
+		{
+			document.getElementById("CreatePopAlertMessage").style.display = "none";
+			document.getElementById("waitSettingFinish").style.display = "none";
+			showErr("error_2","errorinfo_2",I18N("j","Err_Account_PswNewOldSame"));
+		}
+		else
+		{
+			SetResult_2st();
+		}
+	} else if(SetResult_1st == "CHECK_USER_NAME_ERROR") {
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		document.getElementById("waitSettingFinish").style.display = "none";
+		showErr("error_current_accout","errorinfo_current_accout",I18N("j","Err_Account_Current_UserName_Error"));
+	} else {
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		document.getElementById("waitSettingFinish").style.display = "none";
+		showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldPwd"));
+	}
+}
+
+function SetResult_2st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetPasswdSettings/system_root_password",AES_Encrypt128(document.getElementById('new_password').value));
+		result_xml.Set("SetPasswdSettings/system_root_username_old",  document.getElementById("current_account").value);
+		result_xml.Set("SetPasswdSettings/system_root_username_new",  document.getElementById("new_account").value);
+
+		HNAP.SetXMLAsync("SetPasswdSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_2st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetPasswdSettingsResponse/SetPasswdSettingsResult");
+	if (SetResult_1st == "OK") {
+		//setTimeout("waitSettingFinished()", 1000);
+		Logout();
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+	/*
+	document.getElementById("CreatePopAlertMessage").style.display = "none";
+	document.getElementById("waitSettingFinish").style.display = "none";
+	document.getElementById("error_1").style.display = "";
+	document.getElementById("errorinfo_1").innerHTML = "旧密码错误";
+	*/
+		
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished() 
+{
+	//window.location.reload();
+	window.location.href = "Index.html";
+}
+
+function setPasswordStrength(value)
+{
+		$("#error_2").hide();
+	 	var score = 0;
+        if ("" == value){
+            $("#passwdstrength").hide();
+            return;
+        }
+        var passwd = value;
+        if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+            $("#passwdstrength").hide();
+            return;
+        }
+        var len = 8;
+        $("#passwdstrength").show();
+		if(passwd.length < len){         
+                score = 10;
+        }else{
+            if (passwd.match(/[a-z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[A-Z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[0-9]/)){
+                score += 25;
+            }
+            if (passwd.match(/\W/)){
+                score += 25;
+            }
+        }
+        if (score <= 35){
+            //$("#padstrenght").html("弱");
+            $("#padstrenght").html(I18N("j","Commom_Password_Weak"));
+            $("#pwdfirstId").css("background-color", "#82878d");
+            $("#pwdsecondId").css("background-color", "#e9ecf1");
+            $("#pwdthirdId").css("background-color", "#e9ecf1");
+        }else if (score > 35 && score <= 60) {
+            //$("#padstrenght").html("中");
+            $("#padstrenght").html(I18N("j","Commom_Password_Middle"));
+            $("#pwdfirstId").css("background-color", "#82878d");
+            $("#pwdsecondId").css("background-color", "#82878d");
+            $("#pwdthirdId").css("background-color", "#e9ecf1");
+        }else if(score > 60) {
+            //$("#padstrenght").html("强");
+            $("#padstrenght").html(I18N("j","Commom_Password_Strong"));
+            $("#pwdfirstId").css("background-color", "#82878d");
+            $("#pwdsecondId").css("background-color", "#82878d");
+            $("#pwdthirdId").css("background-color", "#82878d");
+        }
+	
+}
+
+</script>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content"  class="pull-left">
+					<table border="0"  class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Modify_Login_Password");</script><!-- 修改登录密码  --></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div id="ddnscontent">
+					<div class="moredescription"><span class="inlineblock"><script>I18N("h","Account_Description");</script><!-- 登录密码是开启路由的钥匙，建议设置一个高强度的登录密码。 --></span></div>
+					 <table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;width:444px;">
+					 	<tbody>
+							<tr>
+								<th><script>I18N("h","Account_Old_Account");</script></th>
+								<td>
+									<input type="text" id="current_account" size="32" maxlength="32" name="current_account" class="styled-text">
+								</td>
+							</tr>
+							<tr id="error_current_accout" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_current_accout"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","Account_New_Account");</script></th>
+								<td>
+									<input type="text" id="new_account" size="32" maxlength="32" name="new_account" class="styled-text">
+								</td>
+							</tr>
+							<tr id="error_new_accout" style="display:none;">
+								<td>&nbsp;</td>
+								<td class="errorinfo">
+									<table>
+										<tbody>
+											<tr>
+												<td><div class="ic-sign ic"></div></td>
+												<td id="errorinfo_new_accout"></td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+						  <tr>
+							<th><script>I18N("h","Account_Current_Password");</script><!-- 当前密码 --></th>
+							<td>
+								<input type="password" id="current_password" size="32" maxlength="63" name="current_password" class="styled-text">
+							</td>
+						  </tr>
+						 <tr id="error_1" style="display:none; ">
+							<td>&nbsp;</td>
+							<td class="errorinfo">
+								<table>
+									<tbody>
+										<tr>
+											<td>
+											<div class="ic-sign ic"></div>
+										  </td>
+										  <td id="errorinfo_1"></td>
+										</tr>
+									</tbody>
+								  </table>
+							</td>
+						 </tr>
+						 <tr class="space"></tr>
+						<tr>
+						  <th>
+						 <script>I18N("h","Account_New_Password");</script><!-- 新密码 -->
+						  </th>
+						  <td>
+							<input type="password" id="new_password" size="32" maxlength="63" name="new_password" class="styled-text" onKeyUp="setPasswordStrength(this.value);">
+						  </td>
+						</tr>			
+						 <tr id="error_2" style="display:none; ">
+							<td>&nbsp;</td>
+							<td class="errorinfo">
+								<table>
+									<tbody>
+										<tr>
+											<td>
+											<div class="ic-sign ic"></div>
+										  </td>
+										  <td id="errorinfo_2"></td>
+										</tr>
+									</tbody>
+								  </table>
+							</td>
+						 </tr>
+						 <tr id="passwdstrength" style="display:none;">
+						 	<td>&nbsp;</td>
+							<td>
+							<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+							<div style="font-size:12px; float:left;color:#82878d;">
+								<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+								<span id="padstrenght"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+							</div>
+							<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId"></div>
+							<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId"></div>
+							<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId"></div>
+							</td>
+						 </tr>
+						<tr class="space"></tr>
+						<tr>
+						  <th>
+						   <script>I18N("h","Account_Confirm_Password");</script><!-- 确认密码 -->
+						  </th>
+						  <td>
+							<input type="password" id="confirm_password" size="32" maxlength="63" name="confirm_password" class="styled-text">
+						  </td>
+						</tr>
+						<tr id="error_3" style="display:none;">
+							<td>&nbsp;</td>
+							<td class="errorinfo">
+								<table>
+									<tbody>
+										<tr>
+											<td>
+												<div class="ic-sign ic"></div>
+											</td>
+											<td id="errorinfo_3"></td>
+										</tr>
+									</tbody>
+								</table>
+							</td>
+						</tr>
+					 </tbody>	
+					 </table>
+					 <table style="margin-left:162px; margin-top:36px;" class="clearboth" align="left" >
+					 <tr><td><input type="button" value="" id="savebutton5" class="styled_button_s" onClick="SaveData();"></td></tr>
+					 </table>
+					</div>
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>  
+   </div>
+	
+	<div id="footer"></div>
+
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

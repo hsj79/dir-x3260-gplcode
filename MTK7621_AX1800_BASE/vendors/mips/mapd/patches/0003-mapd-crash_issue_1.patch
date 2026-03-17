@@ -1,0 +1,13 @@
+Index: mapd/src/topologySrv/topologySrv.c
+===================================================================
+--- mapd.orig/src/topologySrv/topologySrv.c	2021-01-30 18:22:03.970919875 +0800
++++ mapd/src/topologySrv/topologySrv.c	2021-02-05 14:52:42.593514941 +0800
+@@ -3261,6 +3261,8 @@
+ 			radio = topo_srv_get_radio(_1905_device,ch_pref->identifier);
+ 			if(!radio){
+ 				err("radio is NULL");
++				os_free(buf);
++    				return -1;
+ 			} else {
+ 				curr_op_bw = chan_mon_get_bw_from_op_class(radio->operating_class);
+ 				err("current operating BW %d, opclass %d", curr_op_bw, radio->operating_class);

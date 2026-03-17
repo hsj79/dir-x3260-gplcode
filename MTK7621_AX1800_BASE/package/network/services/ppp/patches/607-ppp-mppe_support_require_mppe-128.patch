@@ -1,0 +1,18 @@
+Index: ppp-2.4.7/pppd/ccp.c
+===================================================================
+--- ppp-2.4.7.orig/pppd/ccp.c	2020-03-09 09:23:24.302454022 +0800
++++ ppp-2.4.7/pppd/ccp.c	2020-03-09 09:24:57.861073036 +0800
+@@ -136,6 +136,13 @@
+       "don't allow MPPE encryption" },
+     { "-mppe", o_special_noarg, (void *)setnomppe,
+       "don't allow MPPE encryption" },
++    { "require-mppe-40", o_bool, &ccp_allowoptions[0].mppe,
++      "require MPPE 40-bit encryption", OPT_PRIO | OPT_A2OR | MPPE_OPT_40,
++      &ccp_wantoptions[0].mppe },
++    { "require-mppe-128", o_bool, &ccp_allowoptions[0].mppe,
++      "don't allow MPPE 128-bit encryption",
++      OPT_ALIAS | OPT_PRIOSUB | OPT_A2CLRB | MPPE_OPT_128,
++      &ccp_wantoptions[0].mppe },
+ #endif /* MPPE */
+ 
+     { NULL }

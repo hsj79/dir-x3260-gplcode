@@ -1,0 +1,34 @@
+Index: mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/ap/ap_cfg.c
++++ mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+@@ -23717,6 +23717,8 @@ INT Set_Map_Proc(
+ 	STA_ADMIN_CONFIG *pApCliEntry = NULL;
+ 	PULONG pCurrState;
+ 	PWSC_CTRL pWscControl = NULL;
++	INT i;
++	MAC_TABLE_ENTRY *pEntry;
+ 
+ 	if (pAd->MAPMode == map_mode) {
+ 		/* No need to do anything, current and previos values are same */
+@@ -23739,6 +23741,20 @@ INT Set_Map_Proc(
+ 			if (pWscControl->bWscTrigger == TRUE)
+ 				WscStop(pAd, FALSE, pWscControl);
+ 		}
++		for (i = 0; VALID_UCAST_ENTRY_WCID(pAd, i); i++) {
++			pEntry = &pAd->MacTab.Content[i];
++
++			if (IS_ENTRY_CLIENT(pEntry)) {
++				MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_ERROR, ("[PMF]%s: MacTableDeleteEntry %x:%x:%x:%x:%x:%x\n",
++						 __func__, PRINT_MAC(pEntry->Addr)));
++
++#ifdef MAP_R2
++				if (IS_MAP_ENABLE(pAd) && IS_MAP_R2_ENABLE(pAd))
++					wapp_handle_sta_disassoc(pAd, i, REASON_DEAUTH_STA_LEAVING);
++#endif
++				MacTableDeleteEntry(pAd, pEntry->wcid, pEntry->Addr);
++			}
++		}
+ 
+ 		/* Reset Roles for CLI interfaces */
+ 		for (ifIndex = 0; (ifIndex < MAX_APCLI_NUM); ifIndex++) {

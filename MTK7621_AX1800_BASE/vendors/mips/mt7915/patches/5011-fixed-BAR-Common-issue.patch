@@ -1,0 +1,12 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_data.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_data.c	2021-02-27 17:33:53.111706547 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_data.c	2021-03-09 13:58:59.934992797 +0800
+@@ -1851,6 +1851,7 @@
+ 			mac_info.hdr_len = 16;
+ 			mac_info.SpeEn = 0;
+ 			mac_info.TID = pBar->BarControl.TID;
++			mac_info.q_idx = WMM_UP2AC_MAP[pBar->BarControl.TID];
+ 			if (
+ 				(wdev->channel > 14)
+ #ifdef GN_MIXMODE_SUPPORT

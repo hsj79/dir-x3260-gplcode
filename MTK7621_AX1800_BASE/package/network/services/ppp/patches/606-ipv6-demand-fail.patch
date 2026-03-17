@@ -1,0 +1,30 @@
+--- ppp-2.4.7/pppd/ipv6cp.c
++++ ppp-2.4.7/pppd/ipv6cp.c
+@@ -1221,6 +1221,7 @@ ipv6cp_up(f)
+ 	    if (! eui64_equals(ho->hisid, wo->hisid))
+ 		warn("Remote LL address changed to %s", 
+ 		     llv6_ntoa(ho->hisid));
++		ipv6cp_clear_addrs(f->unit, wo->ourid, ho->hisid);
+ 	    ipv6cp_clear_addrs(f->unit, go->ourid, ho->hisid);
+ 
+ 	    /* Set the interface to the new addresses */
+
+--- ppp-2.4.7/pppd/sys-linux.c
++++ ppp-2.4.7/pppd/sys-linux.c
+@@ -2655,8 +2655,13 @@ int sif6addr (int unit, eui64_t our_eui6
+     rt6.rtmsg_metric = 1;
+ 
+     if (ioctl(sock6_fd, SIOCADDRT, &rt6) < 0) {
+-	error("sif6addr: ioctl(SIOCADDRT): %m (line %d)", __LINE__);
+-	return 0;
++		if (errno == EEXIST) //for ipv6 ondemand we ignore EEXIST
++			warn("sifaddr route exist.\n");
++		else {
++			error("sif6addr: ioctl(SIOCADDRT): %m (line %d)", __LINE__);
++			return 0;
++		}
++
+     }
+ 
+     return 1;
+		

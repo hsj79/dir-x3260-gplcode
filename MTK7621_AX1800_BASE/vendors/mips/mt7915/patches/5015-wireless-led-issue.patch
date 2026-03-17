@@ -1,0 +1,461 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap.c
+@@ -1259,7 +1259,7 @@ VOID APInitForMain(RTMP_ADAPTER *pAd)
+ 	MlmeSetTxPreamble(pAd, (USHORT)pAd->CommonCfg.TxPreamble);
+ 
+ #ifdef LED_CONTROL_SUPPORT
+-	RTMPSetLED(pAd, LED_LINK_UP, HcGetBandByWdev(&pMbss->wdev));
++	//RTMPSetLED(pAd, LED_LINK_UP, HcGetBandByWdev(&pMbss->wdev));
+ #endif /* LED_CONTROL_SUPPORT */
+ #if defined(CONFIG_WIFI_PKT_FWD) || defined(CONFIG_WIFI_PKT_FWD_MODULE)
+ 	WifiFwdSet(pAd->CommonCfg.WfFwdDisabled);
+
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/rt_led.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/common/rt_led.c
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/rt_led.c
+@@ -82,6 +82,7 @@ INT LED_Array[16][16] = {
+ 
+ 	========================================================================
+ */
++#if 1
+ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd, UCHAR Status, UCHAR BandIdx)
+ {
+ 	/*ULONG			data; */
+@@ -114,10 +115,18 @@ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd,
+ 		return;
+ 
+ #endif /* CONFIG_ATE */
++#ifdef RTMP_MAC_USB
++#ifdef STATS_COUNT_SUPPORT
++
++	if (RTMP_TEST_FLAG(pAd, fRTMP_ADAPTER_IDLE_RADIO_OFF))
++		return;
++
++#endif /* STATS_COUNT_SUPPORT */
++#endif /* RTMP_MAC_USB */
+ 	LedMode = LED_MODE(pAd);
+ 
+ 	/* #ifdef MT76x0 */
+-	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7626(pAd)) {
++	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7626(pAd) || IS_MT7915(pAd)) {
+ 		LedMode = 1;
+ #if defined(WSC_INCLUDED) && defined(WSC_LED_SUPPORT)
+ 
+@@ -130,6 +139,8 @@ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd,
+ 			LED_CMD = LED_Array[LedMode][Status];
+ 	}
+ 
++       printk("11111111111111111111111222222333333 led led Mode=%d, Status=%d, LED_CMD=%d, BandIdx=%d\n",  LedMode,  Status,  LED_CMD, BandIdx);
++       
+ 	/* #endif MT76x0 */
+ 	switch (Status) {
+ 	case LED_LINK_DOWN:
+@@ -337,8 +348,9 @@ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd,
+ 		break;
+ 	}
+ 
+-	if (IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd)) {
+-		if (Status == LED_RADIO_OFF) {
++       printk("led ledxxxxxxxxxxxxxxxxxxxxx\n");
++	if (IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd) || IS_MT7915(pAd)) {
++		if (Status == LED_RADIO_OFF   || Status ==  LED_LINK_DOWN) {
+ 			UCHAR i = 0;
+ 			UCHAR wdev_same_band_cnt = 0;
+ 			struct wifi_dev *wdev_temp = NULL;
+@@ -352,23 +364,60 @@ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd,
+ 					}
+ 				}
+ 			}
++#ifdef CONFIG_COLGIN_MT6890
++			if (wdev_same_band_cnt == 0) {
++				if (pAd->CommonCfg.dbdc_mode)
++					/*if all interface in the band has been down.turn led off*/
++					AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE,
++					LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++				else
++					if (get_dev_config_idx(pAd) == 0) {	/*colgin cpe will start 5g at first*/
++						AndesLedEnhanceOP(pAd, 1, LED_TX_OVER_BLINK_DISABLE,
++						LED_REVERSE_POLARITY_DISABLE, 0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++					} else if (get_dev_config_idx(pAd) == 1)
++						AndesLedEnhanceOP(pAd, 0, LED_TX_OVER_BLINK_DISABLE,
++						LED_REVERSE_POLARITY_DISABLE, 0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++			}
++#else
++			printk("led led off led offf\n");
+ 			if (wdev_same_band_cnt == 0)
+ 				AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++#endif
+ 		} else {
++
++
++
++            
+ 			if (IS_MT7626(pAd))
+ 				AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
+ 			else if (IS_MT7663(pAd))
+ 				AndesLedEnhanceOP(pAd, LED_ID_WPS, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++			else if (IS_MT7915(pAd)) {
++                        if (Status == LED_LINK_UP || Status == LED_RADIO_ON) 
++                        {
++                            printk("led led led on led on 369369369\n");
++                            //AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_ENABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++							AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_ENABLE , BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++                        }
++                        else
++                        {
++                             AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_ENABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++                        }
++			}
+ 			else
+-				AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++				AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_ENABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
+ 		}
+ 	} else {
+ 		AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE,
+ 			0, LED_ALL_TX_FRAMES, 0, 0, LED_CMD);
+ 	}
+-	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd) || IS_MT7915(pAd)) {
++	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd)) {
++#if defined(MT7615) || defined(MT7663)
++		AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++#else
+ 		AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE,
+ 		0, LED_ALL_TX_FRAMES, 0, 0, LED_CMD);
++#endif
+ 		MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s: LED_CMD:0x%x, LED Mode:0x%x, LinkStatus:0x%x\n", __func__, LED_CMD, LedMode, LinkStatus));
+ 	} else if (MCUCmd) {
+ 		AsicSendCommandToMcu(pAd, MCUCmd, 0xff, LedMode, LinkStatus, FALSE);
+@@ -382,7 +431,330 @@ VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd,
+ 	if ((Status != LED_ON_SITE_SURVEY) && (Status != LED_POWER_UP) && (bIgnored == FALSE))
+ 		pAd->LedCntl.LedStatus = Status;
+ }
++#else 
++
++VOID RTMPSetLEDStatus(RTMP_ADAPTER *pAd, UCHAR Status, UCHAR BandIdx)
++{
++	/*ULONG			data; */
++	UCHAR			LinkStatus = 0;
++	UCHAR			LedMode;
++	UCHAR			MCUCmd = 0;
++	BOOLEAN		bIgnored = FALSE;
++	UCHAR			Channel = 0;
++	/* #ifdef MT76x0 */
++	INT				LED_CMD = -1;
++	/* #endif MT76x0 */
++#ifdef WSC_INCLUDED
++#ifdef WSC_LED_SUPPORT
++	PWSC_CTRL		pWscControl = NULL;
++#ifdef CONFIG_AP_SUPPORT
++	pWscControl = &pAd->ApCfg.MBSSID[MAIN_MBSSID].wdev.WscControl;
++#endif /* CONFIG_AP_SUPPORT */
++#ifdef CONFIG_STA_SUPPORT
++	pWscControl = &pAd->StaCfg[0].wdev.WscControl;
++#endif /* CONFIG_STA_SUPPORT */
++#endif /* WSC_LED_SUPPORT */
++#endif /* WSC_INCLUDED */
++#ifdef CONFIG_ATE
++
++	/*
++		In ATE mode of RT2860 AP/STA, we have erased 8051 firmware.
++		So LED mode is not supported when ATE is running.
++	*/
++	if (ATE_ON(pAd))
++		return;
++
++#endif /* CONFIG_ATE */
++	LedMode = LED_MODE(pAd);
++     
++
++
++	/* #ifdef MT76x0 */
++	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7626(pAd) || IS_MT7915(pAd)) {
++		LedMode = 1;
++#if defined(WSC_INCLUDED) && defined(WSC_LED_SUPPORT)
++
++		if (Status > LED_WPS_SUCCESS)
++#else
++		if (Status > LED_POWER_UP)
++#endif /* defined(WSC_INCLUDED) && defined(WSC_LED_SUPPORT) */
++			return;
++		else
++			LED_CMD = LED_Array[LedMode][Status];
++	}
++
++        printk("767676768888888   8888 LedMode=%d, Status=%d, LED_CMD=%d\n",  LedMode,  Status,  LED_CMD);
++	//LedMode = 1;
++
++	/* #endif MT76x0 */
++	switch (Status) {
++	case LED_LINK_DOWN:
++		LinkStatus = LINK_STATUS_LINK_DOWN;
++		pAd->LedCntl.LedIndicatorStrength = 0;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_LINK_UP:
++		Channel = HcGetRadioChannel(pAd);
++
++		if (Channel > 14)
++			LinkStatus = LINK_STATUS_ABAND_LINK_UP;
++		else
++			LinkStatus = LINK_STATUS_GBAND_LINK_UP;
++
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_RADIO_ON:
++		LinkStatus = LINK_STATUS_RADIO_ON;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_HALT:
++		//LedMode = 0; /* Driver sets MAC register and MAC controls LED */
++		break;
++
++	case LED_RADIO_OFF:
++		LinkStatus = LINK_STATUS_RADIO_OFF;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_WPS:
++		LinkStatus = LINK_STATUS_WPS;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_ON_SITE_SURVEY:
++		LinkStatus = LINK_STATUS_ON_SITE_SURVEY;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++
++	case LED_POWER_UP:
++		LinkStatus = LINK_STATUS_POWER_UP;
++		MCUCmd = MCU_SET_LED_MODE;
++		break;
++#ifdef WSC_INCLUDED
++#ifdef WSC_LED_SUPPORT
++
++	case LED_WPS_IN_PROCESS:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_IN_PROCESS;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_IN_PROCESS;
++			MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s: LED_WPS_IN_PROCESS\n", __func__));
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_ERROR:
++		if (WscSupportWPSLEDMode(pAd)) {
++			/* In the case of LED mode 9, the error LED should be turned on only after WPS walk time expiration. */
++			if ((pWscControl->bWPSWalkTimeExpiration == FALSE) &&
++				(LED_MODE(pAd) == WPS_LED_MODE_9)) {
++				/* do nothing. */
++			} else {
++				LinkStatus = LINK_STATUS_WPS_ERROR;
++				MCUCmd = MCU_SET_WPS_LED_MODE;
++			}
++
++			pWscControl->WscLEDMode = LED_WPS_ERROR;
++			pWscControl->WscLastWarningLEDMode = LED_WPS_ERROR;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_SESSION_OVERLAP_DETECTED:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_SESSION_OVERLAP_DETECTED;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_SESSION_OVERLAP_DETECTED;
++			pWscControl->WscLastWarningLEDMode = LED_WPS_SESSION_OVERLAP_DETECTED;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_SUCCESS:
++		if (WscSupportWPSLEDMode(pAd)) {
++			if ((LED_MODE(pAd) == WPS_LED_MODE_7) ||
++				(LED_MODE(pAd) == WPS_LED_MODE_11) ||
++				(LED_MODE(pAd) == WPS_LED_MODE_12)
++			   ) {
++				/* In the WPS LED mode 7, 11 and 12, the blue LED would last 300 seconds regardless of the AP's security settings. */
++				LinkStatus = LINK_STATUS_WPS_SUCCESS_WITH_SECURITY;
++				MCUCmd = MCU_SET_WPS_LED_MODE;
++				pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++				/* Turn off the WPS successful LED pattern after 300 seconds. */
++				RTMPSetTimer(&pWscControl->WscLEDTimer, WSC_SUCCESSFUL_LED_PATTERN_TIMEOUT);
++			} else if (LED_MODE(pAd) == WPS_LED_MODE_8) { /* The WPS LED mode 8 */
++				if (WscAPHasSecuritySetting(pAd, pWscControl)) { /* The WPS AP has the security setting. */
++					LinkStatus = LINK_STATUS_WPS_SUCCESS_WITH_SECURITY;
++					MCUCmd = MCU_SET_WPS_LED_MODE;
++					pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++					/* Turn off the WPS successful LED pattern after 300 seconds. */
++					RTMPSetTimer(&pWscControl->WscLEDTimer, WSC_SUCCESSFUL_LED_PATTERN_TIMEOUT);
++				} else { /* The WPS AP does not have the secuirty setting. */
++					LinkStatus = LINK_STATUS_WPS_SUCCESS_WITHOUT_SECURITY;
++					MCUCmd = MCU_SET_WPS_LED_MODE;
++					pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++					/* Turn off the WPS successful LED pattern after 300 seconds. */
++					RTMPSetTimer(&pWscControl->WscLEDTimer, WSC_SUCCESSFUL_LED_PATTERN_TIMEOUT);
++				}
++			} else if (LED_MODE(pAd) == WPS_LED_MODE_9) { /* The WPS LED mode 9. */
++				/* Always turn on the WPS blue LED for 300 seconds. */
++				LinkStatus = LINK_STATUS_WPS_BLUE_LED;
++				MCUCmd = MCU_SET_WPS_LED_MODE;
++				pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++				/* Turn off the WPS successful LED pattern after 300 seconds. */
++				RTMPSetTimer(&pWscControl->WscLEDTimer, WSC_SUCCESSFUL_LED_PATTERN_TIMEOUT);
++			} else {
++				MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s: LED_WPS_SUCCESS (Incorrect LED mode = %d)\n",
++						 __func__, LED_MODE(pAd)));
++				ASSERT(FALSE);
++			}
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_TURN_LED_OFF:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_TURN_LED_OFF;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_TURN_LED_OFF;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_TURN_ON_BLUE_LED:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_BLUE_LED;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_NORMAL_CONNECTION_WITHOUT_SECURITY:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_NORMAL_CONNECTION_WITHOUT_SECURITY;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_NORMAL_CONNECTION_WITH_SECURITY:
++		if (WscSupportWPSLEDMode(pAd)) {
++			LinkStatus = LINK_STATUS_NORMAL_CONNECTION_WITH_SECURITY;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++			pWscControl->WscLEDMode = LED_WPS_SUCCESS;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	/*WPS LED Mode 10 */
++	case LED_WPS_MODE10_TURN_ON:
++		if (WscSupportWPSLEDMode10(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_MODE10_TURN_ON;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_MODE10_FLASH:
++		if (WscSupportWPSLEDMode10(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_MODE10_FLASH;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++		} else
++			bIgnored = TRUE;
++
++		break;
++
++	case LED_WPS_MODE10_TURN_OFF:
++		if (WscSupportWPSLEDMode10(pAd)) {
++			LinkStatus = LINK_STATUS_WPS_MODE10_TURN_OFF;
++			MCUCmd = MCU_SET_WPS_LED_MODE;
++		} else
++			bIgnored = TRUE;
++
++		break;
++#endif /* WSC_LED_SUPPORT */
++#endif /* WSC_INCLUDED */
++
++	default:
++		MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("RTMPSetLED::Unknown Status 0x%x\n", Status));
++		break;
++	}
++
++	if (IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd)  || IS_MT7915(pAd)) {
++		if (Status == LED_RADIO_OFF) {
++			UCHAR i = 0;
++			UCHAR wdev_same_band_cnt = 0;
++			struct wifi_dev *wdev_temp = NULL;
++
++			for (i = 0; i < WDEV_NUM_MAX; i++) {
++				wdev_temp = pAd->wdev_list[i];
++				if (wdev_temp && wdev_temp->if_up_down_state) {
++					if (HcGetBandByWdev(wdev_temp) == BandIdx) {
++						wdev_same_band_cnt++;
++						break;
++					}
++				}
++			}
++			printk("-----------led off---------\n");
++			if (wdev_same_band_cnt == 0){
++                               printk("LED OF LED OF LED OFF LED OFF  LedMode=%d, Status=%d, LED_CMD=%d\n",  LedMode,  Status,  LED_CMD);
++				//AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_ENABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++				AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_ENABLE , BandIdx, LED_ALL_TX_FRAMES, 0, 0, LED_CMD);
++	               }
++		} else {
++			if (IS_MT7626(pAd))
++				AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++			else if (IS_MT7663(pAd))
++				AndesLedEnhanceOP(pAd, LED_ID_WPS, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++			else if (IS_MT7915(pAd)) {
++				printk("-----------led on---------\n");
++                            printk("LED ON LED ON LED ON  LedMode=%d, Status=%d, LED_CMD=%d\n",  LedMode,  Status,  LED_CMD);
++				//AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_ENABLE, LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++				AndesLedEnhanceOP(pAd, BandIdx, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, BandIdx, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++			}
++			else
++				AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE, LED_BAND_0, LED_TX_DATA_ONLY, 0, 0, LED_CMD);
++		}
++	} else {
++		AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE,
++			0, LED_ALL_TX_FRAMES, 0, 0, LED_CMD);
++	}
++	if (IS_MT7603(pAd) || IS_MT7628(pAd) || IS_MT7615(pAd) || IS_MT7663(pAd) || IS_MT7626(pAd)) {
++		AndesLedEnhanceOP(pAd, LED_ID_WLAN_OD, LED_TX_OVER_BLINK_DISABLE, LED_REVERSE_POLARITY_DISABLE,
++		0, LED_ALL_TX_FRAMES, 0, 0, LED_CMD);
++		MTWF_LOG(DBG_CAT_ALL, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("%s: LED_CMD:0x%x, LED Mode:0x%x, LinkStatus:0x%x\n", __func__, LED_CMD, LedMode, LinkStatus));
++	} else if (MCUCmd) {
++		AsicSendCommandToMcu(pAd, MCUCmd, 0xff, LedMode, LinkStatus, FALSE);
++		MTWF_LOG(DBG_CAT_HW, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("%s: MCUCmd:0x%x, LED Mode:0x%x, LinkStatus:0x%x\n", __func__, MCUCmd, LedMode, LinkStatus));
++	}
++
++	/*
++		Keep LED status for LED SiteSurvey mode.
++		After SiteSurvey, we will set the LED mode to previous status.
++	*/
++	if ((Status != LED_ON_SITE_SURVEY) && (Status != LED_POWER_UP) && (bIgnored == FALSE))
++		pAd->LedCntl.LedStatus = Status;
++}
++
++
++
++
+ 
++#endif 
+ 
+ /*
+ 	========================================================================

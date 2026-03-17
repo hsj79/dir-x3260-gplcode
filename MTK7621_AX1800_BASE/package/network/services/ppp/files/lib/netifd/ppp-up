@@ -1,0 +1,85 @@
+#!/bin/sh
+PPP_IPPARAM="$6"
+
+. /lib/netifd/netifd-proto.sh
+
+echo "----- ppp-up ------" > /dev/console
+
+echo "$$1=$1." > /dev/console
+echo "$$2=$2." > /dev/console
+echo "$$3=$3." > /dev/console
+echo "$$4=$4." > /dev/console
+echo "$$5=$5." > /dev/console
+echo "$$6=$6." > /dev/console
+
+proto_init_update "$IFNAME" 1 1
+proto_send_update "$PPP_IPPARAM" #clear old config
+proto_set_keep 1
+[ -n "$PPP_IPPARAM" ] && {
+	[ -n "$IPLOCAL" ] && proto_add_ipv4_address "$IPLOCAL" 32
+	[ -n "$IPREMOTE" ] && proto_add_ipv4_route 0.0.0.0 0 "$IPREMOTE"
+	[ -n "$LLLOCAL" ] && proto_add_ipv6_address "$LLLOCAL" 128
+	#Not config default route manual, it's kernel's work. 
+	#[ -n "$LLREMOTE" ] && proto_add_ipv6_route "::0" 0 "$LLREMOTE"
+	[ -n "$DNS1" ] && proto_add_dns_server "$DNS1"
+	[ -n "$DNS2" -a "$DNS1" != "$DNS2" ] && proto_add_dns_server "$DNS2"
+	[ -n "$IPREMOTENET" ] && uci_set_state network wan ipremotenet "$IPREMOTENET"
+	[ -n "$IPLOCALNET" ] && uci_set_state network wan iplocalnet "$IPLOCALNET"
+	[ -n "$SESSIONID" ] && uci_set_state network wan sessionid "$SESSIONID"
+	[ -n "$MACREMOTE" ] && uci_set_state network wan macremote "$MACREMOTE"
+}
+proto_send_update "$PPP_IPPARAM"
+
+[ -d /etc/ppp/ip-up.d ] && {
+	for SCRIPT in /etc/ppp/ip-up.d/*
+	do
+		[ -x "$SCRIPT" ] && "$SCRIPT" "$@"
+	done
+}
+
+WanMac=`uci get network.wan.macaddr 2>/dev/null | sed 's/://g'` 
+PeerMac=`echo $MACREMOTE | sed 's/://g'` 
+Wanport=`uci get network.autodetect.wanport` 
+wanbit=`echo 1 | awk '{print lshift($0, '$Wanport')}'`
+DefaultRoute=`ip route | grep default 2>/dev/null`
+WanProto=`uci get network.wan.tw_proto 2>/dev/null` 
+
+if [ -n "$IPREMOTE" -a "$WanProto" == "DHCPPPPoE" -a "x$DefaultRoute" == "x" ] ; then
+	route add default gw $IPREMOTE
+fi
+
+echo "[LCC] pppoe up start PPP_IPPARAM is $PPP_IPPARAM" >/dev/console
+echo "[LCC] IPLOCAL is $IPLOCAL" >/dev/console
+echo "[LCC] IPREMOTE is $IPREMOTE" >/dev/console
+echo "[LCC] IPLOCALNET is $IPLOCALNET" >/dev/console
+echo "[LCC] IPREMOTENET is $IPREMOTENET" >/dev/console
+echo "[LCC] WanMac is $WanMac" >/dev/console
+echo "[LCC] PeerMac is $PeerMac" >/dev/console
+echo "[LCC] SESSIONID is $SESSIONID" >/dev/console
+echo "[LCC] wanbit is $wanbit" >/dev/console
+
+echo "[TG] local LL address $LLLOCAL" > /dev/console
+echo "[TG] remote LL address $LLREMOTE" > /dev/console
+
+#Wan6Type=`uci get network.wan6.spec`
+#if [ $Wan6Type = "sharepppoe" ]
+#then
+#        if [ -z "$LLLOCAL" ]
+#        then
+#                echo "[TG] ipv4 up and wan is share pppoe not to deal hwnat" > /dev/console
+#                exit 0
+#        fi
+#fi
+#echo "[TG] To apply hwnat" > /dev/console
+#ssdk_sh nat global set disable disable
+#ssdk_sh nat global set enable disable
+#echo 1 > /sys/ssdk_napt/wan_type
+#echo $wanbit > /sys/ssdk_napt/wan_port
+#echo $IPREMOTENET > /sys/ssdk_napt/peer_ip
+#echo $PeerMac > /sys/ssdk_napt/peer_mac
+#echo $IPLOCALNET > /sys/ssdk_napt/wan_ip 
+#echo $WanMac > /sys/ssdk_napt/wan_mac
+#echo $SESSIONID > /sys/ssdk_napt/ppp_id
+#echo 1 > /sys/ssdk_napt/hnat
+
+

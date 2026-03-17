@@ -1,0 +1,28 @@
+Index: netifd-2017-01-25-650758b1/interface-ip.c
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/interface-ip.c	2017-01-25 16:35:27.000000000 +0800
++++ netifd-2017-01-25-650758b1/interface-ip.c	2020-09-21 20:01:22.335875940 +0800
+@@ -1306,6 +1306,9 @@
+ 		D(INTERFACE, "Failed to replace %s\n", resolv_conf);
+ 		unlink(path);
+ 	}
++
++	/* for set dlink dns_relay */
++	system(DNS_RELAY);
+ }
+ 
+ void interface_ip_set_enabled(struct interface_ip_settings *ip, bool enabled)
+Index: netifd-2017-01-25-650758b1/netifd.h
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/netifd.h	2017-01-25 16:35:27.000000000 +0800
++++ netifd-2017-01-25-650758b1/netifd.h	2020-09-21 20:01:13.127774683 +0800
+@@ -40,6 +40,9 @@
+ #define DEFAULT_RESOLV_CONF	"/tmp/resolv.conf.auto"
+ #endif
+ 
++#define DNS_RELAY "/usr/sbin/dns_relay"
++
++
+ extern const char *resolv_conf;
+ extern char *hotplug_cmd_path;
+ extern unsigned int debug_mask;

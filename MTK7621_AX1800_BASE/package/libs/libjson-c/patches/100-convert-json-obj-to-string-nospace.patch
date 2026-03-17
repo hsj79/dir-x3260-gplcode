@@ -1,0 +1,27 @@
+diff -Naur json-c-0.11.orig/json_object.c json-c-0.11/json_object.c
+--- json-c-0.11.orig/json_object.c	2019-07-17 20:58:15.674780695 +0800
++++ json-c-0.11/json_object.c	2019-07-17 21:27:41.612629578 +0800
+@@ -676,6 +676,23 @@
+   }
+ }
+ 
++/* conversion to string with no space, add by T&W */
++
++const char* json_object_to_json_string_plain(struct json_object *jso)
++{
++	return json_object_to_json_string_ext(jso, JSON_C_TO_STRING_PLAIN);
++}
++
++const char* json_object_get_string_plain(struct json_object *jso)
++{
++  if(!jso) return NULL;
++  switch(jso->o_type) {
++  case json_type_string:
++    return jso->o.c_string.str;
++  default:
++    return json_object_to_json_string_plain(jso);
++  }
++}
+ 
+ /* json_object_array */
+ 

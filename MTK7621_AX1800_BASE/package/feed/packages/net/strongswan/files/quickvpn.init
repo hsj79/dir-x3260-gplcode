@@ -1,0 +1,220 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2007-2012 OpenWrt.org
+. /usr/share/libubox/jshn.sh
+START=100
+
+SERVICE_USE_PID=1
+
+PROG=/usr/sbin/xl2tpd
+IPSEC_CONFIG_FILE="/etc/ipsec.conf"
+IPSEC_PSK_CONFIG_FILE="/etc/ipsec.secrets"
+STRONGSWAN_CONFIG_FILE="/etc/strongswan.conf"
+XL2TPD_CONFIG_FILE="/etc/xl2tpd/xl2tpd.conf"
+XL2TPD_PPPD_CONF_FILE="/etc/ppp/options.xl2tpd"
+XL2TPD_PPP_CHAP_SECRETS_PATH="/etc/ppp/chap-secrets"
+XL2TPD_PPP_PAP_SECRETS_PATH="/etc/ppp/pap-secrets"
+XL2TPD_SECRETS_PATH=""
+
+json_init
+json_load "$(ubus -S call network.interface.wan status)"
+json_get_var wan_up_status up
+json_select ipv4-address
+json_select 1
+json_get_var wanip address
+
+json_load "$(ubus -S call network.interface.wan status)"
+json_select dns-server
+json_get_var wan_dns 1
+
+json_load "$(ubus -S call network.interface.lan status)"
+json_select ipv4-address
+json_select 1
+json_get_var lan_ipaddr address
+json_get_var lan_mask mask
+
+generate_ipsec_conf()
+{
+	cat > $IPSEC_CONFIG_FILE << EOF
+conn Dlink_IPSEC
+		#keyingtries=6
+		authby=psk
+		closeaction=restart
+		ikelifetime=10800
+		lifetime=3600
+		auto=add
+		rekeymargin=360
+		mobike=yes
+		reauth=no
+		rekey=no
+		keyingtries=%forever
+		type=transport
+
+		ike=aes128-sha1-modp1024
+		esp=aes128-sha1
+		keyexchange=ikev1
+		aggressive=no
+		dpdaction=clear
+		dpddelay=30
+		dpdtimeout=120
+		left=$wanip
+		right=%any
+		rightid=%any
+		#leftid=172.17.2.33
+		leftprotoport=17/1701
+		rightprotoport=17/%any
+EOF
+}
+
+generate_ipsec_psk_conf()
+{
+	local cfg="$1"
+	config_get psk $cfg psk
+	echo "%any %any : PSK \"$psk\"" > $IPSEC_PSK_CONFIG_FILE
+}
+
+generate_strongswan_conf()
+{
+	echo "# strongswan.conf - strongSwan configuration file" > $STRONGSWAN_CONFIG_FILE
+}
+
+generate_xl2tpd_conf()
+{
+	
+	echo "[global]" > $XL2TPD_CONFIG_FILE
+	echo "port = 1701" >> $XL2TPD_CONFIG_FILE
+	echo "force userspace = yes" >> $XL2TPD_CONFIG_FILE
+	echo "listen-addr = $wanip" >> $XL2TPD_CONFIG_FILE
+	echo "">> $XL2TPD_CONFIG_FILE
+	echo "[lns default]" >> $XL2TPD_CONFIG_FILE
+	echo "ip range = 192.168.95.2-192.168.95.254" >> $XL2TPD_CONFIG_FILE
+	echo "local ip = 192.168.95.1" >> $XL2TPD_CONFIG_FILE
+	echo "length bit = yes" >> $XL2TPD_CONFIG_FILE
+	echo "refuse chap = yes" >> $XL2TPD_CONFIG_FILE
+	echo "refuse pap = yes" >> $XL2TPD_CONFIG_FILE
+	echo "require authentication = yes" >> $XL2TPD_CONFIG_FILE
+	echo "name = xl2tpd" >> $XL2TPD_CONFIG_FILE
+	echo "pppoptfile = $XL2TPD_PPPD_CONF_FILE" >> $XL2TPD_CONFIG_FILE
+}
+
+append_multi_user_conf()
+{
+	local cfg="$1"
+	local enabled
+	local username
+	
+	config_get enabled "$cfg" enabled
+	config_get username "$cfg" username
+	config_get password "$cfg" password
+	# config_get VPN_info "$cfg" Vpn_Info
+	
+	if [ "$enabled" = "1" ] && [ "$username" != "Admin" ];then	
+		echo "$username xl2tpd $password *" >> $XL2TPD_SECRETS_PATH
+	fi
+}
+
+multi_user_init()
+{
+	config_load multiuser
+	
+	config_foreach append_multi_user_conf accountlist
+}
+
+generate_xl2tpd_pppd_conf()
+{
+	local cfg="$1"
+	
+	echo "noccp" > $XL2TPD_PPPD_CONF_FILE
+	echo "nopcomp" >> $XL2TPD_PPPD_CONF_FILE
+	echo "noaccomp" >> $XL2TPD_PPPD_CONF_FILE
+	echo "nobsdcomp" >> $XL2TPD_PPPD_CONF_FILE
+	echo "novj" >> $XL2TPD_PPPD_CONF_FILE
+	echo "novjccomp" >> $XL2TPD_PPPD_CONF_FILE
+	echo "ipcp-accept-local" >> $XL2TPD_PPPD_CONF_FILE
+	echo "ipcp-accept-remote" >> $XL2TPD_PPPD_CONF_FILE
+	echo "auth" >> $XL2TPD_PPPD_CONF_FILE
+	echo "idle 1800" >> $XL2TPD_PPPD_CONF_FILE
+	echo "crtscts" >> $XL2TPD_PPPD_CONF_FILE
+	echo "mtu 1300" >> $XL2TPD_PPPD_CONF_FILE
+	echo "mru 1300" >> $XL2TPD_PPPD_CONF_FILE
+	echo "nodefaultroute" >> $XL2TPD_PPPD_CONF_FILE
+	echo "proxyarp" >> $XL2TPD_PPPD_CONF_FILE
+	echo "asyncmap 0" >> $XL2TPD_PPPD_CONF_FILE
+	echo "modem" >> $XL2TPD_PPPD_CONF_FILE
+	echo "lcp-echo-interval 120" >> $XL2TPD_PPPD_CONF_FILE
+	echo "lcp-echo-failure 5" >> $XL2TPD_PPPD_CONF_FILE
+	echo "connect-delay 3000" >> $XL2TPD_PPPD_CONF_FILE
+
+	config_get authprotocol "$cfg" authprotocol
+	[ -n "$authprotocol" ] || return 0
+
+	rm $XL2TPD_PPP_CHAP_SECRETS_PATH
+	rm $XL2TPD_PPP_PAP_SECRETS_PATH
+	config_get username "$cfg" username
+	config_get password "$cfg" password
+	echo "username:"$username > /dev/console
+	echo "password:"$password > /dev/console
+    if [ "$authprotocol" = "MSCHAPv2" ];then
+    	echo "require-mschap-v2" >> $XL2TPD_PPPD_CONF_FILE
+        echo "$username xl2tpd $password *" > $XL2TPD_PPP_CHAP_SECRETS_PATH
+		XL2TPD_SECRETS_PATH=$XL2TPD_PPP_CHAP_SECRETS_PATH
+	elif [ "$authprotocol" = "CHAP" ];then
+    	echo "require-chap" >> $XL2TPD_PPPD_CONF_FILE
+        echo "$username xl2tpd $password *" > $XL2TPD_PPP_CHAP_SECRETS_PATH
+		XL2TPD_SECRETS_PATH=$XL2TPD_PPP_CHAP_SECRETS_PATH
+    elif [ "$authprotocol" = "PAP" ];then
+		echo "require-pap" >> $XL2TPD_PPPD_CONF_FILE
+		echo "$username xl2tpd $password *" > $XL2TPD_PPP_PAP_SECRETS_PATH
+		XL2TPD_SECRETS_PATH=$XL2TPD_PPP_PAP_SECRETS_PATH
+    fi
+	
+	multi_user_init 
+	
+    config_get mppe "$cfg" mppe
+    if [ "$mppe" = "RC4-128" ];then
+    	echo "require-mppe-128" >> $XL2TPD_PPPD_CONF_FILE
+	elif [ "$mppe" = "RC4-40" ];then
+    	echo "require-mppe-40" >> $XL2TPD_PPPD_CONF_FILE
+    elif [ "$mppe" = "None" ];then
+		echo "nomppe" >> $XL2TPD_PPPD_CONF_FILE
+    fi
+
+
+    local_ip=`uci get network.lan.ipaddr`    
+    echo "ms-dns $local_ip" >> $XL2TPD_PPPD_CONF_FILE
+
+	[ -n $wan_dns ] && echo "ms-dns $wan_dns" >> $XL2TPD_PPPD_CONF_FILE
+}
+
+start() {
+	echo "##################quickvpn init#########wan_up=$wan_up_status##############"
+	quickVpnEnable=`uci get quickvpn.strongswan.enabled`
+	if [ $quickVpnEnable = '0' ]
+	then
+		return
+	fi
+	if [ "$wan_up_status" = "false" ]; then
+		return
+	fi
+	generate_strongswan_conf
+	
+	generate_ipsec_conf
+	
+	config_load quickvpn
+
+	config_foreach generate_ipsec_psk_conf vpn
+
+	generate_xl2tpd_conf
+	
+	config_foreach generate_xl2tpd_pppd_conf vpn  
+
+	$PROG -c $XL2TPD_CONFIG_FILE -D &
+
+	ipsec start
+}
+
+stop() {
+	killall xl2tpd
+	ipsec stop
+}
+
+

@@ -1,0 +1,14 @@
+Index: busybox-1.25.1/loginutils/Config.src
+===================================================================
+--- busybox-1.25.1.orig/loginutils/Config.src	2016-09-28 00:53:50.000000000 +0800
++++ busybox-1.25.1/loginutils/Config.src	2020-12-15 17:19:56.323151662 +0800
+@@ -93,4 +93,9 @@
+ 
+ INSERT
+ 
++config CLI_SUPPORT
++	bool "Support cli for telnet"
++	default y
++	help
++	  Support for Cli for telnet.
+ endmenu

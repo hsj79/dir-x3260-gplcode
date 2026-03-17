@@ -1,0 +1,2 @@
+/* gitbranch:$WCBRANCH$ $ Revision:$WCREV=8$ $ Date:$WCDATE=%H:%M:%S,%a, %d %B %Y$ $ */
+define([],(function(){return function(n,t){var u=n;return"function"!=typeof t&&(t=null),function(n){return void 0!==n&&(u=n,t&&t(n)),u}}}));

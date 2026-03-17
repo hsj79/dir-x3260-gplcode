@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<style type="text/css">
+.v4_v6_with_line
+{
+	color:#399de3;
+	text-decoration:underline;
+	cursor:pointer;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var proto = [["normal",I18N("j","RouterInfo_PPPoE")],["dhcp",I18N("j","RouterInfo_DHCP")],["static",I18N("j","RouterInfo_Static")],["pppoe_plus",I18N("j","RouterInfo_PPPoE1")],["pppoe_dynamic",I18N("j","RouterInfo_PPPoE2")],["pppoe_other1",I18N("j","RouterInfo_PPPoE3")],["pppoe_other2",I18N("j","RouterInfo_PPPoE4")]];
+var protoWan_ipv6 = [["pppoe",I18N("j","RouterInfo_IPv6_PPPoE")],["autoconfig",I18N("j","RouterInfo_IPv6_AutoConfig")],["static",I18N("j","RouterInfo_IPv6_Static")],["linklocal",I18N("j","RouterInfo_IPv6_Linklocal")]];
+function getArray1(index_string,index_array)
+{
+	var i = 0;
+	
+	for (i = 0; i < index_array.length; i++) {
+		if (index_string == index_array[i][0]) {
+			return index_array[i][1];
+		}
+	}
+	return -1;
+}
+
+function Load_HTML()
+{	
+	MoreContainMiniheight();
+	GetXML();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkConnectStatus");
+		result_xml.Set("GetMultipleHNAPs/GetIPv6Status");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/GetSysStatusResult");
+	if (GetResult_2nd == "OK"){
+		var rootap_ssid=result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/rootap_ssid");
+		var connect_status = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkConnectStatusResponse/network_connect_status");
+		
+		if(rootap_ssid=="")
+		document.getElementById("root_ssid").innerHTML = I18N("j","Home_Not_Connect_Uplink");
+		else
+		document.getElementById("root_ssid").innerHTML = rootap_ssid;
+		
+		if(connect_status=="1")
+		document.getElementById("root_connect").innerHTML = I18N("j","RouterInfo_WAN_Connected");
+		else
+		document.getElementById("root_connect").innerHTML = I18N("j","RouterInfo_WAN_Not_Connected");
+		
+		//LAN MAC 地址
+		document.getElementById("lan_macaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/lan(0)_mac");
+		//LAN IP
+		document.getElementById("lan_ipaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/lan(0)_ipaddr");
+		//WAN MAC 地址
+		document.getElementById("wan_macaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_hwaddr");
+		//WAN上网方式
+		var networkproto = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_proto");
+		if(networkproto == "pppoe"){
+			var pppoedialtype = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_pppoe_type");
+			ret = getArray1(pppoedialtype,proto);
+		}
+		else{
+			ret = getArray1(networkproto,proto);
+		}
+		if (ret != -1)
+			document.getElementById("wan_proto").innerHTML = ret;
+		//WAN IP
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr") == "") {
+			//document.getElementById("wan_ipaddr").innerHTML = "无法获取IP地址";
+			document.getElementById("wan_ipaddr").innerHTML = I18N("j","RouterInfo_IP_Empty");
+		} else {
+			document.getElementById("wan_ipaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr");		
+		}
+		//子网掩码
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_netmask") == "") {
+			//document.getElementById("networkmaskinfo").innerHTML = "无法获取子网掩码";
+			document.getElementById("networkmaskinfo").innerHTML = I18N("j","Network_Mask_Empty");
+		} else {
+			document.getElementById("networkmaskinfo").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_netmask");		
+		}
+		//默认网关
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway") == "") {
+			//document.getElementById("default_gateway").innerHTML = "无法获取网关地址";
+			document.getElementById("default_gateway").innerHTML = I18N("j","RouterInfo_Gateway_Empty");
+		} else {
+			document.getElementById("default_gateway").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway");	
+		}
+		//DNS 服务器
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns") == "") {
+			//document.getElementById("dns_server_primary").innerHTML = "无法获取DNS地址";
+			document.getElementById("dns_server_primary").innerHTML = I18N("j","Home_DNS_Empty");
+			document.getElementById("dns_server_secondary").innerHTML = I18N("j","Home_DNS_Empty");
+		} else {
+			var dnsarry = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns").split(" ");
+				document.getElementById("dns_server_primary").innerHTML = dnsarry[0];
+			if(dnsarry.length == 2) {
+				document.getElementById("dns_server_secondary").innerHTML = dnsarry[1];
+			} else {
+				document.getElementById("dns_server_secondary").innerHTML = I18N("j","Network_DNS_Second_Empty");
+			}
+		}
+		
+		//IPv6状态信息
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/lan(0)_ipv6_ipaddr") == "") {
+			document.getElementById("lan_ipaddr_ipv6").innerHTML = I18N("j","RouterInfo_IP_Empty");
+		} else {
+			document.getElementById("lan_ipaddr_ipv6").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/lan(0)_ipv6_ipaddr");
+		}
+		
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/lan(0)_ipv6_linklocal_ipaddr") == "") {
+			document.getElementById("lan_ipaddr_ipv6_linklocal").innerHTML = I18N("j","RouterInfo_IP_Empty");
+		} else {
+			document.getElementById("lan_ipaddr_ipv6_linklocal").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/lan(0)_ipv6_linklocal_ipaddr");
+		}
+		
+		var networkproto_ipv6 = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_type");
+		var ret = getArray1(networkproto_ipv6, protoWan_ipv6);
+		if (ret != -1)
+			document.getElementById("wan_proto_ipv6").innerHTML = ret;
+		
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_ipaddr") == "") {
+			document.getElementById("wan_ipaddr_ipv6").innerHTML = I18N("j","RouterInfo_IP_Empty");
+		} else {
+			document.getElementById("wan_ipaddr_ipv6").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_ipaddr");
+		}
+		
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_gateway") == "") {
+			document.getElementById("default_gateway_ipv6").innerHTML = I18N("j","RouterInfo_Gateway_Empty");
+		} else {
+			document.getElementById("default_gateway_ipv6").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_gateway");
+		}
+		
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_dns") == "") {
+			document.getElementById("dns_server_primary_ipv6").innerHTML = I18N("j","Home_DNS_Empty");
+			document.getElementById("dns_server_secondary_ipv6").innerHTML = I18N("j","Home_DNS_Empty");
+		} else {
+			var dnsarry_ipv6 = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_dns").split(";");
+			document.getElementById("dns_server_primary_ipv6").innerHTML = dnsarry_ipv6[0];
+			if(dnsarry_ipv6.length == 2) {
+				document.getElementById("dns_server_secondary_ipv6").innerHTML = dnsarry_ipv6[1];
+			} else {
+				document.getElementById("dns_server_secondary_ipv6").innerHTML = I18N("j","Network_DNS_Second_Empty");
+			}
+		}
+		//工作模式
+		if($.cookie("work_mode") == "bridge"){
+			$(".tr_Router").hide();//如果是桥模式则隐藏WAN信息
+			$(".tr_Repater").hide();
+			document.getElementById("work_mode_info").innerHTML = I18N("j","Wizard_Bridge_Mode");
+		}
+		else if ($.cookie("work_mode") == "repeater"){
+			$(".tr_Router").hide();//如果是中继模式则隐藏WAN信息
+			document.getElementById("work_mode_info").innerHTML = I18N("j", "Mode_Repeater");
+		}
+		else{
+			$(".tr_Repater").hide();
+			document.getElementById("work_mode_info").innerHTML = I18N("j", "Wizard_Router_Mode");
+		}
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+
+	} else {
+	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	checkTimeout();
+	
+	if(G_Language == "en-us")
+	{
+		$("#tr_lan_mac").css("width","165px");
+	}
+});
+
+function ChangeIPv4IPv6Status(tag)
+{
+	if(tag == 0)
+	{
+		$("#title_status_ipv4").removeClass("v4_v6_with_line");
+		$("#title_status_ipv6").addClass("v4_v6_with_line");
+		$(".tr_proto_ipv4").show();
+		$(".tr_proto_ipv6").hide();
+	}
+	else if(tag == 1)
+	{
+		$("#title_status_ipv6").removeClass("v4_v6_with_line");
+		$("#title_status_ipv4").addClass("v4_v6_with_line");
+		$(".tr_proto_ipv4").hide();
+		$(".tr_proto_ipv6").show();
+	}
+}
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content" >
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content"  class="pull-left" style="display:none; ">
+					<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Status_Internet");</script></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div align="left">
+						<table border="0" cellspacing="0" cellpadding="0" align="left" class="routertableinfo">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","Home_Work_Mode");</script><!-- 工作模式 : --></th>
+									<td id="work_mode_info"></td>
+								</tr>
+								<tr>
+									<th id="tr_lan_mac" style="width:110px;"><script>I18N("h","RouterInfo_Lan_Mac");</script><!-- LAN MAC地址 : --></th>
+									<td id="lan_macaddr"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Lan_IP");</script></th>
+									<td id="lan_ipaddr"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","Network_Sub_Mask");</script></th>
+									<td>255.255.255.0</td>
+								</tr>
+								<tr class="tr_Router">
+									<th><script>I18N("h","RouterInfo_Wan_Mac");</script><!-- WAN MAC地址 : --></th>
+									<td id="wan_macaddr"></td>
+								</tr>
+								<tr class="tr_Router">
+									<th><script>I18N("h","InternetInfo_IP_Version");</script></th>
+									<td>
+										<span id="title_status_ipv4" onClick="ChangeIPv4IPv6Status(0)">IPv4</span>
+										<span>&nbsp;/&nbsp;</span>
+										<span id="title_status_ipv6" class="v4_v6_with_line" onClick="ChangeIPv4IPv6Status(1)">IPv6</span>
+									</td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","RouterInfo_Wan_Mode");</script><!-- WAN 上网方式 : --></th>
+									<td id="wan_proto"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","InternetInfo_WAN_IPv4_Addr");</script></th>
+									<td id="wan_ipaddr"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","Network_Sub_Mask");</script></th>
+									<td id="networkmaskinfo"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","RouterInfo_Gateway");</script><!-- 默认网关 : --></th>
+									<td id="default_gateway"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","InternetInfo_Primary_DNS");</script></th>
+									<td id="dns_server_primary"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv4">
+									<th><script>I18N("h","InternetInfo_Secondary_DNS");</script></th>
+									<td id="dns_server_secondary"></td>
+								</tr>
+								<tr style="display:none;">
+									<th><script>I18N("h","InternetInfo_LAN_IPv6_Addr");</script></th>
+									<td id="lan_ipaddr_ipv6">FE80::211:33FF:FE44:5567</td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","RouterInfo_Wan_Mode");</script></th>
+									<td id="wan_proto_ipv6"><script>I18N("h","InternetInfo_PPPoEv6");</script></td>
+								</tr>
+								<tr class="tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","InternetInfo_Linklocal_Addr");</script></th>
+									<td id="lan_ipaddr_ipv6_linklocal"></td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","InternetInfo_WAN_IPv6_Addr");</script></th>
+									<td id="wan_ipaddr_ipv6">2111:3C:A123:2020:211:33FF:FE44:5566/64</td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","RouterInfo_Gateway");</script></th>
+									<td id="default_gateway_ipv6">FE80::20C:29FF:FE8B:98E</td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","InternetInfo_Primary_DNS");</script></th>
+									<td id="dns_server_primary_ipv6">FE80::20C:29FF:FE8B:98E</td>
+								</tr>
+								<tr class="tr_Router tr_proto_ipv6" style="display:none;">
+									<th><script>I18N("h","InternetInfo_Secondary_DNS");</script></th>
+									<td id="dns_server_secondary_ipv6"><script>I18N("h","Network_DNS_Second_Empty");</script></td>
+								</tr>
+								<tr class="tr_Repater">
+									<th><script>I18N("h","InternetInfo_Uplink_SSID");</script></th>
+									<td id="root_ssid"></td>
+								</tr>
+								<tr class="tr_Repater">
+									<th><script>I18N("h","InternetInfo_Connect_Status");</script></th>
+									<td id="root_connect"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="clearboth"></div>
+				</div><!--end right_content -->
+			</div>
+	</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

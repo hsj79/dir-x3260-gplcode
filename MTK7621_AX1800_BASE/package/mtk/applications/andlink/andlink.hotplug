@@ -1,0 +1,30 @@
+#!/bin/sh
+
+local network_mode action 
+
+network_mode=`uci get network.globals.network_mode`
+
+if [ -f "/var/andlink_doing_qlink" ];then
+	echo "Repeater mode, doing qlink, not restart andlink"
+	return
+fi
+
+#如果存在这个文件，说明是重启network过程中的触发，不处理这个事件
+if [ -e "/var/not_need_andlink_hotplug" ]; then
+	#echo "=====>in hotplug, network is starting, not restart andlink" > /dev/console
+	return
+fi
+
+#router模式只处理wan接口事件
+if [ -z "${network_mode}" -o "${network_mode}" = router ];then
+	[ "$INTERFACE" != wan ] && exit 0
+#extender模式只处理lan接口事件
+else
+	[ "$INTERFACE" != lan ] && exit 0
+fi
+
+[ "$ACTION" = ifup ] && action=restart
+[ "$ACTION" = ifdown ] && action=stop
+
+echo "=====>in hotplug, action=[$action]" > /dev/console
+/etc/init.d/andlink $action

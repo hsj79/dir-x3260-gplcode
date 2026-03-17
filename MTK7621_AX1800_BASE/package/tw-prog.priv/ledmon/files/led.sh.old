@@ -1,0 +1,288 @@
+#!/bin/sh
+# (C) 2008 openwrt.org
+
+#led.sh <name> <color> <solid|off|blink>
+# <name> Power Internet 24G 5G All
+# <color> red white orange green 
+# <solid|off|blink> solid[0] solid_moment[1] off[2] blink_s[3] blink_f[4]
+# TIMER
+. /lib/functions.sh
+
+NAME=$1
+COLOR=$2
+ACTION=$3
+TIMER=${4:+"$4"}
+
+Power_white_gpio=16
+Power_orange_gpio=8
+Internet_white_gpio=3
+Internet_orange_gpio=4
+
+Power_off() {
+	gpio l $Power_white_gpio   0 4000 0 1 4000
+	gpio l $Power_orange_gpio  0 4000 0 1 4000
+}
+
+Internet_off() {
+	gpio l $Internet_white_gpio   0 4000 0 1 4000
+	gpio l $Internet_orange_gpio  0 4000 0 1 4000
+}
+
+W24G_off() {
+	iwpriv ra0 set MT7603LEDBehavior=0
+}
+
+W5G_off() {
+	iwpriv rai0 set led_setting=00-00-00-00-00-0-0-1
+}
+
+###########################################
+#Power white
+############################################
+Power_white_solid() {
+	echo "[LCC] Power_white_solid come in " >/dev/console
+	Power_off
+	gpio l $Power_white_gpio 4000 0 1 0 4000
+}
+
+Power_white_blink_s() {
+	echo "[LCC] Power_white_blink_s come in " >/dev/console
+	Power_off
+	gpio l $Power_white_gpio 5 5 4000 1 4000
+}
+
+Power_white_blink_f() {
+	echo "[LCC] Power_white_blink_f come in " >/dev/console
+	Power_off
+	gpio l $Power_white_gpio 5 5 4000 1 4000
+}
+
+Power_white_off() {
+	echo "[LCC] Power_white_off come in " >/dev/console
+	Power_off
+}
+
+Power_white_solid_moment() {
+	echo "[LCC] Power_white_solid_moment come in " >/dev/console
+	Power_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		Power_white_solid 
+	else
+		Power_white_solid ; sleep $TIMER ; Power_off
+	fi
+}
+
+#Power orange
+Power_orange_solid() {
+	echo "[LCC] Power_orange_solid come in " >/dev/console
+	Power_off
+	gpio l $Power_orange_gpio 4000 0 1 0 4000
+}
+
+Power_orange_blink_s() {
+	echo "[LCC] Power_orange_blink_s come in " >/dev/console
+	Power_off
+	gpio l $Power_orange_gpio 5 5 4000 1 4000
+}
+
+Power_orange_blink_f() {
+	echo "[LCC] Power_orange_blink_f come in " >/dev/console
+	Power_off
+	gpio l $Power_orange_gpio 5 5 4000 1 4000
+}
+
+Power_orange_off() {
+	echo "[LCC] Power_orange_off come in " >/dev/console
+	Power_off
+}
+
+Power_orange_solid_moment() {
+	echo "[LCC] Power_orange_solid_moment come in " >/dev/console
+	Power_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		Power_orange_solid 
+	else
+		Power_orange_solid ; sleep $TIMER ; Power_off
+	fi
+}
+
+###########################################
+#Internet white
+############################################
+Internet_white_solid() {
+	echo "[LCC] Internet_white_solid come in " >/dev/console
+	Internet_off
+	gpio l $Internet_white_gpio 4000 0 1 0 4000
+}
+
+Internet_white_blink_s() {
+	echo "[LCC] Internet_white_blink_s come in " >/dev/console
+	Internet_off
+	gpio l $Internet_white_gpio 5 5 4000 1 4000
+}
+
+Internet_white_blink_f() {
+	echo "[LCC] Internet_white_blink_f come in " >/dev/console
+	Internet_off
+	gpio l $Internet_white_gpio 5 5 4000 1 4000
+}
+
+Internet_white_off() {
+	echo "[LCC] Internet_white_off come in " >/dev/console
+	Internet_off
+}
+
+Internet_white_solid_moment() {
+	echo "[LCC] Internet_white_solid_moment come in " >/dev/console
+	Internet_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		Internet_white_solid 
+	else
+		Internet_white_solid ; sleep $TIMER ; Internet_off
+	fi
+}
+
+#Internet orange
+Internet_orange_solid() {
+	echo "[LCC] Internet_orange_solid come in " >/dev/console
+	Internet_off
+	gpio l $Internet_orange_gpio 4000 0 1 0 4000
+}
+
+Internet_orange_blink_s() {
+	echo "[LCC] Internet_orange_blink_s come in " >/dev/console
+	Internet_off
+	gpio l $Internet_orange_gpio 5 5 4000 1 4000
+}
+
+Internet_orange_blink_f() {
+	echo "[LCC] Internet_orange_blink_f come in " >/dev/console
+	Internet_off
+	gpio l $Internet_orange_gpio 5 5 4000 1 4000
+}
+
+Internet_orange_off() {
+	echo "[LCC] Internet_orange_off come in " >/dev/console
+	Internet_off
+}
+
+Internet_orange_solid_moment() {
+	echo "[LCC] Internet_orange_solid_moment come in " >/dev/console
+	Internet_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		Internet_orange_solid 
+	else
+		Internet_orange_solid ; sleep $TIMER ; Internet_off
+	fi
+}
+
+###########################################
+#W24G white
+############################################
+W24G_white_solid() {
+	echo "[LCC] W24G_white_solid come in " >/dev/console
+	W24G_off
+	iwpriv ra0 set MT7603LEDBehavior=1
+}
+
+W24G_white_blink_s() {
+	echo "[LCC] W24G_white_blink_s come in " >/dev/console
+	W24G_off
+	iwpriv ra0 set MT7603LEDBehavior=2
+}
+
+W24G_white_off() {
+	echo "[LCC] W24G_white_off come in " >/dev/console
+	W24G_off
+}
+
+W24G_white_solid_moment() {
+	echo "[LCC] W24G_white_solid_moment come in " >/dev/console
+	W24G_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		W24G_white_solid 
+	else
+		W24G_white_solid ; sleep $TIMER ; W24G_off 
+	fi
+	
+}
+
+
+###########################################
+#W5G white
+############################################
+W5G_white_solid() {
+	echo "[LCC] W5G_white_solid come in " >/dev/console
+	W5G_off
+	iwpriv rai0 set led_setting=00-00-00-00-00-0-0-0
+}
+
+W5G_white_blink_s() {
+	echo "[LCC] W5G_white_blink_s come in " >/dev/console
+	W5G_off
+	iwpriv rai0 set led_setting=00-00-00-00-00-0-0-4
+}
+
+W5G_white_off() {
+	echo "[LCC] W5G_white_off come in " >/dev/console
+	W5G_off
+}
+
+W5G_white_solid_moment() {
+	echo "[LCC] W5G_white_solid_moment come in " >/dev/console
+	W5G_off
+	if [ "$TIMER" = "0" -o "X$TIMER" = "X" ] ; then
+		W5G_white_solid 
+	else
+		W5G_white_solid ; sleep $TIMER ; W5G_off 
+	fi
+}
+
+###########################################
+#ALL white
+############################################
+All_white_solid() {
+	Power_white_solid
+	Internet_white_solid
+	W24G_white_solid
+	W5G_white_solid
+}
+
+All_white_off() {
+	Power_off
+	Internet_off
+	W24G_off
+	W5G_off
+}
+
+#ALL orange
+All_orange_solid() {
+	Power_orange_solid
+	Internet_orange_solid
+	W24G_orange_solid
+	W5G_orange_solid
+}
+
+All_orange_off() {
+	Power_off
+	Internet_off
+	W24G_off
+	W5G_off
+}
+
+###########################################
+echo $$ > /var/run/led.pid
+
+if [ "$NAME" = "24G" -o "$NAME" = "5G" ] ; then
+	NAME=W$NAME
+fi
+
+local func=${NAME}_${COLOR}_${ACTION}
+type $func | grep -q 'shell function' && {
+		$func                  
+		exit 0     
+} 
+
+                  
+echo "led.sh <name> <color> <solid|off|blink> "
+exit 1

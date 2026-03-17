@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <title>终端用户</title> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style>
+body{
+	background-color:#edeff2;
+}
+.delldeviceoffline{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left 0;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.delldevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -16px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+
+.acerdeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -32px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+
+.acerdevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -48px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.hpdeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -64px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.hpdevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -80px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.lenovodeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -96px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+.lenovodevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -112px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.huaweideviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -128px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.huaweidevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -144px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.appledeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -160px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.appledevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -176px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+.sansungdeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -192px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.sansungdevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -208px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.xiaomideviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -224px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.xiaomidevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -240px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.asusdeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -256px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.asusdevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -272px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.otherwiredeviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -288px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.otherwiredevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -304px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+.otherwifideviceoff{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -320px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+
+.otherwifidevice{
+    background-image: url("/image/icon_terminal-user_web.png");
+	background-position:left -336px;
+    background-repeat: no-repeat;
+    height: 16px;
+    overflow: hidden;
+    width: 16px;
+}
+hr{
+	height:1px;
+	border:none;
+	border-top:1px solid #bbbfc4;
+}
+hr{
+	border:none;
+	border-bottom:1px solid #DaDaDa; 
+	height:1px;-webkit-transform: scaleY(0.5);
+	-webkit-transform-origin:0 0;
+}
+.table_device{
+	width:100%;
+	padding-left:3.33%;
+	background-color:white;
+}
+.tr_devices
+{
+	width:200px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.cancelsave{
+	background-color:transparent;
+	color:#ffffff;
+	font-size:1.4em;
+	height:50px;
+	line-height:50px;
+	width:100%;
+}
+.devices_detail
+{
+	width:200px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.divtitle{
+	background-color:#edeff2;
+	padding-left:3.33%;
+}
+.gotodiv{
+	height:16px;
+}
+.gotoimage{
+	width:8px;
+	height:16px;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var G_Wire=[];
+var G_Wlan2g=[];
+var G_Wlan2gGuest=[];
+var G_Wlan5gGuest=[];
+var G_Wlan5g=[];
+var G_WlanAcess=[];
+var G_WlanOffLine=[];
+var wireless_maclist_mode="";
+var cur_select = "";//选中了哪种类型的设备
+var cur_num = "";//选中的设备序号
+var my_devmac = "";//当前设备MAC地址
+var max_show_width=600;//最大显示宽度
+function CreateTableDevice(Node,Value){
+	var Table = document.getElementById(Node);
+	var Tbody = Table.getElementsByTagName('tbody')[0];
+	
+	if(Tbody == null){
+		Tbody = document.createElement('tbody');
+	}
+
+	for(var i = 0; i < Value.length; i++){
+		var Tr = [];
+		Tr[i]  = document.createElement('tr');
+		var _tr = document.createElement('tr');
+		
+		if(Value[i] == undefined) continue;
+		for(var j = 0; j < Value[i].length; j++){
+			var Td = [];
+			var _td  = document.createElement('td');
+			
+			Td[j]  = document.createElement('td');
+			Td[j].innerHTML = Value[i][j];
+			Td[j].id        = Node + "_" + i.toString() + j.toString();
+			Td[j].style.height= "43px";
+			if(j==0)
+			{
+				Td[j].style.width= "23px";
+				//Td[j].style.padding= "0 0 0 33px";
+				_td.innerHTML = "<hr>";
+			}
+			if(j==1)
+			{
+				Td[j].style.position="relative";
+				Td[j].align = "left";
+				_td.innerHTML = "<hr>";
+			}
+			if(j==2)
+			{
+				Td[j].align = "left";
+				Td[j].style.width= "56px";
+				//Td[j].className="headerline3";
+				_td.innerHTML = "<hr>";
+			}
+			if(j==3)
+			{
+				Td[j].align = "right";
+				Td[j].style.width= "20px";
+				_td.innerHTML = "<hr>";
+			}
+			if(j==4)
+			{
+				Td[j].style.width= "3.33%";
+				_td.innerHTML = "<hr>";
+			}
+			Tr[i].appendChild(Td[j]);
+			_tr.appendChild(_td);
+		}
+		var _td_right  = document.createElement('td');
+		_td_right.style.width= "3.33%";
+		Tr[i].appendChild(_td_right);
+		var _td_right = document.createElement('td');
+		_td_right.innerHTML = "<hr>";
+		_tr.appendChild(_td_right);
+		
+		Tbody.appendChild(Tr[i]);
+		if(i+1 < Value.length)
+			Tbody.appendChild(_tr);
+	}
+	Table.appendChild(Tbody);
+}
+
+function changStatus()
+{
+	var mac=document.getElementById("macaddr").innerHTML;
+	var devicename=document.getElementById("devicename").innerHTML;
+	var enable="deny";
+	if(document.getElementById("list_enable").checked == true)
+	{
+		document.getElementById("list_statue").src = "image/mobile/icon_chosse_guan.png";
+		enable = "deny";
+	}
+	else
+	{
+		document.getElementById("list_statue").src = "image/mobile/icon_chosse_kai.png";
+		enable = "allow";
+	}
+	
+	if(cur_select == "access" || wireless_maclist_mode == "allow")
+	{
+		deleteAcessDevice();
+	}
+	else
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetResult_1st(mac,devicename,enable);
+			},
+			error: function() {
+				//document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+	}	
+}
+
+
+function changStatueacess(id)
+{
+	var statueid="list_statueacess"+id;
+	var statueenable="list_enableacess"+id;
+	var mac=G_WlanAcess[id][0];
+	var devicename=G_WlanAcess[id][2];
+	if(wireless_maclist_mode=="off")
+	{
+		//alert("Wi-Fi 访问控制功能未开启，此开关暂无法使用。请进入“Wi-Fi 访问控制”页面打开“Wi-Fi 访问控制”开关后再试。");
+		alert(I18N("j","MobileDevices_Open_ACL"));
+		return ;
+	}
+	if(wireless_maclist_mode=="deny")
+		var enable="allow";
+	else
+		var enable="deny";
+	document.getElementById(statueenable).checked=true;	
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetResult_1st(mac,devicename,enable);
+			},
+			error: function() {
+				//document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+}
+function SetResult_1st(a,b,c) {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		
+		result_xml.Set("SetStationSettings/station_mac", a);
+        result_xml.Set("SetStationSettings/station_ext_name", b);
+		result_xml.Set("SetStationSettings/station_access_enable", c);
+		HNAP.SetXMLAsync("SetStationSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetStationSettingsResponse/SetStationSettingsResult");
+	if (SetResult_1st == "OK") {
+		waitSettingFinished();
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+function SetDeviceName()
+{
+	var device_name=document.getElementById("nameInput").value;
+	var device_result=checkDeviceNameEdit(device_name);
+	if(device_result)
+	{
+		var result_xml = new StringDoc();
+		if (result_xml != null) {
+		
+			var enable = document.getElementById("list_enable").checked == true ? "allow" : "deny";
+			if(cur_select == "offline")
+				enable = "allow";
+			/*if(cur_select == "access")
+			{
+				result_xml.Set("SetStationSettings/wireless_maclist", document.getElementById("macaddr").innerHTML);
+				result_xml.Set("SetStationSettings/wireless_maclist_mode", wireless_maclist_mode);
+			}
+			else
+			{*/
+				result_xml.Set("SetStationSettings/station_mac", document.getElementById("macaddr").innerHTML);
+				result_xml.Set("SetStationSettings/station_ext_name", document.getElementById("nameInput").value);
+				result_xml.Set("SetStationSettings/station_access_enable", enable);
+			//}
+			HNAP.SetXMLAsync("SetStationSettings", result_xml, function(xml)	{	SetResult_3nd(xml);	});
+		} else {	
+			if (DebugMode == 1)	{	
+				alert("[!!SetXML Error!!] Function: SetDeviceName");	
+			}	
+		}
+	}
+}
+function deleteAcessDevice()
+{
+	var mac=document.getElementById("macaddr").innerHTML;
+	var type="0";
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetResult_3st(mac,type);
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});	
+}
+
+function SetResult_3nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetStationSettingsResponse/SetStationSettingsResult");
+	if (SetResult_1st == "OK") {
+		window.location.reload();
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_3nd");
+		}
+		window.location.reload();
+	}
+}
+
+
+function deleteOfflineDevice()
+{
+	var mac=document.getElementById("macaddr").innerHTML;
+	var type = "1";
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetResult_3st(mac,type);
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});	
+}
+
+
+function SetResult_3st(a,b) {
+
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		
+		result_xml.Set("DelStationSettings/station_mac", a);
+		result_xml.Set("DelStationSettings/del_type", b);
+
+		HNAP.SetXMLAsync("DelStationSettings", result_xml, function(xml)	{	SetResult_4nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_3st");	
+		}	
+	}
+}
+
+function SetResult_4nd(result_xml) {
+	var SetResult_1st = result_xml.Get("DelStationSettingsResponse/DelStationSettingsResult");
+	if (SetResult_1st == "OK") {
+		waitSettingFinished();
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_4nd");
+		}
+		window.location.reload();
+	}
+}
+
+function DeviceType(type,tag)
+{
+	var htmlstr="";
+	if(type.indexOf("Apple")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_apple_pre.png' \>";
+		
+	}
+	else if(type.indexOf("HUAWEI")>-1 || type.indexOf("Huawei")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_huawei_pre.png' \>";
+	}
+	else if(type.indexOf("Samsung")>-1 || type.indexOf("SAMSUNG")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_sanxing_pre.png' \>";
+	}
+	else if(type.indexOf("XIAOMI")>-1 || type.indexOf("Xiaomi")>-1 )
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_xiaomi_pre.png' \>";
+	}
+
+	else if(type.indexOf("Lenovo")>-1 || type.indexOf("LENOVO")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_lx_pre.png' \>";
+	}
+
+	else if(type.indexOf("ACER")>-1 || type.indexOf("Acer")>-1 )
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_acer_pre.png' \>";
+	}
+	
+	else if(type.indexOf("ASUSTek")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_asus_pre.png' \>";
+	}
+
+	else if(type.indexOf("Dell")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_dell_pre.png' \>";
+	}
+
+	else if(type.indexOf("HP")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_hp_pre.png' \>";
+	}
+	else
+	{
+		if(tag=="1")
+		{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_wuxian_pre.png' \>";
+		
+		}
+		else
+		{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_youxian_pre.png' \>";
+		}
+	}
+	return htmlstr;
+}
+
+function DeviceTypeOff(type,tag)
+{
+	var htmlstr="";
+	if(type.indexOf("Apple")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_apple.png' \>";
+		
+	}
+	else if(type.indexOf("HUAWEI")>-1 || type.indexOf("Huawei")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_huawei.png' \>";
+	}
+	else if(type.indexOf("Samsung")>-1 || type.indexOf("SAMSUNG")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_sanxing.png' \>";
+	}
+	else if(type.indexOf("XIAOMI")>-1 || type.indexOf("Xiaomi")>-1 )
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_xiaomi.png' \>";
+	}
+
+	else if(type.indexOf("Lenovo")>-1 || type.indexOf("LENOVO")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_lx.png' \>";
+	}
+
+	else if(type.indexOf("ACER")>-1 || type.indexOf("Acer")>-1 )
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_acer.png' \>";
+	}
+	
+	else if(type.indexOf("ASUSTek")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_asus.png' \>";
+	}
+
+	else if(type.indexOf("Dell")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_dell.png' \>";
+	}
+
+	else if(type.indexOf("HP")>-1)
+	{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_hp.png' \>";
+	}
+	else
+	{
+		if(tag=="0")
+		{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_youxian.png' \>";
+		
+		}
+		else
+		{
+		htmlstr="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_wuxian.png' \>";
+		}
+	
+	
+	}
+	return htmlstr;
+}
+
+
+function Create24Table()
+{
+	if(G_Wlan2g.length==0 && G_Wlan2gGuest.length==0)
+	{
+		document.getElementById("Wlan24table").style.display="none";
+		document.getElementById("Wlan24DIV").style.display="none";
+	}
+	else
+	{
+		document.getElementById("Wlan24table").style.display="";
+		document.getElementById("Wlan24DIV").style.display="";
+	}
+	ClearTable("Wlan24table",1);
+	var AccessTableList=[];
+	var n=0;
+	for(var i=0;i<G_Wlan2g.length;i++)
+	{
+		AccessTableList[n]=[];
+		
+		var outstring1="<div onclick='showdeviceinfo_wire(" +i+ ");'>";
+		outstring1+=DeviceType(G_Wlan2g[i][6],"1");
+		outstring1+="</div>";
+		var outstring2="<div><div onclick=\"showdeviceinfo_24g(" +i+ ");\" align=\"left\" class=\"tr_devices\" >" +G_Wlan2g[i][2]+ "</div></div>";
+		
+		if(my_devmac == G_Wlan2g[i][0])
+			//var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_24g(" +i+ ");\"><div style=\"\" class=\"mydevice_text\" align=\"center\">本机</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+			var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_24g(" +i+ ");\"><div style=\"\" class=\"mydevice_text\" align=\"center\">"+I18N("j","Devices_Local_PC")+"</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+		else
+			var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_24g(" +i+ ");\"></div>";
+		
+		var outstring4 = "<div onclick='showdeviceinfo_24g(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}
+	
+	for(var i=0;i<G_Wlan2gGuest.length;i++)
+	{
+		AccessTableList[n]=[];
+		
+		var outstring1="<div onclick='showdeviceinfo_guest24g(" +i+ ");'>";
+		outstring1+=DeviceType(G_Wlan2gGuest[i][6],"1");
+		outstring1+="</div>";		
+		
+		var outstring2="<div><div onclick=\"showdeviceinfo_guest24g(" +i+ ")\";align=\"left\" class=\"tr_devices\" style=\";\">" +G_Wlan2gGuest[i][2]+ "</div></div>";
+		
+		//var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_guest24g(" +i+ ")\";><div style=\"\" class=\"mydevice_text\" align=\"center\">访客网络</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_fangkei_di.png\"></img></div>";
+		var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_guest24g(" +i+ ")\";><div style=\"\" class=\"mydevice_text\" align=\"center\">"+I18N("j","Commom_Guest_Network")+"</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_fangkei_di.png\"></img></div>";
+		var outstring4 = "<div onclick='showdeviceinfo_guest24g(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}	
+	
+	CreateTableDevice("Wlan24table", AccessTableList);
+	
+}
+
+function Create5gTable()
+{
+
+	if(G_Wlan5g.length==0 && G_Wlan5gGuest.length==0)
+	{
+		document.getElementById("Wlantable5g").style.display="none";
+		document.getElementById("WlanDIV5g").style.display="none";
+		return ;
+	}
+	else
+	{
+		document.getElementById("Wlantable5g").style.display="";
+		document.getElementById("WlanDIV5g").style.display="";
+	}
+	ClearTable("Wlantable5g",1);
+	var AccessTableList=[];
+	var n=0;
+	for(var i=0;i<G_Wlan5g.length;i++)
+	{
+		AccessTableList[n]=[];
+		var outstring1="<div onclick='showdeviceinfo_5g(" +i+ ");'>";
+		outstring1+=DeviceType(G_Wlan5g[i][6],"1");
+		outstring1+="</div>";
+		var outstring2="<div><div onclick=\"showdeviceinfo_5g(" +i+ ");\" align=\"left\" class=\"tr_devices\">" +G_Wlan5g[i][2]+ "</div></div>";
+		
+		if(my_devmac == G_Wlan5g[i][0])
+			//var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_5g(" +i+ ");\"><div class=\"mydevice_text\" align=\"center\">本机</div><img class=\"mydevice_img\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+			var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_5g(" +i+ ");\"><div class=\"mydevice_text\" align=\"center\">"+I18N("j","Devices_Local_PC")+"</div><img class=\"mydevice_img\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+		else
+			var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_5g(" +i+ ");\"></div>";
+	
+		var outstring4 = "<div onclick='showdeviceinfo_5g(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}
+
+	for(var i=0;i<G_Wlan5gGuest.length;i++)
+	{
+		AccessTableList[n]=[];
+		var outstring1="<div onclick='showdeviceinfo_guest5g(" +i+ ");'>";
+		outstring1+=DeviceType(G_Wlan5gGuest[i][6],"1");
+		outstring1+="</div>";		
+		
+		var outstring2="<div><div onclick=\"showdeviceinfo_guest5g(" +i+ ")\";align=\"left\" class=\"tr_devices\" style=\";\">" +G_Wlan5gGuest[i][2]+ "</div></div>";
+		
+		//var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_guest5g(" +i+ ")\";><div style=\"\" class=\"mydevice_text\" align=\"center\">访客网络</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_fangkei_di.png\"></img></div>";
+		var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_guest5g(" +i+ ")\";><div style=\"\" class=\"mydevice_text\" align=\"center\">"+I18N("j","Commom_Guest_Network")+"</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_fangkei_di.png\"></img></div>";
+		
+		var outstring4 = "<div onclick='showdeviceinfo_guest5g(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}	
+	CreateTableDevice("Wlantable5g", AccessTableList);
+}
+
+function CreateWireTable()
+{
+
+	if(G_Wire.length==0)
+	{
+		document.getElementById("Wiretable").style.display="none";
+		document.getElementById("WireDIV").style.display="none";
+		return ;
+	}
+	else
+	{
+		document.getElementById("Wiretable").style.display="";
+		document.getElementById("WireDIV").style.display="";
+	}
+	ClearTable("Wiretable",1);
+	var AccessTableList=[];
+	var n=0;
+	for(var i=0;i<G_Wire.length;i++)
+	{
+		AccessTableList[n]=[];
+		
+		var outstring1="<div onclick='showdeviceinfo_wire(" +i+ ");'>";
+		outstring1+=DeviceType(G_Wire[i][6],"0");
+		outstring1+="</div>";
+		var outstring2="<div><div onclick=\"showdeviceinfo_wire(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\";\">" +G_Wire[i][2]+ "</div></div>";
+		
+		//var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_24g(" +i+ ");\"><div style=\"\" class=\"mydevice_text\" align=\"center\">本机</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+		
+		var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_wire(" +i+ ");\"></div>";
+		
+		var outstring4 = "<div onclick='showdeviceinfo_wire(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}
+	
+	CreateTableDevice("Wiretable", AccessTableList);
+}
+
+function CreateWlanAcessTable()
+{
+	if(G_WlanAcess.length==0)
+	{
+		document.getElementById("Acesstable").style.display="none";
+		document.getElementById("AcessDIV").style.display="none";
+		return ;
+	}
+	else
+	{
+		document.getElementById("Acesstable").style.display="";
+		document.getElementById("AcessDIV").style.display="";
+	}
+	ClearTable("Acesstable",1);
+	
+	var AccessTableList=[];
+	var n=0;
+	for(var i=0;i<G_WlanAcess.length;i++)
+	{
+		AccessTableList[n]=[];
+		var a=0;
+		var outstring1="";
+		
+		var outstring1="<div onclick='showdeviceinfo_acess(" +i+ ");'>";
+		var outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_acess(" +i+ ");\"></div>";
+		if(wireless_maclist_mode=="allow")//被允许的设备
+		{
+			for(var j=0;j<G_Wlan2g.length;j++)
+			{
+				if(G_WlanAcess[i][1]==G_Wlan2g[j][0])//2G在线
+				{
+				 	a=1;
+					outstring1=DeviceType(G_Wlan2g[j][6],1);
+					var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\";\">" +G_WlanAcess[i][0]+ "</div></div>";
+					if(G_Wlan2g[j][0] == my_devmac)
+					{
+						//outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_acess(" +i+ ");\"><div style=\"\" class=\"mydevice_text\" align=\"center\">本机</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";//多语言
+						outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_acess(" +i+ ");\"><div style=\"\" class=\"mydevice_text\" align=\"center\">"+I18N("j","Devices_Local_PC")+"</div><img class=\"mydevice_img\" style=\"\" src=\"/image/mobile/bq_benji_di.png\"></img></div>";
+					}
+					break;
+				}			
+			}
+			if(a==0)
+			{
+				for(var j=0;j<G_Wlan2gGuest.length;j++)
+				{
+					if(G_WlanAcess[i][1]==G_Wlan2gGuest[j][0])//2G访客网在线
+					{
+						a=1;
+						outstring1=DeviceType(G_Wlan2gGuest[j][6],1);
+						var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\";\">" +G_WlanAcess[i][0]+ "</div></div>";
+						break;
+					}			
+			   }			
+
+		    }
+			
+			if(a==0)
+			{
+				for(var j=0;j<G_Wlan5g.length;j++)
+				{
+					if(G_WlanAcess[i][1]==G_Wlan5g[j][0])//5G在线
+					{
+						a=1;
+						outstring1=DeviceType(G_Wlan5g[j][6],1);
+						var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\";\">" +G_WlanAcess[i][0]+ "</div></div>";
+						break;
+					}			
+			   }						
+			
+			}
+			
+			if(a==0)
+			{
+			
+				for(var j=0;j<G_Wlan5gGuest.length;j++)
+				{
+					if(G_WlanAcess[i][1]==G_Wlan5gGuest[j][0])//5G访客网在线
+					{
+						a=1;
+						outstring1=DeviceType(G_Wlan5gGuest[j][6],1);
+						var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\";\">" +G_WlanAcess[i][0]+ "</div></div>";
+						break;
+					}			
+			   }						
+			
+			}
+			
+			if(a==0)
+			{
+			
+				for(var j=0;j<G_WlanOffLine.length;j++)
+				{
+					if(G_WlanAcess[i][1]==G_WlanOffLine[j][0])//当前离线
+					{
+						a=1;
+						outstring1=DeviceTypeOff(G_WlanOffLine[j][6],G_WlanOffLine[j][5]);
+						var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\"color:#b6b7b8;\">" +G_WlanAcess[i][0]+ "</div></div>";
+						break;
+					}			
+			   }						
+			
+			}
+			
+			if(a==0)//从未连接过
+			{
+				outstring1+="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_wuxian.png' \>";
+				var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\"color:#b6b7b8;\">" +G_WlanAcess[i][0]+ "</div></div>";
+			}
+			
+			outstring1+="</div>";
+		}
+		else//被禁止连接的设备
+		{
+			for(var j=0;j<G_WlanOffLine.length;j++)
+			{
+				if(G_WlanAcess[i][1]==G_WlanOffLine[j][0])
+				{
+				 	a=1;
+					outstring1=DeviceTypeOff(G_WlanOffLine[j][6],G_WlanOffLine[j][5]);//当前离线
+					break;
+				}
+			
+			}
+			
+			if(a==0)//从未连接过
+			{
+				outstring1+="<image style='vertical-align:middle;height:23px;width:23px;' src='/image/devicelogo/icon_wuxian.png' \>";
+			}
+			
+			outstring1+="</div>";
+			var outstring2="<div><div onclick=\"showdeviceinfo_acess(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\"color:#b6b7b8;\">" +G_WlanAcess[i][0]+ "</div></div>";
+		}
+		
+		var outstring4 = "<div onclick='showdeviceinfo_acess(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}
+	
+	CreateTableDevice("Acesstable", AccessTableList);
+}
+
+function CreateWlanOffLineTable()
+{
+
+	if(G_WlanOffLine.length==0)
+	{
+		document.getElementById("OffLinetable").style.display="none";
+		document.getElementById("OffLineDIV").style.display="none";
+		return ;
+	}
+	else
+	{
+		document.getElementById("OffLinetable").style.display="";
+		document.getElementById("OffLineDIV").style.display="";
+	}
+	ClearTable("OffLinetable",1);
+	var AccessTableList=[];
+	var n=0;
+	for(var i=0;i<G_WlanOffLine.length;i++)
+	{
+		AccessTableList[n]=[];
+		
+		var outstring1="<div onclick='showdeviceinfo_offline(" +i+ ");'>";
+		outstring1+=DeviceTypeOff(G_WlanOffLine[i][6],G_WlanOffLine[i][5]);
+		outstring1+="</div>";		
+
+		var outstring2="<div><div onclick=\"showdeviceinfo_offline(" +i+ ");\" align=\"left\" class=\"tr_devices\" style=\"color:#b6b7b8;\">" +G_WlanOffLine[i][2]+ "</div></div>";
+		
+		outstring3="<div style=\"height:44px;\" onclick=\"showdeviceinfo_offline(" +i+ ");\"></div>";
+		
+		var outstring4 = "<div onclick='showdeviceinfo_offline(" +i+ ");' class='gotodiv'><img src='/image/mobile/icon_go.png' class='gotoimage'></div>";
+		
+		AccessTableList[n].push(outstring1);
+		AccessTableList[n].push(outstring2);
+		AccessTableList[n].push(outstring3);
+		AccessTableList[n].push(outstring4);
+		n++;
+	}
+	
+	CreateTableDevice("OffLinetable", AccessTableList);
+}
+
+function GetXML()	
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetStationSettings");
+		result_xml.Set("GetMultipleHNAPs/GetCurrentInfoSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	//alert("GetResult_2nd="+GetResult_2nd);
+	if (GetResult_2nd == "OK"){
+	
+		my_devmac = result_xml.Get("GetMultipleHNAPsResponse/GetCurrentInfoSettingsResponse/current_client_mac");
+		
+		var wire_sta_list = result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wire_sta_list");
+		var wireless_sta_2g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_list");
+		var wireless_sta_2g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_guest_list");
+		var wireless_sta_5g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_list");
+		var wireless_sta_5g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_guest_list");
+		var offline_sta_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/offline_sta_list");
+		wireless_maclist_mode= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_maclist_mode");
+		var wireless_maclist= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_maclist");
+		 var wirelisttem=[];
+		  if(wire_sta_list!="")
+		  {
+			wirelisttem=wire_sta_list.split(";");
+		  }
+		for(var i=0;i<wirelisttem.length;i++)
+		{
+			G_Wire.push(wirelisttem[i].split(","));	
+		}
+		
+		
+		 var wireless_sta_2g_listttem=[];
+		
+		  if(wireless_sta_2g_list!="")
+		  {
+			wireless_sta_2g_listttem=wireless_sta_2g_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_2g_listttem.length;i++)
+		 {
+			G_Wlan2g.push(wireless_sta_2g_listttem[i].split(","));	
+		 }
+				
+		 var wireless_sta_2g_guest_list_tem=[];
+		  if(wireless_sta_2g_guest_list!="")
+		  {
+			wireless_sta_2g_guest_list_tem=wireless_sta_2g_guest_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_2g_guest_list_tem.length;i++)
+		 {
+			G_Wlan2gGuest.push(wireless_sta_2g_guest_list_tem[i].split(","));	
+		 }		
+		
+		 var wireless_sta_5g_lis_tem=[];
+		  if(wireless_sta_5g_list!="")
+		  {
+			wireless_sta_5g_lis_tem=wireless_sta_5g_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_5g_lis_tem.length;i++)
+		 {
+			G_Wlan5g.push(wireless_sta_5g_lis_tem[i].split(","));	
+		 }				
+		
+		 var wireless_sta_5g_guest_listtem=[];
+		  if(wireless_sta_5g_guest_list!="")
+		  {
+			wireless_sta_5g_guest_listtem=wireless_sta_5g_guest_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_5g_guest_listtem.length;i++)
+		 {
+			G_Wlan5gGuest.push(wireless_sta_5g_guest_listtem[i].split(","));	
+		 }
+		 		 
+		 var offline_sta_listtem=[];
+		  if(offline_sta_list!="")
+		  {
+			offline_sta_listtem=offline_sta_list.split(";");
+		  }
+		 for(var i=0;i<offline_sta_listtem.length;i++)
+		 {
+			G_WlanOffLine.push(offline_sta_listtem[i].split(","));	
+		 }	
+		 
+		 var wireless_maclisttem=[];
+		  if(wireless_maclist!="")
+		  {
+			wireless_maclisttem=wireless_maclist.split(";");
+		  }
+		 for(var i=0;i<wireless_maclisttem.length;i++)
+		 {
+			G_WlanAcess.push(wireless_maclisttem[i].split(","));	
+		 }
+		 
+		 if(wireless_maclist_mode=="off")
+		 {
+		   document.getElementById("AcessDIV").style.display="none";
+		   document.getElementById("Acesstable").style.display="none";
+		 }
+		 else if(wireless_maclist_mode=="allow"){
+		 //document.getElementById("AcessDIV_title").innerHTML="允许无线连接的设备";
+		 document.getElementById("AcessDIV_title").innerHTML=I18N("j","MobileDevices_Allow");
+		 CreateWlanAcessTable();
+		 }
+		 else if(wireless_maclist_mode=="deny"){
+		 //document.getElementById("AcessDIV_title").innerHTML="被禁止连接无线的设备";
+		 document.getElementById("AcessDIV_title").innerHTML=I18N("j","MobileDevices_Forbid");
+		 CreateWlanAcessTable();
+		 }
+		 
+		Create24Table();
+		Create5gTable();
+		CreateWireTable();
+		CreateWlanOffLineTable();				 
+		
+		//$(".tr_devices").each(function(){$(this).ellipsis({maxWidth:max_show_width,isTextShow:false});});//显示...
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+function ChangSecondToTime(time)
+{
+	var second="";
+	if(time>0)
+	{
+		second= Number(time);
+		var strtime="";
+		if (second >= (24 * 3600)) {
+			//strtime += parseInt(second / (24 * 3600)) + '天';
+			strtime += parseInt(second / (24 * 3600)) + I18N("j","Home_Day");
+			second %= 24 * 3600;
+		}
+		if (second >= 3600) {
+			//strtime += parseInt(second / 3600) + '小时';
+			strtime += parseInt(second / 3600) + I18N("j","Home_Hour");
+			second %= 3600;
+		}
+		if (second >= 60) {
+			//strtime += parseInt(second / 60) + '分钟';
+			strtime += parseInt(second / 60) + I18N("j","Home_Minute");
+			second %= 60;
+		}
+		if (second > 0) {
+			//strtime += second+' 秒';
+			strtime += second+ I18N("j","Home_Second");
+		}
+	}
+		
+	return strtime;
+}
+function showdevicelist()
+{
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_guan.png";
+	
+	document.getElementById("devicelist").style.display="";
+	document.getElementById("deviceinfo").style.display="none";
+	document.getElementById("editname").style.display="none";
+	document.getElementById("error_div").style.display="none";
+	document.getElementById("deldev").style.display="none";
+}
+function showdeviceinfo()
+{
+	document.getElementById("devicelist").style.display="none";
+	document.getElementById("deviceinfo").style.display="";
+	document.getElementById("editname").style.display="none";
+	document.getElementById("error_div").style.display="none";
+	
+	document.getElementById("allow").style.display="";
+	document.getElementById("devip").style.display="";
+	document.getElementById("connecttime").style.display="";
+	document.getElementById("onlinetime").style.display="";
+	
+}
+function cancelEdit(index)
+{
+	document.getElementById("devicelist").style.display="none";
+	document.getElementById("deviceinfo").style.display="";
+	document.getElementById("editname").style.display="none";
+	document.getElementById("error_div").style.display="none";
+	if(cur_select=="offline")
+		document.getElementById("deldev").style.display="";
+}
+function showdeviceinfo_24g(index)
+{
+	cur_select = "24g";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_Wlan2g[index][2];
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	showdeviceinfo();
+	if(my_devmac === G_Wlan2g[index][0])
+	{
+		document.getElementById("allow").style.display = "none";
+	}
+	
+	//document.getElementById("ipaddr").innerHTML = G_Wlan2g[index][1] || "暂未获取到";
+	document.getElementById("ipaddr").innerHTML = G_Wlan2g[index][1] || I18N("j","MobileDevices_not_Obtained");
+	document.getElementById("macaddr").innerHTML = G_Wlan2g[index][0];
+	//document.getElementById("access_time").innerHTML = G_Wlan2g[index][3] || "未连接";
+	document.getElementById("access_time").innerHTML = G_Wlan2g[index][3] || I18N("j","MobileDevices_not_Connected");
+	//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2g[index][4]) || "未统计";
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2g[index][4]) || I18N("j","MobileDevices_not_Statistical");
+	
+	document.getElementById("deldev").style.display="none";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_guest24g(index)
+{
+	cur_select = "24g_guest";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_Wlan2gGuest[index][2];
+	showdeviceinfo();
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	if(my_devmac === G_Wlan2gGuest[index][0])
+	{
+		document.getElementById("allow").style.display = "none";
+	}
+	//document.getElementById("ipaddr").innerHTML = G_Wlan2gGuest[index][1] || "暂未获取到";
+	document.getElementById("ipaddr").innerHTML = G_Wlan2gGuest[index][1] || I18N("j","MobileDevices_not_Obtained");
+	document.getElementById("macaddr").innerHTML = G_Wlan2gGuest[index][0];
+	//document.getElementById("access_time").innerHTML = G_Wlan2gGuest[index][3] || "未连接";
+	document.getElementById("access_time").innerHTML = G_Wlan2gGuest[index][3] || I18N("j","MobileDevices_not_Connected");
+	//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2gGuest[index][4]) || "未统计";
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2gGuest[index][4]) || I18N("j","MobileDevices_not_Statistical");
+	
+	document.getElementById("deldev").style.display="none";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_5g(index)
+{
+	cur_select = "5g_guest";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_Wlan5g[index][2];
+	showdeviceinfo();
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	if(my_devmac === G_Wlan5g[index][0])
+	{
+		document.getElementById("allow").style.display = "none";
+	}
+	document.getElementById("ipaddr").innerHTML = G_Wlan5g[index][1];
+	document.getElementById("macaddr").innerHTML = G_Wlan5g[index][0];
+	document.getElementById("access_time").innerHTML = G_Wlan5g[index][3];
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5g[index][4]);
+	
+	document.getElementById("deldev").style.display="none";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_guest5g(index)
+{
+	cur_select = "5g";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_Wlan5gGuest[index][2];
+	showdeviceinfo();
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	if(my_devmac === G_Wlan5gGuest[index][0])
+	{
+		document.getElementById("allow").style.display = "none";
+	}
+	document.getElementById("ipaddr").innerHTML = G_Wlan5gGuest[index][1];
+	document.getElementById("macaddr").innerHTML = G_Wlan5gGuest[index][0];
+	document.getElementById("access_time").innerHTML = G_Wlan5gGuest[index][3];
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5gGuest[index][4]);
+	
+	document.getElementById("deldev").style.display="none";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_wire(index)
+{
+	cur_select = "wire";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_Wire[index][2];
+	
+	document.getElementById("ipaddr").innerHTML = G_Wire[index][1];
+	document.getElementById("macaddr").innerHTML = G_Wire[index][0];
+	document.getElementById("access_time").innerHTML = G_Wire[index][3];
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wire[index][4]);
+	
+	showdeviceinfo();
+	document.getElementById("deldev").style.display="none";
+	document.getElementById("allow").style.display = "none";
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_acess(index)
+{
+	cur_select = "access";
+	
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_WlanAcess[index][0];
+	document.getElementById("macaddr").innerHTML = G_WlanAcess[index][1];
+	//document.getElementById("ipaddr").innerHTML = "暂未获取到";
+	document.getElementById("ipaddr").innerHTML = I18N("j","MobileDevices_not_Obtained");
+	//document.getElementById("access_time").innerHTML = "未连接";
+	document.getElementById("access_time").innerHTML = I18N("j","MobileDevices_not_Connected");
+	//document.getElementById("online_time").innerHTML = "未统计";
+	document.getElementById("online_time").innerHTML = I18N("j","MobileDevices_not_Statistical");
+	showdeviceinfo();
+	document.getElementById("allow").style.display="";
+	if(wireless_maclist_mode == "deny")
+	{
+		document.getElementById("list_enable").checked = false;
+		document.getElementById("list_statue").src = "/image/mobile/icon_chosse_guan.png";
+		for(var i=0;i<G_WlanOffLine.length;i++)
+		{
+			if(G_WlanOffLine[i][0] == G_WlanAcess[index][1])//被禁止的设备当前离线
+			{
+				//document.getElementById("ipaddr").innerHTML = G_WlanOffLine[i][1] || "暂未获取到";
+				document.getElementById("ipaddr").innerHTML = G_WlanOffLine[i][1] || I18N("j","MobileDevices_not_Obtained");
+				//document.getElementById("access_time").innerHTML = G_WlanOffLine[i][3] || "未连接";
+				document.getElementById("access_time").innerHTML = G_WlanOffLine[i][3] || I18N("j","MobileDevices_not_Connected");
+				//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_WlanOffLine[i][4]) || "未统计";
+				document.getElementById("online_time").innerHTML = ChangSecondToTime(G_WlanOffLine[i][4]) || I18N("j","MobileDevices_not_Statistical");
+			}	
+		}
+	}
+	else//allow
+	{
+		document.getElementById("list_enable").checked = true;
+		document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+		for(var i=0;i<G_Wlan2g.length;i++)
+		{
+			if(G_Wlan2g[i][0] == G_WlanAcess[index][1])//被允许的设备当前在线
+			{
+				if(my_devmac == G_Wlan2g[i][0])//本机
+				{
+					document.getElementById("allow").style.display = "none";
+				}
+				//document.getElementById("ipaddr").innerHTML = G_Wlan2g[i][1] || "暂未获取到";
+				document.getElementById("ipaddr").innerHTML = G_Wlan2g[i][1] || I18N("j","MobileDevices_not_Obtained");
+				//document.getElementById("access_time").innerHTML = G_Wlan2g[i][3] || "未连接";
+				document.getElementById("access_time").innerHTML = G_Wlan2g[i][3] || I18N("j","MobileDevices_not_Connected");
+				//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2g[i][4]) || "未统计";
+				document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2g[i][4]) || I18N("j","MobileDevices_not_Statistical");
+			}	
+		}
+		for(var i=0;i<G_Wlan2gGuest.length;i++)
+		{
+			if(G_Wlan2gGuest[i][0] == G_WlanAcess[index][1])//被允许的设备当前在线（访客网）
+			{
+				//document.getElementById("ipaddr").innerHTML = G_Wlan2gGuest[i][1] || "暂未获取到";
+				document.getElementById("ipaddr").innerHTML = G_Wlan2gGuest[i][1] || I18N("j","MobileDevices_not_Obtained");
+				//document.getElementById("access_time").innerHTML = G_Wlan2gGuest[i][3] || "未连接";
+				document.getElementById("access_time").innerHTML = G_Wlan2gGuest[i][3] || I18N("j","MobileDevices_not_Connected");
+				//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2gGuest[i][4]) || "未统计";
+				document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan2gGuest[i][4]) || I18N("j","MobileDevices_not_Statistical");
+			}	
+		}
+		for(var i=0;i<G_Wlan5g.length;i++)
+		{
+			if(G_Wlan5g[i][0] == G_WlanAcess[index][1])//被允许的设备当前在线（5G）
+			{
+				if(my_devmac == G_Wlan5g[i][0])//本机
+				{
+					document.getElementById("allow").style.display = "none";
+				}
+				//document.getElementById("ipaddr").innerHTML = G_Wlan5g[i][1] || "暂未获取到";
+				document.getElementById("ipaddr").innerHTML = G_Wlan5g[i][1] || I18N("j","MobileDevices_not_Obtained");
+				//document.getElementById("access_time").innerHTML = G_Wlan5g[i][3] || "未连接";
+				document.getElementById("access_time").innerHTML = G_Wlan5g[i][3] || I18N("j","MobileDevices_not_Connected");
+				//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5g[i][4]) || "未统计";
+				document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5g[i][4]) || I18N("j","MobileDevices_not_Statistical");
+			}	
+		}
+		for(var i=0;i<G_Wlan5gGuest.length;i++)
+		{
+			if(G_Wlan5gGuest[i][0] == G_WlanAcess[index][1])////被允许的设备当前在线（访客网5G）
+			{
+				if(my_devmac == G_Wlan5gGuest[i][0])//本机
+				{
+					document.getElementById("allow").style.display = "none";
+				}
+				//document.getElementById("ipaddr").innerHTML = G_Wlan5gGuest[i][1] || "暂未获取到";
+				document.getElementById("ipaddr").innerHTML = G_Wlan5gGuest[i][1] || I18N("j","MobileDevices_not_Obtained");
+				//document.getElementById("access_time").innerHTML = G_Wlan5gGuest[i][3] || "未连接";
+				document.getElementById("access_time").innerHTML = G_Wlan5gGuest[i][3] || I18N("j","MobileDevices_not_Connected");
+				//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5gGuest[i][4]) || "未统计";
+				document.getElementById("online_time").innerHTML = ChangSecondToTime(G_Wlan5gGuest[i][4]) || I18N("j","MobileDevices_not_Statistical");
+			}	
+		}
+	}
+	
+	document.getElementById("deldev").style.display="none";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function showdeviceinfo_offline(index)
+{
+	cur_select = "offline";
+	cur_num = index;
+	document.getElementById("devicename").innerHTML = document.getElementById("nameInput").value = G_WlanOffLine[index][2];
+	//document.getElementById("macaddr").innerHTML = G_WlanOffLine[index][0] || "未获取到";
+	document.getElementById("macaddr").innerHTML = G_WlanOffLine[index][0] || I18N("j","MobileDevices_not_Obtained");
+	//document.getElementById("ipaddr").innerHTML = G_WlanOffLine[index][1] || "未获取到";
+	document.getElementById("ipaddr").innerHTML = G_WlanOffLine[index][1] || I18N("j","MobileDevices_not_Obtained");
+	//document.getElementById("access_time").innerHTML = G_WlanOffLine[index][3] ||"未连接";
+	document.getElementById("access_time").innerHTML = G_WlanOffLine[index][3] ||I18N("j","MobileDevices_not_Connected");
+	//document.getElementById("online_time").innerHTML = ChangSecondToTime(G_WlanOffLine[index][4])||"未统计";
+	document.getElementById("online_time").innerHTML = ChangSecondToTime(G_WlanOffLine[index][4])||I18N("j","MobileDevices_not_Statistical");
+	
+	showdeviceinfo();
+	
+	document.getElementById("deldev").style.display="";
+	document.getElementById("allow").style.display = "none";
+	document.getElementById("list_enable").checked = true;
+	document.getElementById("list_statue").src = "/image/mobile/icon_chosse_kai.png";
+	
+	//RepeaterBridgeHideIPAddr();
+}
+function editDeviceName()
+{
+	document.getElementById("devicelist").style.display="none";
+	document.getElementById("deviceinfo").style.display="none";
+	document.getElementById("editname").style.display="";
+	document.getElementById("error_div").style.display="none";
+	document.getElementById("deldev").style.display="none";
+	document.getElementById("nameInput").value = document.getElementById("devicename").innerHTML;
+	if(document.getElementById("nameInput").value != "")
+		document.getElementById("clearname").style.display="";
+	else
+		document.getElementById("clearname").style.display="none";
+}
+function changename()
+{
+	if(document.getElementById("nameInput").value != "")
+		document.getElementById("clearname").style.display="";
+	else
+	{
+		document.getElementById("clearname").style.display="none";
+		$("#error_div").hide();
+	}	
+}
+function clearNameInput()
+{
+	document.getElementById("clearname").style.display="none";
+	document.getElementById("nameInput").value="";
+	$("#error_div").hide();
+	
+}
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+
+$(document).ready( function() {
+	GetXML();
+	checkTimeout();
+	document.title=I18N("j","Commom_Device_Users");//标题 终端用户
+	document.getElementById("btn_delete").value = I18N("j","MobileDevices_Delete_Device");//删除设备
+});
+
+function checkDeviceNameEdit(devicename)//检验编辑设备名时的有效性验证
+{
+	if(""==devicename)
+	{
+		$("#error_div").show();
+		showErr("error_1","errorinfo_1",I18N("j","Err_Devices_NameEmpty"));
+		return false;
+	}
+	var result=verifyDeviceName(devicename);
+	switch(result)
+	{
+		case ERR_DEVICE_SPACE:
+			$("#error_div").show();
+			showErr("error_1","errorinfo_1",I18N("j","Err_Devices_NameSpace"));
+			return false;
+		case ERR_DEVICE_IVALID:
+			$("#error_div").show();
+			showErr("error_1","errorinfo_1",I18N("j","Err_Devices_NameIvalid"));
+			return false;
+		case ERR_DEVICE_LEN:
+			$("#error_div").show();
+			showErr("error_1","errorinfo_1",I18N("j","Err_Devices_NameLength"));
+			return false;
+		default:
+			break;
+	}
+	return true;
+}
+
+//中继和桥接下不显示IP
+function RepeaterBridgeHideIPAddr()
+{
+	if($.cookie("work_mode") == "bridge" || $.cookie("work_mode") == "repeater")
+	{
+		$(".deviceip").hide();
+	}
+}
+
+</script>
+</head>
+
+<body>
+	<div width="100%" align="center" id="devicelist">
+		<div style="padding:0 3%;text-align: center;background-color:#2bbdd4;" class="headerline" align="center">
+		<script>I18N("h","Commom_Device_Users");</script><!-- 终端用户 -->
+		<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;height:23px;width:23px " src="/image/mobile/icon_back.png" align="left">
+		<div style="float:right;width:23px;height:1px;visibility:hidden"><script>I18N("h","Commom_Save");</script><!-- 保存 -->
+		</div>
+		</div>
+		<div id="Wlan24DIV" class="divtitle">
+			<div style="height:13px">
+			</div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","Devices_24G_Wireless");</script><!-- 2.4G联网设备 -->
+			</div>
+		</div>
+		<table class="table_device" cellspacing="0" cellpadding="0" id="Wlan24table" >
+			
+		</table>
+		<div id="WlanDIV5g" class="divtitle">
+			<div style="height:13px">
+			</div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","Devices_5G_Wireless");</script><!-- 5G联网设备 -->
+			</div>
+		</div>
+		<table class="table_device" cellspacing="0" cellpadding="0" id="Wlantable5g" style="display:none">
+			
+		</table>
+		<div id="WireDIV" class="divtitle">
+			<div style="height:13px">
+			</div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","MobileDevices_Wire");</script><!-- 有线连接的设备 -->
+			</div>
+		</div>
+		<table class="table_device" cellspacing="0" cellpadding="0" id="Wiretable" >
+			
+		</table>
+		<div id="AcessDIV" class="divtitle">
+			<div style="height:13px">
+			</div>
+			<div id="AcessDIV_title" align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","MobileDevices_Forbid");</script><!-- 被禁止连接无线的设备 -->
+			</div>
+		</div>
+		<table class="table_device" cellspacing="0" cellpadding="0" id="Acesstable" >
+			
+		</table>
+		<div id="OffLineDIV" class="divtitle">
+			<div style="height:13px">
+			</div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","MobileDevices_Offline");</script><!-- 离线设备 -->
+			</div>
+		</div>
+		<table class="table_device" cellspacing="0" cellpadding="0" id="OffLinetable" >
+			
+		</table>
+	</div><!--end device list-->
+	<div width="100%" align="center" id="deviceinfo" style="background-color:white;height:100%;display:none" >
+		
+		<!--<div style="padding:0 22px;text-align: center;background-color:#2bbdd4;" class=" headerline" 	align="center">
+			设备详情
+			<image class="clearboth" onclick="showdevicelist();" style="padding-top:37px;height:23px;width:23px " src="/image/mobile/icon_back.png" align="left">
+			</image>
+		</div>-->
+		<div style="padding:0 3%;text-align: center;background-color:#2bbdd4;" class="headerline" align="center">
+		<script>I18N("h","MobileDevices_Device_Details");</script><!-- 设备详情 -->
+		<img class="clearboth" onclick="showdevicelist();" style="padding-top:13px;height:23px;width:23px " src="/image/mobile/icon_back.png" align="left">
+		<div style="float:right;width:23px;height:1px;visibility:hidden"><script>I18N("h","Commom_Save");</script><!-- 保存 -->
+		</div>
+		</div>
+	
+		<table style="width:100%;">
+			<tbody>
+				<tr style="cursor: pointer;height:44px" onClick="editDeviceName();">
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","MobileDevices_Name_Details");</script><!-- 名称 -->
+					</td>
+					<td class="deviceinfo_td_right" align="right">
+						<div id="devicename" class="devices_detail" style="color:#3a4046"></div>
+					</td>
+				</tr>
+				</tbody>
+		</table>
+		<div id="allow"> 
+		<div style="height:9px;width:100%;background-color:#edeff2;">
+		</div>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr>
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","MobileDevices_Allow_Internet");</script><!-- 允许上网 -->
+					</td>
+					<td class="deviceinfo_td_right" align="right">
+					<image id="list_statue" onclick="changStatus()" class="checkbox_switch" src="/image/mobile/icon_chosse_kai.png" align="right"></image>
+					<input type="checkbox" id="list_enable" name="list_enable" disabled="disabled" style="position:absolute;margin:10px 0 10px 18px;display:none">
+					</td>
+				</tr>
+				</tbody>
+		</table>
+		</div>
+		<div style="height:9px;width:100%;background-color:#edeff2;">
+		</div>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr id="devip" class="deviceip">
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","Commom_IP_Address");</script><!-- IP地址 -->
+					</td>
+					
+					<td id="ipaddr" class="deviceinfo_td_right" style="height:20px;" align="right">192.168.1.xxx
+					</td>
+				</tr>
+				<tr class="deviceip">
+					<td style="padding-left:12px;"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","AdvWlanAccess_MAC_Address");</script><!-- MAC地址 -->
+					</td>
+					
+					<td id="macaddr" class="deviceinfo_td_right" style="height:20px;" align="right">aa:bb:cc:dd:ee:ff
+					</td>
+				</tr>
+				<tr style="height:9px;background-color:#edeff2;">
+				</tr>
+				</tbody>
+		</table>
+		<div style="height:9px;width:100%;background-color:#edeff2;">
+		</div>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr id="connecttime">
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","MobileDevices_Connection_Time");</script><!-- 连入时间 -->
+					</td>
+					
+					<td id="access_time" class="deviceinfo_td_right" style="height:7px;" align="right">2016-09-19 20:43
+					</td>
+				</tr>
+				<tr>
+					<td style="padding-left:12px;"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr id="onlinetime">
+					<td class="clearboth deviceinfo_td_left">
+						<script>I18N("h","MobileDevices_Online_Time");</script><!-- 在线时长 -->
+					</td>
+					
+					<td id="online_time" class="deviceinfo_td_right" style="height:7px;" align="right">1时2分3秒
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<div style="height:9px;width:100%;background-color:#edeff2;">
+		</div>
+	</div><!--end device info-->
+	<div width="100%" align="center" id="deldev" style="padding-top:33px;display:none" >
+		<!-- <input type="button" onclick="deleteOfflineDevice();" class="styled_button_s" value="删除设备">	 -->
+		<input type="button" id="btn_delete" onclick="deleteOfflineDevice();" class="styled_button_s" value="">	
+	</div>
+	<div align="center" id="editname" style="height:100%;background-color:#edeff2;display:none" >
+		<table style="background-color:#2bbdd4; width:100%" cellspacing="0" cellpadding="0" align="center" border="0">
+			<tr>
+				<td style="width:66px;padding-left:3.33%;" class="cancelsave" align="left" onclick="cancelEdit();" ><script>I18N("h","Commom_Cancel");</script><!-- 取消 --></td>
+				<td style="text-align:center;color:#ffffff;font-size:1.9em"><script>I18N("h","MobileDevices_Name_Save");</script><!-- 名字 --></td>
+				<td style="width:66px;padding-right:3.33%;" class="cancelsave" align="right" onclick="SetDeviceName();" ><script>I18N("h","Commom_Save");</script><!-- 保存 --></td>
+			</tr>
+		</table>
+		<table style="width:100%;height:44px;margin:23px auto;background-color:white;margin-bottom:0px;" >
+			<tr>
+				<td width=80% style="padding-left:3.33%;" >
+					<input type="text" maxlength="64" style="width:100%;border-style: none;font-size:1.6em;color:#3a4046;outline: medium none;" id="nameInput" onkeyup="changename();" />
+				</td>
+				<td id="clearname" style="padding-right:3.33%;display:none" >
+					<img onclick="clearNameInput();" align="right" style="width:16px;height:16px" src="/image/mobile/icon_all-del.png" />
+				</td>
+			</tr>
+	  </table>
+	<div id="error_div" style="background-color:white;border-top:1px solid #dddddd">
+		<div id="error_1" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+			</div>
+			<div id="errorinfo_1" class="errorinfo">
+			</div>
+		</div>
+	</div>
+	</div> <!--end edit name-->
+	 
+</body>
+</html>

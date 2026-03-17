@@ -1,0 +1,38 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=98
+
+start ()
+{
+	isFactoryMode=`uci get system.@system[0].factory_mode 2>/dev/null`
+	if [ "$isFactoryMode" = "1" ]; then
+			echo "script[tzlocation] current mode is Factory Mode , So exti. "  >/dev/console
+			return 1;
+	fi
+	
+	locati=`uci get system.ntp.time_TZ_location 2>/dev/null`
+	ntp_server=`uci get system.ntp.server 2>/dev/null`
+	
+	if [ "x$locati" == "x" ]; then
+		[ -f "/tmp/TZ" ] || {
+			timezone=`uci get system.@system[0].timezone 2>/dev/null`
+			echo "$timezone" > /tmp/TZ
+			
+			# apply timezone to kernel
+			date -k
+		}
+		
+		/bin/ntpclient -h $ntp_server -i 604800 -l -s &
+	else
+		time_client --action daemon &
+	fi
+}
+
+stop()
+{
+	echo "" > /tmp/TZ
+	date -k
+	killall -9 time_client
+	killall -9 ntpclient
+}

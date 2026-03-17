@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var G_Internet_VLAN_ID = "0";
+var G_IPTV_VLAN_ID = "45";
+var G_IPTV_Interface = "LAN4";
+var SetDataTimer = null;
+var OVERTIMEVALUE = 60*1000;
+var ssid_index_start = 2;//隐藏2.4G SSID1和4，隐藏5G SSID1和4
+var ssid_index_end = 3;
+var isChooseWireless = false;
+var G_aWiFi_Enable = "0";
+
+function Load_HTML()
+{	
+	MoreContainMiniheight();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetVLANSettings");
+		result_xml.Set("GetMultipleHNAPs/GetaWiFiSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+	
+		var vlanenable = result_xml.Get("GetMultipleHNAPsResponse/GetVLANSettingsResponse/vlan_enabled");
+		G_Internet_VLAN_ID = result_xml.Get("GetMultipleHNAPsResponse/GetVLANSettingsResponse/internet_vlan_id");
+		G_IPTV_VLAN_ID = result_xml.Get("GetMultipleHNAPsResponse/GetVLANSettingsResponse/iptv_vlan_id");
+		G_IPTV_Interface = result_xml.Get("GetMultipleHNAPsResponse/GetVLANSettingsResponse/iptv_interface");
+		G_aWiFi_Enable = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_enable");
+		
+		document.getElementById("Internet_Vlan_ID").value = G_Internet_VLAN_ID;
+		document.getElementById("IPTV_Vlan_ID").value = G_IPTV_VLAN_ID;
+		
+		var iptvlanlisttem=[];
+		if(G_IPTV_Interface != "")
+		{
+			iptvlanlisttem = G_IPTV_Interface.split(" ");
+		}
+		//LAN1-LAN4端口
+		for(var i=1; i<=4; i++)
+		{
+			if(($.inArray("LAN"+i, iptvlanlisttem)) !=-1)
+			{
+				document.getElementById("select_port_lan"+i).value = "IPTV";
+			}
+			else
+			{
+				document.getElementById("select_port_lan"+i).value = "Internet";
+			}
+		}
+		//2.4G
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(($.inArray("WIFI_24G_SSID"+i, iptvlanlisttem)) !=-1)
+			{
+				document.getElementById("select_port_ssid_24_"+i).value = "IPTV";
+			}
+			else
+			{
+				document.getElementById("select_port_ssid_24_"+i).value = "Internet";
+			}
+		}
+		//5G
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(($.inArray("WIFI_5G_SSID"+i, iptvlanlisttem)) !=-1)
+			{
+				document.getElementById("select_port_ssid_5_"+i).value = "IPTV";
+			}
+			else
+			{
+				document.getElementById("select_port_ssid_5_"+i).value = "Internet";
+			}
+		}
+		for(var i=1; i<=4; i++)
+		{
+			$("#select_port_lan"+i).selectbox('detach');
+			$("#select_port_lan"+i).selectbox();
+		}
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			$("#select_port_ssid_24_"+i).selectbox('detach');
+			$("#select_port_ssid_24_"+i).selectbox();
+		}
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			$("#select_port_ssid_5_"+i).selectbox('detach');
+			$("#select_port_ssid_5_"+i).selectbox();
+		}
+		if(vlanenable == "0")
+		{
+			document.getElementById("vlan_enable").checked=false;
+			document.getElementById("vlan_statue").className = "checkbox_off";
+			document.getElementById("vlancontent").style.display = "none";
+		}
+		else
+		{
+			document.getElementById("vlan_enable").checked=true;
+			document.getElementById("vlan_statue").className = "checkbox_on";
+			document.getElementById("vlancontent").style.display = "";
+		}
+		if($.cookie("work_mode") == "bridge")
+		{
+			$(".tr_bridge").hide();
+		}
+
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+	} else {	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+	document.getElementById("btn_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_awifi_confirm").value = I18N("j","Commom_Confirm");//确认
+	//document.getElementById("tr_wireless_part").style.display = "";//显示无线接口绑定，不加入无线时注释
+	//isChooseWireless = true;//显示无线接口绑定，不加入无线时注释
+});
+
+function aWiFiVlanConflictConfirm()
+{
+	document.getElementById("createPop_aWiFi_Vlan_conflict").style.display = "none";
+}
+
+function ChangVlanStatus()
+{
+	var a = document.getElementById("vlan_enable").checked;
+	if(a)
+	{
+		document.getElementById("vlan_statue").className = "checkbox_off";
+		document.getElementById("vlan_enable").checked=false;	
+		document.getElementById("vlancontent").style.display = "none";
+		ChangVlanEnable();
+	}
+	else
+	{
+		if(G_aWiFi_Enable == "1")
+		{
+			document.getElementById("createPop_aWiFi_Vlan_conflict").style.display = "";
+			return 0;
+		}
+		document.getElementById("vlan_statue").className = "checkbox_on";
+		document.getElementById("vlan_enable").checked=true;
+		document.getElementById("vlancontent").style.display = "";
+		ChangVlanEnable();
+	}
+}
+	
+function ChangVlanEnable()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML_Close();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetXML_Close() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_Close_1st();
+}
+function SetResult_Close_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("vlan_enable").checked==true)//点击打开时
+		{
+			result_xml.Set("SetVLANSettings/vlan_enabled", "1");
+		}
+		else//点击关闭时
+		{
+			result_xml.Set("SetVLANSettings/vlan_enabled", "0");
+		}
+		
+		result_xml.Set("SetVLANSettings/internet_vlan_id", G_Internet_VLAN_ID);
+		result_xml.Set("SetVLANSettings/iptv_vlan_id", G_IPTV_VLAN_ID);
+		result_xml.Set("SetVLANSettings/iptv_interface", G_IPTV_Interface);
+
+		HNAP.SetXMLAsync("SetVLANSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		if(SetDataTimer !=null) {
+			clearTimeout(SetDataTimer);//先清除定时器
+		}
+		SetDataTimer = setTimeout("ShowSaveVlanTips()", OVERTIMEVALUE);
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_Close_1st");	
+		}
+	}
+}
+
+function SaveData()
+{
+	var result = verifyVlanInput();
+	if(result)
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});
+	}
+}
+	
+function SetXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+
+		if(document.getElementById("vlan_enable").checked==true)//点击打开时
+		{
+			result_xml.Set("SetVLANSettings/vlan_enabled", "1");
+		}
+		else//点击关闭时
+		{
+			result_xml.Set("SetVLANSettings/vlan_enabled", "0");
+		}
+		
+		var vlan_list = "";
+		for(var i=1; i<=4; i++)
+		{
+			if(document.getElementById("select_port_lan"+i).value == "IPTV")
+			{
+				vlan_list += "LAN" + i + " ";
+			}
+		}
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(document.getElementById("select_port_ssid_24_"+i).value == "IPTV")
+			{
+				vlan_list += "WIFI_24G_SSID" + i +" ";
+			}
+		}
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(document.getElementById("select_port_ssid_5_"+i).value == "IPTV")
+			{
+				vlan_list += "WIFI_5G_SSID" + i + " ";
+			}
+		}
+		if(vlan_list != "")
+		{
+			vlan_list = vlan_list.substring(0, vlan_list.length-1);
+		}
+		
+		result_xml.Set("SetVLANSettings/internet_vlan_id", document.getElementById("Internet_Vlan_ID").value);
+		result_xml.Set("SetVLANSettings/iptv_vlan_id", document.getElementById("IPTV_Vlan_ID").value);
+		result_xml.Set("SetVLANSettings/iptv_interface", vlan_list);
+
+		HNAP.SetXMLAsync("SetVLANSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		if(SetDataTimer !=null) {
+			clearTimeout(SetDataTimer);//先清除定时器
+		}
+		SetDataTimer = setTimeout("ShowSaveVlanTips()", OVERTIMEVALUE);
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetVLANSettingsResponse/SetVLANSettingsResult");
+	if (SetResult_1st == "OK") {
+		if(SetDataTimer !=null ) {
+			clearTimeout(SetDataTimer);//收到回复后清除定时器
+			SetDataTimer = null;
+		}
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+
+function hideAllErrorInfo()
+{
+	$("#error_1").hide();
+	$("#error_2").hide();
+	$("#error_3").hide();
+}
+function verifyVlanInput()
+{
+	hideAllErrorInfo();
+	var Internet_Vlan_ID_Value=$("#Internet_Vlan_ID").val();
+	var IPTV_Vlan_ID_Value=$("#IPTV_Vlan_ID").val();
+	
+	if("" ==Internet_Vlan_ID_Value || (Internet_Vlan_ID_Value != "0" && CORRECT != verifyMTU(Internet_Vlan_ID_Value, 1, 4094)))
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_VLAN_ID_Zero"));
+		return false;
+	}
+	
+	if("" ==IPTV_Vlan_ID_Value || CORRECT != verifyMTU(IPTV_Vlan_ID_Value, 1, 4094))
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_VLAN_ID_One"));
+		return false;
+	}
+	
+	if(Internet_Vlan_ID_Value == IPTV_Vlan_ID_Value)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_VLAN_ID_Conflict"));
+		return false;
+	}
+	
+	var internet_flag = false;
+	for(var i=1; i<=4; i++)
+	{
+		if(document.getElementById("select_port_lan"+i).value == "Internet")
+		{
+			internet_flag = true;
+		}
+	}
+	for(var i=ssid_index_start; i<=ssid_index_end; i++)
+	{
+		if(document.getElementById("select_port_ssid_24_"+i).value == "Internet")
+		{
+			internet_flag = true;
+		}
+	}
+	if(isChooseWireless == true)
+	{
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(document.getElementById("select_port_ssid_5_"+i).value == "Internet")
+			{
+				internet_flag = true;
+			}
+		}
+	}
+	if(internet_flag == false)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_VLAN_Interface_Empty"));
+		return false;
+	}
+	
+	if(document.getElementById("select_port_lan1").value == "IPTV")
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_VLAN_Interface_LAN1"));
+		return false;
+	}
+	var iptv_flag = false;
+	for(var i=1; i<=4; i++)
+	{
+		if(document.getElementById("select_port_lan"+i).value == "IPTV")
+		{
+			iptv_flag = true;
+		}
+	}
+	if(isChooseWireless == true)
+	{
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(document.getElementById("select_port_ssid_24_"+i).value == "IPTV")
+			{
+				iptv_flag = true;
+			}
+		}
+		for(var i=ssid_index_start; i<=ssid_index_end; i++)
+		{
+			if(document.getElementById("select_port_ssid_5_"+i).value == "IPTV")
+			{
+				iptv_flag = true;
+			}
+		}
+	}
+	if(iptv_flag == false)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_VLAN_IPTV_Empty"));
+		return false;
+	}
+	
+	return true;
+}
+
+function ShowSaveVlanTips()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "none";
+	document.getElementById("waitSettingFinish").style.display = "none";
+	document.getElementById("createPop_VlanSaveTips").style.display = "";
+}
+
+function SaveVlanTipsConfirm()
+{
+	document.getElementById("createPop_VlanSaveTips").style.display = "none";
+}
+
+</script>
+</head>
+
+<body>
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+					<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="tablemoreheader clearboth" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_VLAN_Settings");</script></th>
+							<td class="tdcheckbox">
+								<div id="vlan_statue" class="checkbox_off" onclick="ChangVlanStatus();">
+                       				<input type="checkbox" id="vlan_enable" name="vlan_enable" checked>
+                      			</div>
+							</td>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div id="vlancontent">
+						<div class="description" style="text-align:justify;"><span class="inlineblock"><script>I18N("h","VLAN_Desription");</script></span></div>
+						<div class="clearboth headerline2" align="left" style="padding-top:64px;padding-bottom:12px;"><span class="inlineblock"><script>I18N("h","VLAN_ID_Setting");</script></span></div>
+						<div class="clearboth moreline1"></div>
+						<table align="left" border="0" class="clearboth block" cellpadding="0" cellspacing="0" style="margin-top:48px;width:442px;">
+							<tbody>
+								<tr class="tr_bridge">
+									<th>
+										<script>I18N("h","Internet VLAN ID");</script>
+									</th>
+									<td>
+										<input type="text" id="Internet_Vlan_ID" size="30" maxlength="4" name="Internet_Vlan_ID" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_1" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_1" style="line-height:20px;"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="tr_bridge space"></tr>
+								<tr>
+									<th>
+										<script>I18N("h","IPTV VLAN ID");</script>
+									</th>
+									<td>
+										<input type="text" id="IPTV_Vlan_ID" size="30" maxlength="4" name="IPTV_Vlan_ID" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_2" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_2" style="line-height:20px;"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table><!-- end of VLAN ID table -->
+						<div class="clearboth headerline2" align="left" style="padding-top:64px;padding-bottom:12px;"><span class="inlineblock"><script>I18N("h","VLAN_Interface_Bind");</script></span></div>
+						<div class="clearboth moreline1"></div>
+						<table align="left" border="0" class="clearboth block" cellpadding="0" cellspacing="0" style="margin-top:48px;width:442px;">
+							<tbody>
+								<tr>
+									<th>
+										<script>I18N("h","LAN1");</script>
+									</th>
+									<td>
+										<select name="select_port_lan1" id="select_port_lan1">
+											<option value="Internet">Internet</option>
+											<option value="IPTV">IPTV</option>
+										</select>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th>
+										<script>I18N("h","LAN2");</script>
+									</th>
+									<td>
+										<select name="select_port_lan2" id="select_port_lan2">
+											<option value="Internet">Internet</option>
+											<option value="IPTV">IPTV</option>
+										</select>
+									</td>
+								</tr>
+								<tr class="space" style="display:none;"></tr>
+								<tr style="display:none;">
+									<th>
+										<script>I18N("h","LAN3");</script>
+									</th>
+									<td>
+										<select name="select_port_lan3" id="select_port_lan3">
+											<option value="Internet">Internet</option>
+											<option value="IPTV">IPTV</option>
+										</select>
+									</td>
+								</tr>
+								<tr class="space" style="display:none;"></tr>
+								<tr style="display:none;">
+									<th>
+										<script>I18N("h","LAN4");</script>
+									</th>
+									<td>
+										<select name="select_port_lan4" id="select_port_lan4">
+											<option value="Internet">Internet</option>
+											<option value="IPTV">IPTV</option>
+										</select>
+									</td>
+								</tr>
+								<tr id="tr_wireless_part" style="display:none;">
+									<td	colspan="2">
+										<table align="left" border="0" class="clearboth block" cellpadding="0" cellspacing="0" style="width:442px;">
+											<tbody>
+												<tr class="space" style="display:none;"></tr>
+												<tr style="display:none;">
+													<th>
+														<script>I18N("h","VLAN_SSID1");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_24_1" id="select_port_ssid_24_1">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space"></tr>
+												<tr>
+													<th>
+														<script>I18N("h","VLAN_SSID2");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_24_2" id="select_port_ssid_24_2">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space"></tr>
+												<tr>
+													<th>
+														<script>I18N("h","VLAN_SSID3");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_24_3" id="select_port_ssid_24_3">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space" style="display:none;"></tr>
+												<tr style="display:none;">
+													<th>
+														<script>I18N("h","VLAN_SSID4");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_24_4" id="select_port_ssid_24_4">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space" style="display:none;"></tr>
+												<tr style="display:none;">
+													<th>
+														<script>I18N("h","VLAN_SSID5");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_5_1" id="select_port_ssid_5_1">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space"></tr>
+												<tr>
+													<th>
+														<script>I18N("h","VLAN_SSID6");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_5_2" id="select_port_ssid_5_2">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space"></tr>
+												<tr>
+													<th>
+														<script>I18N("h","VLAN_SSID7");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_5_3" id="select_port_ssid_5_3">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+												<tr class="space" style="display:none;"></tr>
+												<tr style="display:none;">
+													<th>
+														<script>I18N("h","VLAN_SSID8");</script>
+													</th>
+													<td>
+														<select name="select_port_ssid_5_4" id="select_port_ssid_5_4">
+															<option value="Internet">Internet</option>
+															<option value="IPTV">IPTV</option>
+														</select>
+													</td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr id="error_3" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_3" style="line-height:20px;"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<table style="margin-left:162px; margin-top:36px;" class="clearboth" align="left">
+							<tr><td><input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveData();"></td></tr>
+						</table>
+					</div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 	   <div class="footer_placeholder"></div>
+	</div>
+	
+	<div style=" display:none;" id="createPop_VlanSaveTips" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","VLAN_Bind_Tips");</script></span>
+			</div>
+			<div align="center" style="color:#82878d;font-size:14px;margin-bottom:82px;margin-top:82px">
+				<script>I18N("h","VLAN_Internet_Select");</script>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+			<div align="center" style="margin-top:26px;">
+				<input type="button" id="btn_confirm" value="确定" style="width:280px" class="styled_button_ss" onClick="SaveVlanTipsConfirm();">
+			</div>
+		</div>
+	</div>
+	<div style="display:none;" id="createPop_aWiFi_Vlan_conflict" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","AdvWlanAccess_Tips");</script></span>
+			</div>
+			<div align="center" style="margin-bottom:34px;margin-top:36px">
+				<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+				<div class="descriptionBackup" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","VLAN_Disable_aWiFi");</script></div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+			<div align="center" style="margin-top:26px;">
+				<input type="button" id="btn_awifi_confirm" value="确认" style="width:280px" class="styled_button_ss" onClick="aWiFiVlanConflictConfirm();">
+			</div>
+		</div>
+	</div>
+	<div id="footer"></div>
+
+	<div id="CreatePopAlertMessage" style="display:none;"></div>
+	<div style="display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

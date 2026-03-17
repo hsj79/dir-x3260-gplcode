@@ -1,0 +1,4835 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<style type="text/css">
+.tablecontent_multi
+{
+	margin-top:48px;
+}
+.readonly_virtual
+{
+	background-color:#f5f6f9;
+}
+.div_more
+{
+	text-align:left;
+	padding-top:30px;
+	max-height:52px;
+}
+.text_more
+{
+	cursor:pointer;
+	color:#399de3;
+}
+.wifi_unity_ssid
+{
+	max-width:220px;
+	text-overflow:ellipsis;
+	overflow:hidden;
+	white-space:nowrap;
+	line-height:30px;
+}
+#close-wifi1
+{
+	color:#82878d;
+	font-size:14px;
+	margin:65px 0px 10px 0px;
+}
+#close-wifi2
+{
+	color:#82878d;
+	font-size:14px;
+	margin:0px 0px 40px 0px;
+}
+</style>
+
+<script type="text/javascript">
+
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var Guest2G_SSID="";//访客网络wifi 2Gssid
+var Guest5G_SSID="";//访客网络wifi 5Gssid
+
+function GetXML()	
+{	
+	GetResult_1st();	
+}
+
+function GetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("GetMultipleHNAPs/GetMasterWLanSettings");
+		result_xml.Set("GetMultipleHNAPs/GetBandSteering");
+		result_xml.Set("GetMultipleHNAPs/GetGuestNetworkSettings");//与Guest网段相同判断
+		result_xml.Set("GetMultipleHNAPs/GetMasterAdvWLanSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshRoleSettings");
+		result_xml.Set("GetMultipleHNAPs/GetEasyMeshSettings");
+		//result_xml.Set("GetMultipleHNAPs/GetGuestWLanSettings");//
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml) {GetResult_2nd(xml); });
+	} else {
+		if (DebugMode == 1) {
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+var ssid_num = 3;//要显示的SSID个数
+var wifi_enable_array_24=[];//无线功能
+var hidden_enable_array_24=[];//无线隐身
+var wifiName_array_24=[];//ssid
+var crypto_mode_array_24=[];//加密模式
+var security_array_24=[];//无线加密设置[[加密模式,密钥,加密算法],[wep加密模式,密钥,index]]
+
+var wifi_enable_array_5=[];//无线功能
+var hidden_enable_array_5=[];//无线隐身
+var wifiName_array_5=[];//ssid
+var crypto_mode_array_5=[];//加密模式
+var security_array_5=[];//无线加密设置[[加密模式,密钥,加密算法],[wep加密模式,密钥,index]]
+
+var click_id;//点击的ID
+
+var awifi_enable;
+var wifi5_enable;
+var wifiName_5;
+var wireless_passwd_5;
+var guest_enalbe;
+var wireless_guest_passwd_24="";
+var wireless_guest_passwd_5="";
+var guest_wifi24_crypto="none";
+var guest_wifi5_crypto="none";
+var unityEnable="0";
+var SSID_UNITY_KEYWORD_UP_MINUS = "2.4G-";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_UP = "2.4G";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_LOW_MINUS = "2.4g-";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_LOW = "2.4g";//双频优选排除的字样
+var SSID_UNITY_DEFAULT = "CMCC";//双频优选默认的SSID
+var SSID_UNITY_REPLACE = "";//双频优选替换的字符
+var ssid_unity_tips_value_24 = "";
+var ssid_unity_tips_value_5 = "";
+var SSID_Suffix = "-5G";//关闭双频合一后，ssid默认加入后缀
+var EasyMeshRole = "0";
+var EasyMeshenable = "1";
+function GetResult_2nd(result_xml) {
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK") {
+		unityEnable=result_xml.Get("GetMultipleHNAPsResponse/GetBandSteeringResponse/wl(0)_bandsteering");
+		EasyMeshRole = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshRoleSettingsResponse/EasyMeshRole");
+		EasyMeshenable = result_xml.Get("GetMultipleHNAPsResponse/GetEasyMeshSettingsResponse/EasyMeshenable");
+		
+		if(EasyMeshenable == "1")
+		{
+			RemoveSpecifyEncrypto();//不显示一些加密方式
+		}
+		
+		/*2.4G无线网络*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			wifi_enable_array_24[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_enable");
+			hidden_enable_array_24[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_hidden");
+			wifiName_array_24[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_ssid");
+			
+			var crypto=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_crypto");
+			var crypto_key_array_24=[];
+			crypto_key_array_24[0]=crypto;
+			if(crypto =="none")
+			{
+				crypto_key_array_24[1]="";
+			}
+			else
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					crypto_key_array_24[1]=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_wepkey"));
+					crypto_key_array_24[2]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_wepkeyindex");//表示第几个为默认TX密钥
+				}
+				else
+				{
+					crypto_key_array_24[1]=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_preshared_key"));
+					crypto_key_array_24[2]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_encryptype");
+				}
+			}
+			security_array_24[i]=crypto_key_array_24;
+		}
+		
+		/*5G无线网络*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			wifi_enable_array_5[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_enable");
+			hidden_enable_array_5[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_hidden");
+			wifiName_array_5[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_ssid");
+			
+			var crypto=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_crypto");
+			var crypto_key_array_5=[];
+			crypto_key_array_5[0]=crypto;
+			if(crypto =="none")
+			{
+				crypto_key_array_5[1]="";
+			}
+			else
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					crypto_key_array_5[1]=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_wepkey"));
+					crypto_key_array_5[2]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_wepkeyindex");//表示第几个为默认TX密钥
+				}
+				else
+				{
+					crypto_key_array_5[1]=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_preshared_key"));
+					crypto_key_array_5[2]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_encryptype");
+				}
+			}
+			security_array_5[i]=crypto_key_array_5;
+		}
+		
+		awifi_enable = result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/awifi_enable");
+		wifi5_enable = result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).(0)_enable");
+		wifiName_5=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).(0)_ssid");
+		wireless_passwd_5=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).(0)_preshared_key"));
+		Guest2G_SSID=result_xml.Get("GetMultipleHNAPsResponse/GetGuestNetworkSettingsResponse/wl(0)_guest(0)_ssid");
+		Guest5G_SSID=result_xml.Get("GetMultipleHNAPsResponse/GetGuestNetworkSettingsResponse/wl(0)_guest(1)_ssid");
+		guest_enalbe=result_xml.Get("GetMultipleHNAPsResponse/GetGuestWLanSettingsResponse/wl(0).(1)_enable");
+		
+		guest_wifi24_crypto=result_xml.Get("GetMultipleHNAPsResponse/GetGuestWLanSettingsResponse/wl(0).(1)_crypto");
+		guest_wifi5_crypto=result_xml.Get("GetMultipleHNAPsResponse/GetGuestWLanSettingsResponse/wl(1).(1)_crypto");
+		if(guest_wifi24_crypto !="none")//根据加密方式来设置访客密码信息
+		{
+			wireless_guest_passwd_24=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetGuestWLanSettingsResponse/wl(0).(1)_preshared_key"));
+		}
+		if(guest_wifi5_crypto !="none")//根据加密方式来设置访客密码信息
+		{
+			wireless_guest_passwd_5=AES_Decrypt128(result_xml.Get("GetMultipleHNAPsResponse/GetGuestWLanSettingsResponse/wl(1).(1)_preshared_key"));
+		}
+		if(unityEnable=="1")
+		{
+			document.getElementById("wifiunityenable").checked = true;
+			document.getElementById("wlan_unity").className = "checkbox_on";
+	
+			var index = "unity";
+			var i = 0;
+			$("#select_encryption_mode_"+index).selectbox();//加密算法下拉菜单初始化
+			//无线功能
+			if(wifi_enable_array_24[i]=="1")
+			{
+				document.getElementById("wifienable_"+index).checked = true;
+				document.getElementById("wlan_status_"+index).className = "checkbox_on";
+				document.getElementById("tr_wireless_function_"+index).style.display = "";
+			}
+			else
+			{
+				document.getElementById("wifienable_"+index).checked = false;
+				document.getElementById("wlan_status_"+index).className = "checkbox_off";
+			}
+			//无线隐身
+			if(hidden_enable_array_24[i]=="1")
+			{
+				document.getElementById("hidden_enable_"+index).checked = true;
+				document.getElementById("hidden_status_"+index).className = "checkbox_on";
+			}
+			else
+			{
+				document.getElementById("hidden_enable_"+index).checked = false;
+				document.getElementById("hidden_status_"+index).className = "checkbox_off";
+			}
+			//无线名称
+			document.getElementById("wifiName_"+index).value=wifiName_array_24[i];
+			
+			//加密模式
+			ChangeEncrytionMode_unity(security_array_24[i][0],"unity",1);
+			document.getElementById("select_security_mode_"+index).value=security_array_24[i][0];
+			
+			//psk加密算法
+			if( security_array_24[i][0] == "psk" || security_array_24[i][0] == "psk2" || security_array_24[i][0] == "psk-mixed" || security_array_24[i][0] == "psk3" || security_array_24[i][0] == "psk3-mixed")
+			{
+				var select_encryption_mode_id = "#select_encryption_mode_"+index;
+				$(select_encryption_mode_id).val(security_array_24[i][2]);
+				$(select_encryption_mode_id).selectbox('detach');
+				$(select_encryption_mode_id).selectbox();
+				
+				//psk3只支持AES加密
+				if(security_array_24[i][0] == "psk3" || security_array_24[i][0] == "psk3-mixed")
+				{
+					$(".option_aestkip").remove();
+					$(".option_tkip").remove();
+				}
+			}
+			
+			//如果是WEP加密模式
+			if(security_array_24[i][0] == "wep-open" || security_array_24[i][0] == "wep-shared")
+			{
+				document.getElementById("select_default_tx_key_"+index).value=security_array_24[i][2];
+				document.getElementById("password1_"+index).value = security_array_24[i][1];
+				document.getElementById("password2_"+index).value = security_array_24[i][1];
+			}
+			else
+			{
+				//无线密码
+				document.getElementById("password1_"+index).value = security_array_24[i][1];
+				document.getElementById("password2_"+index).value = security_array_24[i][1];
+			}
+			//显示或隐藏提示
+			if(document.getElementById("password2_"+index).value.length==0)
+			{
+				document.getElementById("pwdstr1_"+index).style.display="inline";
+				document.getElementById("pwdstr2_"+index).style.display="inline";
+			}
+			else
+			{
+				document.getElementById("pwdstr1_"+index).style.display="none";
+				document.getElementById("pwdstr2_"+index).style.display="none";
+			}
+			
+			var select_encryption_id = "#select_security_mode_"+index;
+			var select_default_tx_key_id = "#select_default_tx_key_"+index;
+			$(select_encryption_id).selectbox('detach');
+			$(select_encryption_id).selectbox();
+			$(select_default_tx_key_id).selectbox('detach');
+			$(select_default_tx_key_id).selectbox();
+			//双频合一开启隐藏SSID1主网络
+			unitypasswordType(0);
+			document.getElementById("wifiuinitycontent").style.display = "";
+			$(".more_ssid_head_wifiunity").show();
+			$(".mainssid_part_ssid_1").hide();
+			
+			//关闭无线开关之后，不可配置无线参数
+			if(wifi_enable_array_24[i] == "0")
+			{
+				WifiConfigParamSetReadonly_unity();
+			}
+			
+			//Agent模式下，此页面不可编辑
+			if(EasyMeshenable == "1" && EasyMeshRole == "2")
+			{
+				WifiConfigParamSetReadonly_unity();
+			}
+		}
+		else
+		{
+			document.getElementById("wifiunityenable").checked = false;
+			document.getElementById("wlan_unity").className = "checkbox_off";
+		}
+			
+			/*2.4G的Get数据部分*/
+			for(var i=0;i<ssid_num;i++)
+			{
+				var index=i+1;
+				$("#select_encryption_mode_24_"+index).selectbox();//加密算法下拉菜单初始化
+				//无线功能
+				if(wifi_enable_array_24[i]=="1")
+				{
+					document.getElementById("wifienable_24_"+index).checked = true;
+					document.getElementById("wlan_status_24_"+index).className = "checkbox_on";
+					document.getElementById("tr_wireless_function_24_"+index).style.display = "";
+				}
+				else
+				{
+					document.getElementById("wifienable_24_"+index).checked = false;
+					document.getElementById("wlan_status_24_"+index).className = "checkbox_off";
+					//document.getElementById("tr_wireless_function_24_"+index).style.display = "none";
+				}
+				//无线隐身
+				if(hidden_enable_array_24[i]=="1")
+				{
+					document.getElementById("hidden_enable_24_"+index).checked = true;
+					document.getElementById("hidden_status_24_"+index).className = "checkbox_on";
+				}
+				else
+				{
+					document.getElementById("hidden_enable_24_"+index).checked = false;
+					document.getElementById("hidden_status_24_"+index).className = "checkbox_off";
+				}
+				//无线名称
+				document.getElementById("wifiName_24_"+index).value=wifiName_array_24[i];
+				
+				//加密模式
+				ChangeEncrytionMode(security_array_24[i][0],"24",index);
+				document.getElementById("select_security_mode_24_"+index).value=security_array_24[i][0];
+				
+				//psk加密算法
+				if( security_array_24[i][0] == "psk" || security_array_24[i][0] == "psk2" || security_array_24[i][0] == "psk-mixed" || security_array_24[i][0] == "psk3" || security_array_24[i][0] == "psk3-mixed")
+				{
+					var select_encryption_mode_id = "#select_encryption_mode_24_"+index;
+					$(select_encryption_mode_id).val(security_array_24[i][2]);
+					$(select_encryption_mode_id).selectbox('detach');
+					$(select_encryption_mode_id).selectbox();
+					
+					//psk3只支持AES加密
+					if(security_array_24[i][0] == "psk3" || security_array_24[i][0] == "psk3-mixed")
+					{
+						$(".option_aestkip").remove();
+						$(".option_tkip").remove();
+					}
+				}
+				
+				//如果是WEP加密模式
+				if(security_array_24[i][0] == "wep-open" || security_array_24[i][0] == "wep-shared")
+				{
+					document.getElementById("select_default_tx_key_24_"+index).value=security_array_24[i][2];
+					document.getElementById("password1_24_"+index).value = security_array_24[i][1];
+					document.getElementById("password2_24_"+index).value = security_array_24[i][1];
+				}
+				else
+				{
+					//无线密码
+					document.getElementById("password1_24_"+index).value = security_array_24[i][1];
+					document.getElementById("password2_24_"+index).value = security_array_24[i][1];
+				}
+				//显示或隐藏提示
+				if(document.getElementById("password2_24_"+index).value.length==0)
+				{
+					document.getElementById("pwdstr1_24_"+index).style.display="inline";
+					document.getElementById("pwdstr2_24_"+index).style.display="inline";
+				}
+				else
+				{
+					document.getElementById("pwdstr1_24_"+index).style.display="none";
+					document.getElementById("pwdstr2_24_"+index).style.display="none";	
+				}
+				
+				var select_encryption_id = "#select_security_mode_24_"+index;
+				var select_default_tx_key_id = "#select_default_tx_key_24_"+index;
+				$(select_encryption_id).selectbox('detach');
+				$(select_encryption_id).selectbox();
+				$(select_default_tx_key_id).selectbox('detach');
+				$(select_default_tx_key_id).selectbox();
+				
+				//杭研--不修改其他SSID，关闭无线开关之后，不可配置无线参数
+				if(i != 0 || wifi_enable_array_24[i] == "0")
+				{
+					WifiConfigParamSetReadonly("24", index);
+				}
+				if(i != 0)
+				{
+					//$("#wlan_status_24_"+index).removeAttr("onclick").css("cursor","default");
+				}
+				
+				//Agent模式下，此页面不可编辑
+				if(EasyMeshenable == "1" && EasyMeshRole == "2")
+				{
+					var type = "24";
+					document.getElementById("easymesh_agent_diabled_tips").style.display = "";
+					WifiConfigParamSetReadonly(type, index);
+				}
+			}
+			
+			/*5G的Get数据部分*/
+			for(var i=0;i<ssid_num;i++)
+			{
+				var index=i+1;
+				$("#select_encryption_mode_5_"+index).selectbox();//加密算法下拉菜单初始化
+				//无线功能
+				if(wifi_enable_array_5[i]=="1")
+				{
+					document.getElementById("wifienable_5_"+index).checked = true;
+					document.getElementById("wlan_status_5_"+index).className = "checkbox_on";
+					document.getElementById("tr_wireless_function_5_"+index).style.display = "";
+				}
+				else
+				{
+					document.getElementById("wifienable_5_"+index).checked = false;
+					document.getElementById("wlan_status_5_"+index).className = "checkbox_off";
+					//document.getElementById("tr_wireless_function_5_"+index).style.display = "none";
+				}
+				//无线隐身
+				if(hidden_enable_array_5[i]=="1")
+				{
+					document.getElementById("hidden_enable_5_"+index).checked = true;
+					document.getElementById("hidden_status_5_"+index).className = "checkbox_on";
+				}
+				else
+				{
+					document.getElementById("hidden_enable_5_"+index).checked = false;
+					document.getElementById("hidden_status_5_"+index).className = "checkbox_off";
+				}
+				//无线名称
+				document.getElementById("wifiName_5_"+index).value=wifiName_array_5[i];
+				
+				//加密模式
+				ChangeEncrytionMode(security_array_5[i][0],"5",index);
+				document.getElementById("select_security_mode_5_"+index).value=security_array_5[i][0];
+				
+				//psk加密算法
+				if( security_array_5[i][0] == "psk" || security_array_5[i][0] == "psk2" || security_array_5[i][0] == "psk-mixed" || security_array_5[i][0] == "psk3" || security_array_5[i][0] == "psk3-mixed")
+				{
+					var select_encryption_mode_id = "#select_encryption_mode_5_"+index;
+					$(select_encryption_mode_id).val(security_array_5[i][2]);
+					$(select_encryption_mode_id).selectbox('detach');
+					$(select_encryption_mode_id).selectbox();
+					
+					//psk3只支持AES加密
+					if(security_array_5[i][0] == "psk3" || security_array_5[i][0] == "psk3-mixed")
+					{
+						$(".option_aestkip").remove();
+						$(".option_tkip").remove();
+					}
+				}
+				
+				//如果是WEP加密模式
+				if(security_array_5[i][0] == "wep-open" || security_array_5[i][0] == "wep-shared")
+				{
+					document.getElementById("select_default_tx_key_5_"+index).value=security_array_5[i][2];
+					document.getElementById("password1_5_"+index).value = security_array_5[i][1];
+					document.getElementById("password2_5_"+index).value = security_array_5[i][1];
+				}
+				else
+				{
+					//无线密码
+					document.getElementById("password1_5_"+index).value = security_array_5[i][1];
+					document.getElementById("password2_5_"+index).value = security_array_5[i][1];
+				}
+				//显示或隐藏提示
+				if(document.getElementById("password2_5_"+index).value.length==0)
+				{
+					document.getElementById("pwdstr1_5_"+index).style.display="inline";
+					document.getElementById("pwdstr2_5_"+index).style.display="inline";
+				}
+				else
+				{
+					document.getElementById("pwdstr1_5_"+index).style.display="none";
+					document.getElementById("pwdstr2_5_"+index).style.display="none";	
+				}
+				
+				var select_encryption_id = "#select_security_mode_5_"+index;
+				var select_default_tx_key_id = "#select_default_tx_key_5_"+index;
+				$(select_encryption_id).selectbox('detach');
+				$(select_encryption_id).selectbox();
+				$(select_default_tx_key_id).selectbox('detach');
+				$(select_default_tx_key_id).selectbox();
+				
+				//杭研移动--不修改其他SSID，关闭无线开关之后，不可配置无线参数
+				if(i != 0 || wifi_enable_array_5[i] == "0")
+				{
+					WifiConfigParamSetReadonly("5", index);
+				}
+				if(i != 0)
+				{
+					//$("#wlan_status_5_"+index).removeAttr("onclick").css("cursor","default");
+				}
+				
+				//Agent模式下，此页面不可编辑
+				if(EasyMeshenable == "1" && EasyMeshRole == "2")
+				{
+					var type = "5";
+					document.getElementById("easymesh_agent_diabled_tips").style.display = "";
+					WifiConfigParamSetReadonly(type, index);
+				}
+			}
+
+			//初始状态为显示密码
+			for(var i=1;i<=ssid_num;i++)
+			{
+				passwordType(0,'24',i);
+				passwordType(0,'5',i);
+			}
+		//}
+		if(unityEnable == "1")
+		{
+			var index = 1;
+			
+			$("#wlan_status_5_"+index).removeAttr("onclick").css("cursor","default");
+			$("#hidden_status_5_"+index).removeAttr("onclick").css("cursor","default");
+			$("#wifiName_5_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+			$("#password1_5_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+			$("#password2_5_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+			$("#div_password1_5_"+index).addClass("readonly_virtual");
+			$("#div_password2_5_"+index).addClass("readonly_virtual");
+			var selector_mode_5 = $("#select_security_mode_5_"+index).next();
+			selector_mode_5.find('a').unbind("click").removeAttr("href");
+			selector_mode_5.addClass("readonly_virtual");
+			var selector_encrption_5 = $("#select_encryption_mode_5_"+index).next();
+			selector_encrption_5.find('a').unbind("click").removeAttr("href");
+			selector_encrption_5.addClass("readonly_virtual");
+			var selector_txkey_5 = $("#select_default_tx_key_5_"+index).next();
+			selector_txkey_5.find('a').unbind("click").removeAttr("href");
+			selector_txkey_5.addClass("readonly_virtual");
+		}
+		
+		var wlanopen_24 = result_xml.Get("GetMultipleHNAPsResponse/GetMasterAdvWLanSettingsResponse/wl(0)_enable");
+		var wlanopen_5 = result_xml.Get("GetMultipleHNAPsResponse/GetMasterAdvWLanSettingsResponse/wl(1)_enable");
+		if(wlanopen_24 == "0" || wlanopen_5 == "0")
+		{
+			document.getElementById("adv_wireless_diabled_tips").style.display = "";
+		}
+		
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+
+
+	} else {
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1) {
+		  alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function crtAuthType(){
+	var new_options=[],new_values=[];
+	new_options = ['Open system','Shared Keys'];
+	new_values  = ['wep-open','wep-shared'];
+	 var u = document.getElementById("SEL_AuthType");
+	for(var i=0;i<new_options.length;i++)
+	{
+	 u.options.add(new Option(new_options[i], new_values[i]))
+	}
+
+}
+
+function crtChannel24()
+{
+	var new_options=[],new_values=[];
+	new_options = ['AUTO','1','2','3','4','5','6','7','8','9','10','11'];
+	new_values  = ['0','1','2','3','4','5','6','7','8','9','10','11'];
+	 var u = document.getElementById("select_channel24");
+	for(var i=0;i<new_options.length;i++)
+	{
+	 u.options.add(new Option(new_options[i], new_values[i]))
+	}
+
+}
+
+function crtChannel()
+{
+	var new_options=[],new_values=[];
+	new_options = ['AUTO','1','2','3','4','5','6','7','8','9','10','11'];
+	new_values  = ['0','1','2','3','4','5','6','7','8','9','10','11'];
+	 var u = document.getElementById("select_channel");
+	for(var i=0;i<new_options.length;i++)
+	{
+	 u.options.add(new Option(new_options[i], new_values[i]))
+	}
+
+}
+
+function hideAll2GErrorInfo()
+{
+	for(var i=1;i<=ssid_num;i++)
+	{
+		document.getElementById("error_ssid_24_"+i).style.display = "none"; 
+		document.getElementById("error_password_24_"+i).style.display = "none"; 
+		$("#passwdstrength_24_"+i).hide();
+	}
+}
+function hideAll5GErrorInfo()
+{
+	for(var i=1;i<=ssid_num;i++)
+	{
+		document.getElementById("error_ssid_5_"+i).style.display = "none"; 
+		document.getElementById("error_password_5_"+i).style.display = "none";
+		$("#passwdstrength_5_"+i).hide();
+	}
+}
+
+function hideAllUnityErrorInfo()
+{
+	document.getElementById("error_ssid_unity").style.display = "none"; 
+	document.getElementById("error_password_unity").style.display = "none";
+	$("#passwdstrength_unity").hide();	
+}
+
+function hideAllDialogErrorInfo()
+{
+	document.getElementById("dialog_error_1").style.display = "none"; 
+	document.getElementById("dialog_error_2").style.display = "none";
+	document.getElementById("dialog_error_3").style.display = "none";
+	document.getElementById("dialog_error_4").style.display = "none";
+	document.getElementById("passwdstrength_dialog").style.display = "none";
+	document.getElementById("passwdstrength_dialog_guest").style.display = "none";
+}
+
+
+function unityBtnSaveClick()
+{
+	var result=unityverifyWirelessSet();
+	if(result)
+	{
+		document.getElementById("saveconfirm2_5G").style.display = "none";
+		document.getElementById("saveconfirmunity").style.display = "";
+		document.getElementById("createPop_ConfigSave").style.display = "";
+	}
+}
+
+function SaveConfirmunity()
+{
+	document.getElementById("createPop_ConfigSave").style.display = "none";
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+		savedataUnity();
+		},
+		error: function() {
+		  document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function savedataUnity()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	UnityData_SetResult_1st();
+}
+
+
+function UnityData_SetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+
+		if (document.getElementById("wifienable_unity").checked == "1")	
+		{	
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", "1");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", "1");
+		}
+		else													
+		{	
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", "0");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", "0");
+		}
+
+		var ssid = document.getElementById("wifiName_unity").value;
+		
+		result_xml.Set("SetMasterWLanSettings/wl(0).(0)_ssid", ssid);
+		result_xml.Set("SetMasterWLanSettings/wl(1).(0)_ssid", ssid);
+
+		var key = document.getElementById("password1_unity").value;
+		
+		//2.4G enc
+		if (key.length == 0) {
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "none");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "none");
+		} else {
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "aestkip");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "aestkip");
+		}
+		
+		var encryptkey = AES_Encrypt128(key);
+		result_xml.Set("SetMasterWLanSettings/wl(0).(0)_preshared_key", encryptkey);
+		result_xml.Set("SetMasterWLanSettings/wl(1).(0)_preshared_key", encryptkey);
+		
+		HNAP.SetXMLAsync("SetMasterWLanSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: UnityData_SetResult_1st");	
+		}	
+	}
+
+}
+
+
+function BtnSaveClick()
+{
+	var result=false;
+	if(unityEnable == "1")
+	{
+		result=unityverifyWirelessSet();
+		if(result==false)
+		{
+			return false;
+		}
+	}
+	for(var i=1;i<=ssid_num;i++)
+	{
+		result=verifyWirelessSet(i);
+		if(result==false)
+		{
+			break;
+		}
+	}
+	if(result)
+	{
+		document.getElementById("saveconfirmunity").style.display = "none";
+	    document.getElementById("save").style.display = "none";
+		//Get原始数据为开启，用户点击了关闭之后提示“即将关闭wifi”
+		var close_wifi_flag = false;
+		for(var i=0;i<ssid_num;i++)
+		{
+			var wifi_close_24 = document.getElementById("wifienable_24_"+(i+1)).checked;
+			if(wifi_enable_array_24[i] == "1" && wifi_close_24 == false)
+			{
+				close_wifi_flag = true;
+				break;
+			}
+			var wifi_close_5 = document.getElementById("wifienable_5_"+(i+1)).checked;
+			if(wifi_enable_array_5[i] == "1" && wifi_close_5 == false)
+			{
+				close_wifi_flag = true;
+				break;
+			}
+		}
+		if(close_wifi_flag == true)
+		{
+			document.getElementById("close-wifi1").style.display = "";
+			document.getElementById("close-wifi2").style.display = "";
+		}
+		else
+		{
+			document.getElementById("close-wifi1").style.display = "none";
+			document.getElementById("close-wifi2").style.display = "none";
+			document.getElementById("save").style.display = "";
+		}
+		document.getElementById("saveconfirm2_5G").style.display = "";
+		document.getElementById("createPop_ConfigSave").style.display = "";
+	}
+}
+
+function SaveConfirm()
+{
+	document.getElementById("createPop_ConfigSave").style.display = "none";
+	CheckConnectionStatus();
+}
+
+function SaveCancel()
+{
+	document.getElementById("createPop_ConfigSave").style.display = "none";
+}
+
+function DialogverifyWirelessSet()//验证用户输入设置   双频合一
+{
+	
+	hideAllDialogErrorInfo();
+	var wifi2GNameValue=$("#dialog_ssid").val();
+	var wifi2GPasswordValue=$("#password1_dialog").val();
+	var result2GSSID=verifySSID(wifi2GNameValue);//验证双频合一 SSID
+	
+	
+	var guestwifi2GNameValue=$("#dialog_guest_ssid").val();
+	var guestwifi2GPasswordValue=$("#password1_guest_dialog").val();
+	var guestresult2GSSID=verifySSID(guestwifi2GNameValue);//验证双频合一 SSID
+
+	switch(result2GSSID)////SSID
+		{
+			case ERR_SSID_NULL:
+				showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameEmpty"));
+				return false;
+			case ERR_SSID_SPACE:
+				showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameSpace"));
+				return false;
+			case ERR_SSID_IVALID:
+				showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameInvalid"));
+				return false;
+			case ERR_SSID_LEN:
+				showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameLength"));
+				return false;
+			default:
+				if(guest_enalbe=="1")
+				{
+					if(guestwifi2GNameValue == wifi2GNameValue)
+					{
+						showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameSameGuest"));
+						return false;
+					}
+				}
+				else if(Guest2G_SSID == wifi2GNameValue || Guest5G_SSID == wifi2GNameValue)
+				{
+					showErr("dialog_error_1","dialog_errorinfo_1",I18N("j","Err_Wireless_UnityNameSameGuest"));
+					return false;
+				}
+				break;
+		}
+		if(""!=wifi2GPasswordValue)
+		{
+			if(!checkDoubleByteStr(wifi2GPasswordValue))//验证双频合一 Password是否有双字节
+			{
+				if(CORRECT!=checkInputStr(wifi2GPasswordValue) || !isKeyboardInput(wifi2GPasswordValue))
+				{
+					showErr("dialog_error_2","dialog_errorinfo_2",I18N("j","Err_Wireless_UnityPwdInvalid"));//存在非键盘输入字符和空格符
+					return false;
+				}
+				if(!checkInputLength(wifi2GPasswordValue,8,63))
+				{
+					showErr("dialog_error_2","dialog_errorinfo_2",I18N("j","Err_Wireless_UnityPwdLength"));//双频合一 密码长度错误
+					return false;
+				}
+			}
+			else 
+			{
+				showErr("dialog_error_2","dialog_errorinfo_2",I18N("j","Err_Wireless_UnityPwdInvalid"));//存在双字节字符
+				return false;
+			}			
+		}
+		
+		if(guest_enalbe=="1")
+		{
+		
+			switch(guestresult2GSSID)////SSID
+		{
+			case ERR_SSID_NULL:
+				showErr("dialog_error_3","dialog_errorinfo_3",I18N("j","Err_Guest_NameEmpty"));
+				return false;
+			case ERR_SSID_SPACE:
+				showErr("dialog_error_3","dialog_errorinfo_3",I18N("j","Err_Guest_NameSpace"));
+				return false;
+			case ERR_SSID_IVALID:
+				showErr("dialog_error_3","dialog_errorinfo_3",I18N("j","Err_Guest_NameInvalid"));
+				return false;
+			case ERR_SSID_LEN:
+				showErr("dialog_error_3","dialog_errorinfo_3",I18N("j","Err_Guest_NameLength"));
+				return false;
+			default:
+				if(guestwifi2GNameValue == wifi2GNameValue)
+				{
+					showErr("dialog_error_3","dialog_errorinfo_3",I18N("j","Err_Guest_NameSameWireless"));
+					return false;
+				}
+				break;
+		}
+		if(""!=guestwifi2GPasswordValue)
+		{
+			if(!checkDoubleByteStr(wifi2GPasswordValue))//验证双频合一 Password是否有双字节
+			{
+				if(CORRECT!=checkInputStr(guestwifi2GPasswordValue) || !isKeyboardInput(guestwifi2GPasswordValue))
+				{
+					showErr("dialog_error_4","dialog_errorinfo_4",I18N("j","Err_Guest_PwdInvalid"));//存在非键盘输入字符和空格符
+					return false;
+				}
+				if(!checkInputLength(guestwifi2GPasswordValue,8,63))
+				{
+					showErr("dialog_error_4","dialog_errorinfo_4",I18N("j","Err_Guest_PwdLength"));//双频合一 密码长度错误
+					return false;
+				}
+			}
+			else 
+			{
+				showErr("dialog_error_4","dialog_errorinfo_4",I18N("j","Err_Guest_PwdInvalid"));//存在双字节字符
+				return false;
+			}			
+		}		
+		
+		}
+
+
+	return true;
+}
+
+function unityverifyWirelessSet()//验证用户输入设置   双频合一
+{
+	hideAllUnityErrorInfo();
+	var wifi2GNameValue=$("#wifiName_unity").val();
+	var wifi2GPasswordValue=$("#password1_unity").val();
+	var result2GSSID=verifySSID(wifi2GNameValue);//验证双频合一 SSID
+	if((awifi_enable == "1")&&(wifi_enable_array_24[0] == "1"))
+	{
+		if((wifi2GNameValue.toLowerCase() != "awifi") && (wifi2GNameValue.substr(0,6).toLowerCase() != "awifi-"))
+			result2GSSID = "ERR_SSID_PREFIX";
+	}
+	if(document.getElementById("wifienable_unity").checked==true)
+	{
+		switch(result2GSSID)////SSID
+		{
+			case "ERR_SSID_PREFIX":
+				showErr("error_ssid_unity","errorinfo_ssid_unity","Err_Wireless_aWiFi_SSID_Unity");
+				return false;
+			case ERR_SSID_NULL:
+				showErr("error_ssid_unity","errorinfo_ssid_unity",I18N("j","Err_Wireless_UnityNameEmpty"));
+				return false;
+			case ERR_SSID_SPACE:
+				showErr("error_ssid_unity","errorinfo_ssid_unity",I18N("j","Err_Wireless_UnityNameSpace"));
+				return false;
+			case ERR_SSID_IVALID:
+				showErr("error_ssid_unity","errorinfo_ssid_unity",I18N("j","Err_Wireless_UnityNameInvalid"));
+				return false;
+			case ERR_SSID_LEN:
+				showErr("error_ssid_unity","errorinfo_ssid_unity",I18N("j","Err_Wireless_UnityNameLength"));
+				return false;
+			default:
+				break;
+		}
+		var crypto24 = $("#select_security_mode_unity").val();
+		switch(crypto24)
+		{
+			case "wep-open":
+			case "wep-shared":
+				if(wifi2GPasswordValue == "")
+				{
+					showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wireless_Wep_Format"));
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi2GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi2GPasswordValue))
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi2GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GSpace"));//存在空格符
+						return false;
+					}
+					else if(wifi2GPasswordValue.length!=5 && wifi2GPasswordValue.length!=10 && wifi2GPasswordValue.length!=13 && wifi2GPasswordValue.length!=26)
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wireless_Wep_Format"));
+						return false;
+					}
+					else if(wifi2GPasswordValue.length == 10 && !checkStrAllHex(wifi2GPasswordValue))
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wireless_Wep_Format_Not_Hex10"));//存在非十六进制字符
+						return false;
+					}
+					else if(wifi2GPasswordValue.length == 26 && !checkStrAllHex(wifi2GPasswordValue))
+					{
+
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wireless_Wep_Format_Not_Hex26"));
+						return false;
+					}
+				}
+				else 
+				{
+					showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			case "psk":
+			case "psk2":
+			case "psk3":
+			case "psk-mixed":
+			case "psk3-mixed":
+				if(wifi2GPasswordValue == "")
+				{
+					showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GLength"));//2.4G密码长度错误
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi2GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi2GPasswordValue))
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi2GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GSpace"));//存在空格符
+						return false;
+					}
+					else if(!checkInputLength(wifi2GPasswordValue,8,63))
+					{
+						showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GLength"));//2.4G密码长度错误
+						return false;
+					}
+				}
+				else
+				{
+					showErr("error_password_unity","errorinfo_password_unity",I18N("j","Err_Wizard_Pwd2GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			default:
+				break;
+		}
+	}
+
+	return true;
+}
+
+function verifyWirelessSet(id)//验证用户输入设置
+{
+	
+	hideAll2GErrorInfo();
+	var wifi2GNameValue=$("#wifiName_24_"+id).val();
+	var wifi2GPasswordValue=$("#password1_24_"+id).val();
+	var result2GSSID=verifySSID(wifi2GNameValue);//验证2.4G SSID
+	if((awifi_enable == "1")&&(wifi_enable_array_24[id-1] == "1"))
+	{
+		if((wifi2GNameValue.toLowerCase() != "awifi") && (wifi2GNameValue.substr(0,6).toLowerCase() != "awifi-"))
+			result2GSSID = "ERR_SSID_PREFIX";
+	}
+	
+	hideAll5GErrorInfo();
+	var wifi5GNameValue=$("#wifiName_5_"+id).val();
+	var wifi5GPasswordValue=$("#password1_5_"+id).val();
+	var result5GSSID=verifySSID(wifi5GNameValue);//验证5G SSID
+	if((awifi_enable == "1")&&(wifi_enable_array_5[id-1] == "1"))
+	{
+		if((wifi5GNameValue.toLowerCase() != "awifi") && (wifi5GNameValue.substr(0,6).toLowerCase() != "awifi-"))
+			result5GSSID = "ERR_SSID_PREFIX";
+	}
+	
+	//if(document.getElementById("wifienable_24_1").checked==true)
+	//{
+		switch(result2GSSID)////SSID
+		{
+			case "ERR_SSID_PREFIX":
+				showErr("error_ssid_24_"+id,"errorinfo_ssid_24_"+id,"Err_Wireless_aWiFi_SSID_24");
+				return false;
+			case ERR_SSID_NULL:
+				showErr("error_ssid_24_"+id,"errorinfo_ssid_24_"+id,I18N("j","Err_Wireless_Name2GEmpty"));
+				return false;
+			case ERR_SSID_SPACE:
+				showErr("error_ssid_24_"+id,"errorinfo_ssid_24_"+id,I18N("j","Err_Wireless_Name2GSpace"));
+				return false;
+			case ERR_SSID_IVALID:
+				showErr("error_ssid_24_"+id,"errorinfo_ssid_24_"+id,I18N("j","Err_Wireless_Name2GInvalid"));
+				return false;
+			case ERR_SSID_LEN:
+				showErr("error_ssid_24_"+id,"errorinfo_ssid_24_"+id,I18N("j","Err_Wireless_Name2GLength"));
+				return false;
+			default:
+				break;
+		}
+		
+		var crypto24 = $("#select_security_mode_24_"+id).val();
+		switch(crypto24)
+		{
+			case "wep-open":
+			case "wep-shared":
+				if(wifi2GPasswordValue == "")
+				{
+					showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Wep_Format"));
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi2GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi2GPasswordValue))
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi2GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GSpace"));//存在空格符
+						return false;
+					}
+					else if(wifi2GPasswordValue.length!=5 && wifi2GPasswordValue.length!=10 && wifi2GPasswordValue.length!=13 && wifi2GPasswordValue.length!=26)
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Wep_Format"));
+						return false;
+					}
+					else if(wifi2GPasswordValue.length == 10 && !checkStrAllHex(wifi2GPasswordValue))
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Wep_Format_Not_Hex10"));//存在非十六进制字符
+						return false;
+					}
+					else if(wifi2GPasswordValue.length == 26 && !checkStrAllHex(wifi2GPasswordValue))
+					{
+
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Wep_Format_Not_Hex26"));
+						return false;
+					}
+				}
+				else 
+				{
+					showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			case "psk":
+			case "psk2":
+			case "psk3":
+			case "psk-mixed":
+			case "psk3-mixed":
+				if(wifi2GPasswordValue == "")
+				{
+					showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GLength"));//2.4G密码长度错误
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi2GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi2GPasswordValue))
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi2GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GSpace"));//存在空格符
+						return false;
+					}
+					else if(!checkInputLength(wifi2GPasswordValue,8,63))
+					{
+						showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GLength"));//2.4G密码长度错误
+						return false;
+					}
+				}
+				else
+				{
+					showErr("error_password_24_"+id,"errorinfo_password_24_"+id,I18N("j","Err_Wireless_Pwd2GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			default:
+				break;
+		}
+	//}
+	
+	//if(document.getElementById("wifienable_5_1").checked==true)
+	//{
+
+		switch(result5GSSID)//// 5G SSID
+		{
+			case "ERR_SSID_PREFIX":
+				showErr("error_ssid_5_"+id,"errorinfo_ssid_5_"+id,"Err_Wireless_aWiFi_SSID_5");
+				return false;
+			case ERR_SSID_NULL:
+				showErr("error_ssid_5_"+id,"errorinfo_ssid_5_"+id,I18N("j","Err_Wireless_Name5GEmpty"));
+				return false;
+			case ERR_SSID_SPACE:
+				showErr("error_ssid_5_"+id,"errorinfo_ssid_5_"+id,I18N("j","Err_Wireless_Name5GSpace"));
+				return false;
+			case ERR_SSID_IVALID:
+				showErr("error_ssid_5_"+id,"errorinfo_ssid_5_"+id,I18N("j","Err_Wireless_Name5GInvalid"));
+				return false;
+			case ERR_SSID_LEN:
+				showErr("error_ssid_5_"+id,"errorinfo_ssid_5_"+id,I18N("j","Err_Wireless_Name5GLength"));
+				return false;
+			default:
+				break;
+		}
+		
+		var crypto5 = $("#select_security_mode_5_"+id).val();
+		switch(crypto5)
+		{
+			case "wep-open":
+			case "wep-shared":
+				if(wifi5GPasswordValue == "")
+				{
+					showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Wep_Format"));
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi5GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi5GPasswordValue))
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi5GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GSpace"));//存在空格符
+						return false;
+					}
+					else if(wifi5GPasswordValue.length!=5 && wifi5GPasswordValue.length!=10 && wifi5GPasswordValue.length!=13 && wifi5GPasswordValue.length!=26)
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Wep_Format"));
+						return false;
+					}
+					else if(wifi5GPasswordValue.length == 10 && !checkStrAllHex(wifi5GPasswordValue))
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Wep_Format_Not_Hex10"));//存在非十六进制字符
+						return false;
+					}
+					else if(wifi5GPasswordValue.length == 26 && !checkStrAllHex(wifi5GPasswordValue))
+					{
+
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Wep_Format_Not_Hex26"));
+						return false;
+					}
+				}
+				else 
+				{
+					showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			case "psk":
+			case "psk2":
+			case "psk3":
+			case "psk-mixed":
+			case "psk3-mixed":
+				if(wifi5GPasswordValue == "")
+				{
+					showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GLength"));//2.4G密码长度错误
+					return false;
+				}
+				else if(!checkDoubleByteStr(wifi5GPasswordValue))//验证Password是否有双字节
+				{
+					if(!isKeyboardInput(wifi5GPasswordValue))
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GInvalid"));//存在非键盘输入字符
+						return false;
+					}
+					else if(checkInputStr(wifi5GPasswordValue) == ERR_INPUT_INVALID)
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GSpace"));//存在空格符
+						return false;
+					}
+					else if(!checkInputLength(wifi5GPasswordValue,8,63))
+					{
+						showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GLength"));//2.4G密码长度错误
+						return false;
+					}
+				}
+				else
+				{
+					showErr("error_password_5_"+id,"errorinfo_password_5_"+id,I18N("j","Err_Wireless_Pwd5GInvalid"));//存在双字节字符
+					return false;
+				}
+				break;
+			default:
+				break;
+		}
+	//}
+	return true;
+}
+function CheckConnectionStatus() 
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+		SetXML();
+		},
+		error: function() {
+		  document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+
+}
+function SetXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	SetResult_1st();
+}
+
+//代码中暂时未加入数据有效性检查，直接设置下去，后面需要调整
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+	setTimeout("TimeoutInfo()",90*1000);
+		/*2.4G部分*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			var index=i+1;
+			if(index == 1 && unityEnable == "1")//如果开启双频优选，2.4G设置为双频优选的无线配置
+			{
+				continue;
+			}
+			// Enable 2.4G
+			if (document.getElementById("wifienable_24_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_enable", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_enable", "0");	}
+			
+			//hidden 2.4G
+			if (document.getElementById("hidden_enable_24_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_hidden", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_hidden", "0");	}
+			
+			// 2.4G SSID
+			var ssid24 = document.getElementById("wifiName_24_"+index).value;
+			result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_ssid", ssid24);
+			
+			//2.4G crypto
+			var crypto = document.getElementById("select_security_mode_24_"+index).value;
+			result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_crypto", crypto);
+			
+			//2.4G key
+			var key24 = document.getElementById("password1_24_"+index).value;
+			if(crypto != "none")
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					//2.4G wep模式
+					var wepkeyindex = document.getElementById("select_default_tx_key_24_"+index).value;
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_wepkeyindex", wepkeyindex);
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_wepkey", AES_Encrypt128(key24));
+				}
+				else
+				{
+					//2.4G 加密算法
+					var encryptype_mode_24 = $("#select_encryption_mode_24_"+index).val();//获取加密算法下拉菜单值
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_encryptype",encryptype_mode_24);
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_preshared_key", AES_Encrypt128(key24));
+				}
+			}
+		}
+		
+		/*5G部分*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			var index=i+1;
+			if(index == 1 && unityEnable == "1")//如果开启双频优选，5G和2.4G的无线设置为双频合一的配置
+			{
+				continue;
+			}
+			// Enable 5G
+			if (document.getElementById("wifienable_5_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_enable", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_enable", "0");	}
+			
+			//hidden 5G
+			if (document.getElementById("hidden_enable_5_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_hidden", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_hidden", "0");	}
+			
+			// 5G SSID
+			var ssid5 = document.getElementById("wifiName_5_"+index).value;
+			result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_ssid", ssid5);
+			
+			//5G crypto
+			var crypto = document.getElementById("select_security_mode_5_"+index).value;
+			result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_crypto", crypto);
+			
+			//5G key
+			var key5 = document.getElementById("password1_5_"+index).value;
+			if(crypto != "none")
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					//5G wep模式
+					var wepkeyindex = document.getElementById("select_default_tx_key_5_"+index).value;
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_wepkeyindex", wepkeyindex);
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_wepkey", AES_Encrypt128(key5));
+				}
+				else
+				{
+					//5G 加密算法
+					var encryptype_mode_5 = $("#select_encryption_mode_5_"+index).val();//获取加密算法下拉菜单值
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_encryptype",encryptype_mode_5);
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_preshared_key", AES_Encrypt128(key5));
+				}
+			}
+		}
+		
+		if(unityEnable == "1")//如果开启双频优选，5G和2.4G的无线设置为双频合一的配置
+		{
+			var wifi_id = "_unity";//同步的频段数据
+			for(var i=0; i<2; i++)
+			{
+				var wifi_index = i;//2.4G和5G第一个ssid
+				if (document.getElementById("wifienable"+wifi_id).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_enable", "1");	}
+				else{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_enable", "0");	}
+				
+				//hidden 5G
+				if (document.getElementById("hidden_enable"+wifi_id).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_hidden", "1");	}
+				else{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_hidden", "0");	}
+				
+				// 5G SSID
+				var ssid5 = document.getElementById("wifiName"+wifi_id).value;
+				result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_ssid", ssid5);
+				
+				//5G crypto
+				var crypto = document.getElementById("select_security_mode"+wifi_id).value;
+				result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_crypto", crypto);
+				
+				//5G key
+				var key5 = document.getElementById("password1"+wifi_id).value;
+				if(crypto != "none")
+				{
+					if(crypto == "wep-open" || crypto == "wep-shared")
+					{
+						//5G wep模式
+						var wepkeyindex = document.getElementById("select_default_tx_key"+wifi_id).value;
+						result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_wepkeyindex", wepkeyindex);
+						result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_wepkey", AES_Encrypt128(key5));
+					}
+					else
+					{
+						//5G 加密算法
+						var encryptype_mode_5 = $("#select_encryption_mode"+wifi_id).val();//获取加密算法下拉菜单值
+						result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_encryptype",encryptype_mode_5);
+						result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_preshared_key", AES_Encrypt128(key5));
+					}
+				}
+			}
+		}
+
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetMasterWLanSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+//点击按钮关闭2.4G和5G无线网络的下发数据方法
+function CheckConnectionStatus_Close() 
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+		SetXML_Close();
+		},
+		error: function() {
+		  document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+
+}
+function SetXML_Close() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	SetResult_1st_Close();
+}
+function SetResult_1st_Close() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+	setTimeout("TimeoutInfo()",90*1000);
+		/*2.4G部分*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			var index=i+1;
+			// Enable 2.4G
+			if (document.getElementById("wifienable_24_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_enable", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_enable", "0");	}
+			
+			//hidden 2.4G
+			if (document.getElementById("hidden_enable_24_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_hidden", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_hidden", "0");	}
+			
+			// 2.4G SSID
+			var ssid24 =  wifiName_array_24[i];
+			result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_ssid", ssid24);
+			
+			//2.4G crypto
+			var crypto = security_array_24[i][0];
+			result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_crypto", crypto);
+			
+			//2.4G key
+			if(crypto != "none")
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					//2.4G wep模式
+					var wepkeyindex = security_array_24[i][2];
+					var wepkey = security_array_24[i][1];
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_wepkeyindex", wepkeyindex);
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_wepkey", AES_Encrypt128(wepkey));
+				}
+				else
+				{
+					//2.4G 加密算法
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_encryptype",security_array_24[i][2]);
+					var key24 = security_array_24[i][1];
+					result_xml.Set("SetMasterWLanSettings/wl(0).("+i+")_preshared_key", AES_Encrypt128(key24));
+				}
+			}
+		}
+		
+		/*5G部分*/
+		for(var i=0;i<ssid_num;i++)
+		{
+			var index=i+1;
+			if(index == 1 && unityEnable == "1")//如果开启双频优选，5G同步2.4G的无线配置
+			{
+				continue;
+			}
+			// Enable 5G
+			if (document.getElementById("wifienable_5_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_enable", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_enable", "0");	}
+			
+			//hidden 5G
+			if (document.getElementById("hidden_enable_5_"+index).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_hidden", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_hidden", "0");	}
+			
+			// 5G SSID
+			var ssid5 =  wifiName_array_5[i];
+			result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_ssid", ssid5);
+			
+			//5G crypto
+			var crypto = security_array_5[i][0];
+			result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_crypto", crypto);
+			
+			//5G key
+			if(crypto != "none")
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					//5G wep模式
+					var wepkeyindex = security_array_5[i][2];
+					var wepkey = security_array_5[i][1];
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_wepkeyindex", wepkeyindex);
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_wepkey", AES_Encrypt128(wepkey));
+				}
+				else
+				{
+					//5G 加密算法
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_encryptype",security_array_5[i][2]);
+					var key5 = security_array_5[i][1];
+					result_xml.Set("SetMasterWLanSettings/wl(1).("+i+")_preshared_key", AES_Encrypt128(key5));
+				}
+			}
+		}
+		
+		if(unityEnable == "1")//如果开启双频优选，5G同步2.4G的无线配置
+		{
+			var wifi_id = "_24_1";//同步的频段数据
+			var wifi_index = "1";//5G
+			// Enable 5G
+			if (document.getElementById("wifienable"+wifi_id).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_enable", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_enable", "0");	}
+			
+			//hidden 5G
+			if (document.getElementById("hidden_enable"+wifi_id).checked == "1")	{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_hidden", "1");	}
+			else{	result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_hidden", "0");	}
+			
+			// 5G SSID
+			var ssid5 =  wifiName_array_24[0];
+			result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_ssid", ssid5);
+			
+			//5G crypto
+			var crypto = security_array_24[0][0];
+			result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_crypto", crypto);
+			
+			//5G key
+			if(crypto != "none")
+			{
+				if(crypto == "wep-open" || crypto == "wep-shared")
+				{
+					//5G wep模式
+					var wepkeyindex = security_array_24[0][2];
+					var wepkey = security_array_24[0][1];
+					result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_wepkeyindex", wepkeyindex);
+					result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_wepkey", AES_Encrypt128(wepkey));
+				}
+				else
+				{
+					//5G 加密算法
+					result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_encryptype",security_array_24[0][2]);
+					var key5 = security_array_24[0][1];
+					result_xml.Set("SetMasterWLanSettings/wl("+wifi_index+").(0)_preshared_key", AES_Encrypt128(key5));
+				}
+			}
+		}
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetMasterWLanSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st_Close");	
+		}	
+	}
+}
+
+
+function TimeoutInfo()
+{
+	if(!document.getElementById("wifienable_24_1").checked && !document.getElementById("wifienable_5_1").checked)//关闭
+	{
+		//document.getElementById("saveResultInfo").innerHTML = "如果需要开启无线功能，请通过有线设备连接路由器";
+		document.getElementById("saveResultInfo").innerHTML = I18N("j","Wireless_Wire_Connect");
+	}
+	document.getElementById("MessageWifiFinish").style.display="";
+	document.getElementById("CreatePopAlertMessage").style.display="none";
+
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetMasterWLanSettingsResponse/SetMasterWLanSettingsResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1*1000);
+	} 
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished() {
+	window.location.reload();
+}
+
+$(document).ready( function() {
+	basiccontainerminiheigh();
+	document.getElementById("content").style.display="none";
+	if($.cookie("work_mode") == "repeater"){
+		$("#show_more").hide();
+	}
+	document.getElementById("CreateOnloadMessage").style.display="";
+	GetXML();
+	checkTimeout();
+
+	//当按tab输入Wifi密码时，提示消失
+	$("#password1_24_1").bind('input propertychange',function(){
+		document.getElementById("pwdstr1_24_1").style.display = "none";
+	});
+	$("#password2_24_1").bind('input propertychange',function(){
+		document.getElementById("pwdstr2_24_1").style.display = "none";
+	});
+	$("#password1_5").bind('input propertychange',function(){
+		document.getElementById("pwdstr5_1").style.display = "none";
+	});
+	$("#password2_5").bind('input propertychange',function(){
+		document.getElementById("pwdstr5_2").style.display = "none";
+	});
+	$("#password1_unity").bind('input propertychange',function(){
+		document.getElementById("pwdstr1_unity").style.display = "none";
+	});
+	$("#password2_unity").bind('input propertychange',function(){
+		document.getElementById("pwdstr2_unity").style.display = "none";
+	});
+	/*1*/
+	document.getElementById("password1_24_1").onclick = function()
+	{
+		document.getElementById("pwdstr1_24_1").style.display = "none";
+	};
+	document.getElementById("password1_24_1").onblur = function()
+	{
+		document.getElementById("password2_24_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_24_1").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_24_1").onclick = function()
+	{
+		document.getElementById("pwdstr2_24_1").style.display = "none";
+	};
+	document.getElementById("password2_24_1").onblur = function()
+	{
+		document.getElementById("password1_24_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_24_1").style.display = "inline";
+		}
+	};
+	/*2*/
+	document.getElementById("password1_24_2").onclick = function()
+	{
+		document.getElementById("pwdstr1_24_2").style.display = "none";
+	};
+	document.getElementById("password1_24_2").onblur = function()
+	{
+		document.getElementById("password2_24_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_24_2").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_24_2").onclick = function()
+	{
+		document.getElementById("pwdstr2_24_2").style.display = "none";
+	};
+	document.getElementById("password2_24_2").onblur = function()
+	{
+		document.getElementById("password1_24_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_24_2").style.display = "inline";
+		}
+	};
+	/*3*/
+	document.getElementById("password1_24_3").onclick = function()
+	{
+		document.getElementById("pwdstr1_24_3").style.display = "none";
+	};
+	document.getElementById("password1_24_3").onblur = function()
+	{
+		document.getElementById("password2_24_3").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_24_3").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_24_3").onclick = function()
+	{
+		document.getElementById("pwdstr2_24_3").style.display = "none";
+	};
+	document.getElementById("password2_24_3").onblur = function()
+	{
+		document.getElementById("password1_24_3").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_24_3").style.display = "inline";
+		}
+	};
+	/*5G 1*/
+	document.getElementById("password1_5_1").onclick = function()
+	{
+		document.getElementById("pwdstr1_5_1").style.display = "none";
+	};
+	document.getElementById("password1_5_1").onblur = function()
+	{
+		document.getElementById("password2_5_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_5_1").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_5_1").onclick = function()
+	{
+		document.getElementById("pwdstr2_5_1").style.display = "none";
+	};
+	document.getElementById("password2_5_1").onblur = function()
+	{
+		document.getElementById("password1_5_1").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_5_1").style.display = "inline";
+		}
+	};
+	/*5G 2*/
+	document.getElementById("password1_5_2").onclick = function()
+	{
+		document.getElementById("pwdstr1_5_2").style.display = "none";
+	};
+	document.getElementById("password1_5_2").onblur = function()
+	{
+		document.getElementById("password2_5_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_5_2").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_5_2").onclick = function()
+	{
+		document.getElementById("pwdstr2_5_2").style.display = "none";
+	};
+	document.getElementById("password2_5_2").onblur = function()
+	{
+		document.getElementById("password1_5_2").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_5_2").style.display = "inline";
+		}
+	};
+	/*5G 3*/
+	document.getElementById("password1_5_3").onclick = function()
+	{
+		document.getElementById("pwdstr1_5_3").style.display = "none";
+	};
+	document.getElementById("password1_5_3").onblur = function()
+	{
+		document.getElementById("password2_5_3").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_5_3").style.display = "inline";
+		}
+	};
+	document.getElementById("password2_5_3").onclick = function()
+	{
+		document.getElementById("pwdstr2_5_3").style.display = "none";
+	};
+	document.getElementById("password2_5_3").onblur = function()
+	{
+		document.getElementById("password1_5_3").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_5_3").style.display = "inline";
+		}
+	};
+	//双频合一
+	document.getElementById("password1_unity").onclick = function()
+	{
+		document.getElementById("pwdstr1_unity").style.display = "none";
+	};
+	document.getElementById("password1_unity").onblur = function()
+	{
+		document.getElementById("password2_unity").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr1_unity").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password2_unity").onclick = function()
+	{
+		document.getElementById("pwdstr2_unity").style.display = "none";
+	};
+	document.getElementById("password2_unity").onblur = function()
+	{
+		document.getElementById("password1_unity").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstr2_unity").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password1_dialog").onclick = function()
+	{
+		document.getElementById("pwdstrdialog_1").style.display = "none";
+	};
+	document.getElementById("password1_dialog").onblur = function()
+	{
+		document.getElementById("password2_dialog").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstrdialog_1").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password2_dialog").onclick = function()
+	{
+		document.getElementById("pwdstrdialog_2").style.display = "none";
+	};
+	document.getElementById("password2_dialog").onblur = function()
+	{
+		document.getElementById("password1_dialog").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstrdialog_2").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password1_guest_dialog").onclick = function()
+	{
+		document.getElementById("pwdstrdialogguest_1").style.display = "none";
+	};
+	document.getElementById("password1_guest_dialog").onblur = function()
+	{
+		document.getElementById("password2_guest_dialog").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstrdialogguest_1").style.display = "inline";
+		}
+	};
+	
+	document.getElementById("password2_guest_dialog").onclick = function()
+	{
+		document.getElementById("pwdstrdialogguest_2").style.display = "none";
+	};
+	document.getElementById("password2_guest_dialog").onblur = function()
+	{
+		document.getElementById("password1_guest_dialog").value=this.value;
+		if (this.value.length == 0)
+		{
+			document.getElementById("pwdstrdialogguest_2").style.display = "inline";
+		}
+	};	
+	
+	document.getElementById("savebutton").value = I18N("j","Commom_Save");//保存
+	document.getElementById("unitysavebutton").value = I18N("j","Commom_Save");//保存
+	document.getElementById("saveconfirm2_5G").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("saveconfirmunity").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("clowifyconfirm2g").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("clowifyconfirm5g").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("clowifyconfirmunity").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("saveunityenable").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("save_unityconfig_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("close_unityenable_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("save_unityconfig_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("close_wifi2g_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("close_wifi5g_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("close_wifiunity_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("save_unity_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_close_unity_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_close_unity_confirm").value = I18N("j","Commom_Confirm");//确认
+	$(".option_none").html(I18N("j","Wireless_Crypto_None"));//不加密
+	
+	if(G_Language == "en-us")
+	{
+		$("#div_close_wifi").css({"height":"385px"});
+		$("#save_wifi_setting").css({"height":"385px"});
+		$("#unityDisabletip").css({"padding-left":"55px","padding-right":"55px","text-align":"justify"});
+	}
+	
+	/*
+	if($.cookie("work_mode") == "repeater")
+	{
+		$(".table_repeater").hide();//中继模式只显示一个SSID
+	}
+	*/
+	
+	if(typeof($.cookie("more_wireless")) != "undefined" && $.cookie("more_wireless") == "more"&&($.cookie("work_mode") !="repeater"))
+	{
+		$("#div_more_content").show();//如果用户查看了更多SSID，刷新时仍显示更多部分
+		$("#show_more").hide();
+		$("#hide_more").show();
+	}
+});
+	
+function passwordType(tag,type,id)
+{
+	var div_password1_id="div_password1_"+type+"_"+id;
+	var div_password2_id="div_password2_"+type+"_"+id;
+	var password1_id="password1_"+type+"_"+id;
+	var password2_id="password2_"+type+"_"+id;
+	var pwdstr1_id="pwdstr1_"+type+"_"+id;
+	var pwdstr2_id="pwdstr2_"+type+"_"+id;
+	
+	if(tag==0)//显示密码
+	{
+		document.getElementById(div_password1_id).style.display="none";
+		document.getElementById(div_password2_id).style.display="";
+		if (document.getElementById(password2_id).value.length == 0)
+		{
+			document.getElementById(pwdstr2_id).style.display = "inline";
+		}
+		else
+		{
+			document.getElementById(pwdstr2_id).style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById(div_password1_id).style.display="";
+		document.getElementById(div_password2_id).style.display="none";
+		if (document.getElementById(password1_id).value.length == 0)
+		{
+			document.getElementById(pwdstr1_id).style.display = "inline";
+		}
+		else
+		{
+			document.getElementById(pwdstr1_id).style.display = "none";
+		}
+	}
+	
+}
+
+function dialogpasswordType(tag)
+{
+	if(tag==0)//显示密码
+	{
+		document.getElementById("div_password1_dialog").style.display="none";
+		document.getElementById('div_password2_dialog').style.display="";
+		if (document.getElementById("password2_dialog").value.length == 0)
+		{
+			document.getElementById("pwdstrdialog_2").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstrdialog_2").style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById("div_password1_dialog").style.display="";
+		document.getElementById('div_password2_dialog').style.display="none";
+		if (document.getElementById("password1_dialog").value.length == 0)
+		{
+			document.getElementById("pwdstrdialog_1").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstrdialog_1").style.display = "none";
+		}
+	}
+}
+
+function dialogguestpasswordType(tag)
+{
+	if(tag==0)//显示密码
+	{
+		document.getElementById("div_password_dialog_guest1").style.display="none";
+		document.getElementById('div_password_dialog_guest2').style.display="";
+		if (document.getElementById("password2_guest_dialog").value.length == 0)
+		{
+			document.getElementById("pwdstrdialogguest_2").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstrdialogguest_2").style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById("div_password_dialog_guest1").style.display="";
+		document.getElementById('div_password_dialog_guest2').style.display="none";
+		if (document.getElementById("password1_guest_dialog").value.length == 0)
+		{
+			document.getElementById("pwdstrdialogguest_1").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstrdialogguest_1").style.display = "none";
+		}
+	}
+
+}
+
+//切换双频合一明文密文显示
+function unitypasswordType(tag)
+{
+	if(tag==0)//显示密码
+	{
+		document.getElementById("div_password1_unity").style.display="none";
+		document.getElementById('div_password2_unity').style.display="";
+		if (document.getElementById("password2_unity").value.length == 0)
+		{
+			document.getElementById("pwdstr2_unity").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstr2_unity").style.display = "none";
+		}
+	}
+	else//隐藏密码
+	{
+		document.getElementById("div_password1_unity").style.display="";
+		document.getElementById('div_password2_unity').style.display="none";
+		if (document.getElementById("password1_unity").value.length == 0)
+		{
+			document.getElementById("pwdstr1_unity").style.display = "inline";
+		}
+		else
+		{
+			document.getElementById("pwdstr1_unity").style.display = "none";
+		}
+	}
+}
+
+//Wifi双频合一时关闭无线网络点击”确认“
+function CloseWifiConfirmunity()
+{
+	document.getElementById("createPop_WifiSave").style.display = "none";
+	document.getElementById("wlan_status_unity").className = "checkbox_off";
+	document.getElementById("wifienable_unity").checked = false;
+	UnitysavedataSetXML();
+}
+
+//Wifi双频合一时关闭或打开无线网络
+function wifienableclick_unity()
+{
+	var a = document.getElementById("wifienable_unity").checked;
+	if(a)//如是关闭wifi，直接显示
+	{
+		/*
+		document.getElementById("div_clowifyconfirmunity").style.display = "";
+		document.getElementById("div_clowifyconfirm2g").style.display = "none";
+		document.getElementById("div_clowifyconfirm5g").style.display = "none";
+		document.getElementById("createPop_WifiSave").style.display = "";
+		*/
+		document.getElementById("wlan_status_unity").className = "checkbox_off";
+		document.getElementById("wifienable_unity").checked = false;
+		WifiConfigParamSetReadonly_unity();
+	}
+	else//如果打开wifi
+	{
+		document.getElementById("wlan_status_unity").className = "checkbox_on";
+		document.getElementById("wifienable_unity").checked = true;
+		/*
+		document.getElementById('tr_wireless_function_unity').style.display = "";
+		document.getElementById('wireless_passwd_unity').style.display = "";
+		document.getElementById('savebutton').style.display = "";
+		UnitysavedataSetXML();
+		*/
+		WifiConfigParamEditRevert_unity();
+	}
+}
+
+function wifihiddenclick_unity()
+{
+	var checkbox_id = "hidden_enable_unity";
+	var checkbox_on_off_id = "hidden_status_unity";
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else//开启
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+}
+
+function UnitysavedataSetXML()
+{
+
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+		SetXMLUnity();
+		},
+		error: function() {
+		  document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetXMLUnity()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	UnityWifiEnable_SetResult_1st();
+
+}
+
+function UnityWifiEnable_SetResult_1st()
+{
+var result_xml = new StringDoc();
+	if (result_xml != null) {
+
+		if (document.getElementById("wifienable_unity").checked == "1")	
+		{	
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", "1");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", "1");
+		}
+		else													
+		{	
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", "0");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", "0");
+		}
+
+		var ssid = wifiName_array_24[0];
+		
+		result_xml.Set("SetMasterWLanSettings/wl(0).(0)_ssid", ssid);
+		result_xml.Set("SetMasterWLanSettings/wl(1).(0)_ssid", ssid);
+
+		var key = wireless_passwd_array_24[0];
+		
+		//2.4G enc
+		if (key.length == 0) {
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "none");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "none");
+		} else {
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "aestkip");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "aestkip");
+		}
+		
+		var encryptkey = AES_Encrypt128(key);
+		result_xml.Set("SetMasterWLanSettings/wl(0).(0)_preshared_key", encryptkey);
+		result_xml.Set("SetMasterWLanSettings/wl(1).(0)_preshared_key", encryptkey);
+		
+		HNAP.SetXMLAsync("SetMasterWLanSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+		
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: UnityWifiEnable_SetResult_1st");	
+		}	
+	}
+
+}
+
+//点击无线隐身
+function wifihiddenclick(type,id)
+{
+	var checkbox_id = "hidden_enable_"+type+"_"+id;
+	var checkbox_on_off_id = "hidden_status_"+type+"_"+id;
+	
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else//开启
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+	//CheckConnectionStatus_Close();
+}
+
+//点击2.4G开关按钮
+function wifienableclick(id)
+{
+	click_id = id;
+	var a = document.getElementById("wifienable_24_"+id).checked;
+	if(a)//如是关闭wifi，直接显示
+	{
+		ChangewlanStatus(click_id);//只显示不提交
+		WifiConfigParamSetReadonly("24", id);//设置只读状态
+		/*
+		document.getElementById("div_clowifyconfirm5g").style.display = "none";
+		document.getElementById("div_clowifyconfirm2g").style.display = "";
+		document.getElementById("div_clowifyconfirmunity").style.display = "none";
+		document.getElementById("createPop_WifiSave").style.display = "";
+		*/
+	}
+	else//如果打开wifi
+	{
+		ChangewlanStatus(id);
+		WifiConfigParamEditRevert("24", id);//去除只读状态
+		//CheckConnectionStatus_Close();
+	}
+}
+function CloseWifiConfirm()
+{
+	document.getElementById("createPop_WifiSave").style.display = "none";
+	ChangewlanStatus(click_id);
+	CheckConnectionStatus_Close();
+}
+
+function CloseWifiConfirm5G()
+{
+	document.getElementById("createPop_WifiSave").style.display = "none";
+	ChangewlanStatus5(click_id);
+	CheckConnectionStatus_Close();
+}
+
+function CloseWifiCancel()
+{
+	document.getElementById("createPop_WifiSave").style.display = "none";
+	document.getElementById("div_clowifyconfirm2g").style.display = "none";
+	document.getElementById("div_clowifyconfirm5g").style.display = "none";
+	document.getElementById("div_clowifyconfirmunity").style.display = "none";
+}
+
+function changecheckbox(type,id)
+{
+	var checkbox_id = "wifienable_"+type+"_"+id;
+	var checkbox_on_off_id = "wlan_status_"+type+"_"+id;
+	var tr_wireless_function_id = "tr_wireless_function_"+type+"_"+id;
+	
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+
+		if(type=="24")
+		{
+			hideAll2GErrorInfo();
+		}
+		else
+		{
+			hideAll5GErrorInfo();
+		}
+	}
+	else//开启
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+}
+
+//点击5G开关按钮
+function wifienableclick5g(id)
+{
+	click_id = id;
+	var a = document.getElementById("wifienable_5_"+id).checked;
+	if(a)//如是关闭wifi，直接显示
+	{
+		ChangewlanStatus5(id);
+		WifiConfigParamSetReadonly("5", id);//设置只读状态
+		/*
+		document.getElementById("div_clowifyconfirm2g").style.display = "none";
+		document.getElementById("div_clowifyconfirm5g").style.display = "";
+		document.getElementById("div_clowifyconfirmunity").style.display = "none";
+		document.getElementById("createPop_WifiSave").style.display = "";
+		*/
+	}
+	else//如果打开wifi
+	{
+		ChangewlanStatus5(id);
+		WifiConfigParamEditRevert("5", id);//去除只读状态
+		//CheckConnectionStatus_Close();
+	}
+}
+
+function ChangewlanStatus(id)
+{
+	changecheckbox("24",id);
+}	
+function ChangewlanStatus5(id)
+{
+	changecheckbox("5",id);
+}
+
+function setPasswordStrength_dialog(value)
+{
+		$("#dialog_error_2").hide();
+	 	var score = 0;
+        var passwd = value;
+        if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+            $("#passwdstrength_dialog").hide();
+            return;
+        }
+        var len = 8;
+        $("#passwdstrength_dialog").show();
+		if(passwd.length < len){         
+                score = 10;
+        }else{
+            if (passwd.match(/[a-z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[A-Z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[0-9]/)){
+                score += 25;
+            }
+            if (passwd.match(/\W/)){
+                score += 25;
+            }
+        }
+        if (score <= 35){
+            //$("#padstrenght_dialog").html("弱");
+            $("#padstrenght_dialog").html(I18N("j","Commom_Password_Weak"));
+            $("#pwdfirstId_dialog").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog").css("background-color", "#e9ecf1");
+            $("#pwdthirdId_dialog").css("background-color", "#e9ecf1");
+        }else if (score > 35 && score <= 60) {
+            //$("#padstrenght_dialog").html("中");
+            $("#padstrenght_dialog").html(I18N("j","Commom_Password_Middle"));
+            $("#pwdfirstId_dialog").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog").css("background-color", "#82878d");
+            $("#pwdthirdId_dialog").css("background-color", "#e9ecf1");
+        }else if(score > 60) {
+            //$("#padstrenght_dialog").html("强");
+            $("#padstrenght_dialog").html(I18N("j","Commom_Password_Strong"));
+            $("#pwdfirstId_dialog").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog").css("background-color", "#82878d");
+            $("#pwdthirdId_dialog").css("background-color", "#82878d");
+        }
+}
+
+function setPasswordStrength_dialog_guest(value)
+{
+		$("#dialog_error_4").hide();
+	 	var score = 0;
+        var passwd = value;
+        if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+            $("#passwdstrength_dialog_guest").hide();
+            return;
+        }
+        var len = 8;
+        $("#passwdstrength_dialog_guest").show();
+		if(passwd.length < len){         
+                score = 10;
+        }else{
+            if (passwd.match(/[a-z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[A-Z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[0-9]/)){
+                score += 25;
+            }
+            if (passwd.match(/\W/)){
+                score += 25;
+            }
+        }
+        if (score <= 35){
+            //$("#padstrenght_dialog_guest").html("弱");
+            $("#padstrenght_dialog_guest").html(I18N("j","Commom_Password_Weak"));
+            $("#pwdfirstId_dialog_guest").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog_guest").css("background-color", "#e9ecf1");
+            $("#pwdthirdId_dialog_guest").css("background-color", "#e9ecf1");
+        }else if (score > 35 && score <= 60) {
+            //$("#padstrenght_dialog_guest").html("中");
+            $("#padstrenght_dialog_guest").html(I18N("j","Commom_Password_Middle"));
+            $("#pwdfirstId_dialog_guest").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog_guest").css("background-color", "#82878d");
+            $("#pwdthirdId_dialog_guest").css("background-color", "#e9ecf1");
+        }else if(score > 60) {
+            //$("#padstrenght_dialog_guest").html("强");
+            $("#padstrenght_dialog_guest").html(I18N("j","Commom_Password_Strong"));
+            $("#pwdfirstId_dialog_guest").css("background-color", "#82878d");
+            $("#pwdsecondId_dialog_guest").css("background-color", "#82878d");
+            $("#pwdthirdId_dialog_guest").css("background-color", "#82878d");
+        }
+}
+
+
+function setPasswordStrength_2g(value,id)
+{
+		var crypto = $("#select_security_mode_24_"+id).val();
+		$("#error_password_24_"+id).hide();
+	 	var score = 0;
+        var passwd = value;
+		if(crypto =="wep-open" || crypto =="wep-shared")
+		{
+			if ("" == passwd || (passwd.length != 5 && passwd.length != 10 && passwd.length != 13 && passwd.length != 26)){
+				$("#passwdstrength_24_"+id).hide();
+				return;
+			}
+		}
+		else if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+			$("#passwdstrength_24_"+id).hide();
+			return;
+		}
+        var len = 8;
+        $("#passwdstrength_24_"+id).show();
+		if(passwd.length < len){         
+                score = 10;
+        }else{
+            if (passwd.match(/[a-z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[A-Z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[0-9]/)){
+                score += 25;
+            }
+            if (passwd.match(/\W/)){
+                score += 25;
+            }
+        }
+        if (score <= 35){
+            //$("#padstrenght_24_1").html("弱");
+            $("#padstrenght_24_"+id).html(I18N("j","Commom_Password_Weak"));
+            $("#pwdfirstId_24_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_24_"+id).css("background-color", "#e9ecf1");
+            $("#pwdthirdId_24_"+id).css("background-color", "#e9ecf1");
+        }else if (score > 35 && score <= 60) {
+            //$("#padstrenght_24_1").html("中");
+            $("#padstrenght_24_"+id).html(I18N("j","Commom_Password_Middle"));
+            $("#pwdfirstId_24_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_24_"+id).css("background-color", "#82878d");
+            $("#pwdthirdId_24_"+id).css("background-color", "#e9ecf1");
+        }else if(score > 60) {
+            //$("#padstrenght_24_1").html("强");
+            $("#padstrenght_24_"+id).html(I18N("j","Commom_Password_Strong"));
+            $("#pwdfirstId_24_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_24_"+id).css("background-color", "#82878d");
+            $("#pwdthirdId_24_"+id).css("background-color", "#82878d");
+        }
+}
+
+function setPasswordStrength_5g(value,id)
+{
+		var crypto = $("#select_security_mode_5_"+id).val();
+		$("#error_password_5_"+id).hide();
+	 	var score = 0;
+		var passwd = value;
+		if(crypto =="wep-open" || crypto =="wep-shared")
+		{
+			if ("" == passwd || (passwd.length != 5 && passwd.length != 10 && passwd.length != 13 && passwd.length != 26)){
+				$("#passwdstrength_5_"+id).hide();
+				return;
+			}
+		}
+		else if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+			$("#passwdstrength_5_"+id).hide();
+			return;
+		}
+        var len = 8;
+        $("#passwdstrength_5_"+id).show();
+		if(passwd.length < len){         
+                score = 10;
+        }else{
+            if (passwd.match(/[a-z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[A-Z]/)) {
+                score += 25;
+            }
+            if (passwd.match(/[0-9]/)){
+                score += 25;
+            }
+            if (passwd.match(/\W/)){
+                score += 25;
+            }
+        }
+        if (score <= 35){
+            //$("#padstrenght_5_1").html("弱");
+            $("#padstrenght_5_"+id).html(I18N("j","Commom_Password_Weak"));
+            $("#pwdfirstId_5_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_5_"+id).css("background-color", "#e9ecf1");
+            $("#pwdthirdId_5_"+id).css("background-color", "#e9ecf1");
+        }else if (score > 35 && score <= 60) {
+            //$("#padstrenght_5_1").html("中");
+            $("#padstrenght_5_"+id).html(I18N("j","Commom_Password_Middle"));
+            $("#pwdfirstId_5_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_5_"+id).css("background-color", "#82878d");
+            $("#pwdthirdId_5_"+id).css("background-color", "#e9ecf1");
+        }else if(score > 60) {
+            //$("#padstrenght_5_1").html("强");
+            $("#padstrenght_5_"+id).html(I18N("j","Commom_Password_Strong"));
+            $("#pwdfirstId_5_"+id).css("background-color", "#82878d");
+            $("#pwdsecondId_5_"+id).css("background-color", "#82878d");
+            $("#pwdthirdId_5_"+id).css("background-color", "#82878d");
+        }
+}
+
+function setPasswordStrength_unity(value)
+{
+	var crypto = $("#select_security_mode_unity").val();
+	$("#error_password_unity").hide();
+	var score = 0;
+	var passwd = value;
+	if(crypto =="wep-open" || crypto =="wep-shared")
+	{
+		if ("" == passwd || (passwd.length != 5 && passwd.length != 10 && passwd.length != 13 && passwd.length != 26)){
+			$("#passwdstrength_unity").hide();
+			return;
+		}
+	}
+	else if ("" == passwd || passwd.length < 8 || passwd.length > 63){
+		$("#passwdstrength_unity").hide();
+		return;
+	}
+	var len = 8;
+	$("#passwdstrength_unity").show();
+	if(passwd.length < len){         
+			score = 10;
+	}else{
+		if (passwd.match(/[a-z]/)) {
+			score += 25;
+		}
+		if (passwd.match(/[A-Z]/)) {
+			score += 25;
+		}
+		if (passwd.match(/[0-9]/)){
+			score += 25;
+		}
+		if (passwd.match(/\W/)){
+			score += 25;
+		}
+	}
+	if (score <= 35){
+		//$("#padstrenght_unity").html("弱");
+		$("#padstrenght_unity").html(I18N("j","Commom_Password_Weak"));
+		$("#pwdfirstId_unity").css("background-color", "#82878d");
+		$("#pwdsecondId_unity").css("background-color", "#e9ecf1");
+		$("#pwdthirdId_unity").css("background-color", "#e9ecf1");
+	}else if (score > 35 && score <= 60) {
+		//$("#padstrenght_unity").html("中");
+		$("#padstrenght_unity").html(I18N("j","Commom_Password_Middle"));
+		$("#pwdfirstId_unity").css("background-color", "#82878d");
+		$("#pwdsecondId_unity").css("background-color", "#82878d");
+		$("#pwdthirdId_unity").css("background-color", "#e9ecf1");
+	}else if(score > 60) {
+		//$("#padstrenght_unity").html("强");
+		$("#padstrenght_unity").html(I18N("j","Commom_Password_Strong"));
+		$("#pwdfirstId_unity").css("background-color", "#82878d");
+		$("#pwdsecondId_unity").css("background-color", "#82878d");
+		$("#pwdthirdId_unity").css("background-color", "#82878d");
+	}
+}
+function wifienableunity()
+{
+	hideAllDialogErrorInfo();
+	var a = document.getElementById("wifiunityenable").checked;
+	if(a)
+	{
+		document.getElementById('createPop_UnityConfigSave').style.display = "";
+	}
+	else
+	{
+		document.getElementById('dialog_ssid').value=wifiName_array_24[0];
+		document.getElementById('password1_dialog').value=wireless_passwd_array_24[0];
+		document.getElementById('password2_dialog').value=wireless_passwd_array_24[0];
+		document.getElementById('dialog_guest_ssid').value=Guest2G_SSID;
+		document.getElementById('password1_guest_dialog').value=wireless_guest_passwd_24;
+		document.getElementById('password2_guest_dialog').value=wireless_guest_passwd_24;
+		if(document.getElementById("password1_dialog").value.length==0)
+		{
+			document.getElementById("pwdstrdialog_1").style.display="inline";
+			document.getElementById("pwdstrdialog_2").style.display="inline";
+		}
+		else
+		{
+			document.getElementById("pwdstrdialog_1").style.display="none";
+			document.getElementById("pwdstrdialog_2").style.display="none";		
+		}
+		
+		if(guest_enalbe=="1")
+		{
+			if(document.getElementById("password1_guest_dialog").value.length==0)
+			{
+				document.getElementById("pwdstrdialogguest_1").style.display="inline";
+				document.getElementById("pwdstrdialogguest_2").style.display="inline";
+			}
+			else
+			{
+				document.getElementById("pwdstrdialogguest_1").style.display="none";
+				document.getElementById("pwdstrdialogguest_2").style.display="none";		
+			}
+			
+			document.getElementById('dialogGuest').style.display = "";
+		}
+		else
+		{
+			document.getElementById('dialogGuest').style.display = "none";
+		}
+		document.getElementById('createWiFiUnityDialog').style.display = "";
+	}
+
+}
+
+function SaveUnityCancel()
+{
+	document.getElementById('createPop_UnityConfigSave').style.display = "none";
+}
+
+function SaveUnityConfirm()
+{
+	document.getElementById('createPop_UnityConfigSave').style.display = "none";
+	document.getElementById("wlan_unity").className = "checkbox_on";
+	document.getElementById("wifiunityenable").checked=true;
+	SaveWiFiUnityEnableData();
+}
+
+function CloseUnityCancel()
+{
+	document.getElementById('createPop_UnityConfig_Close').style.display = "none";
+}
+
+function CloseUnityConfirm()
+{
+	document.getElementById('createPop_UnityConfig_Close').style.display = "none";
+	document.getElementById("wlan_unity").className = "checkbox_off";
+	document.getElementById("wifiunityenable").checked=false;
+	SaveWiFiUnityEnableData();
+}
+
+function SaveUnityDisable()
+{
+		document.getElementById("wlan_unity").className = "checkbox_off";
+		document.getElementById("wifiunityenable").checked = false;
+		document.getElementById("CreatePopAlertMessage").style.display = "inline";
+		document.getElementById('createPop_UnityConfigSave').style.display = "none";
+	    SetResult_disableuinity_1st();
+}
+
+function SetResult_disableuinity_1st()
+{
+
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+
+	result_xml.Set("SetBandSteering/wl(0)_bandsteering","0");
+	result_xml.Set("SetBandSteering/wl(1)_bandsteering","0");	
+	result_xml.Set("SetBandSteering/wl(0).(0)_enable",wifi_enable_array_24[0]);
+	result_xml.Set("SetBandSteering/wl(1).(0)_enable",wifi5_enable);
+	result_xml.Set("SetBandSteering/wl(0).(0)_ssid",wifiName_array_24[0]);
+	result_xml.Set("SetBandSteering/wl(1).(0)_ssid",wifiName_5);
+	 if(wireless_passwd_array_24[0].length==0)
+	{
+		  	result_xml.Set("SetBandSteering/wl(0).(0)_crypto", "none");
+			result_xml.Set("SetBandSteering/wl(1).(0)_crypto", "none");
+	}
+	 else
+	 {
+		 result_xml.Set("SetBandSteering/wl(0).(0)_crypto", "aestkip");
+		result_xml.Set("SetBandSteering/wl(1).(0)_crypto", "aestkip");		  
+	 }
+		
+	result_xml.Set("SetBandSteering/wl(0).(0)_preshared_key", AES_Encrypt128(wireless_passwd_array_24[0]));
+	result_xml.Set("SetBandSteering/wl(1).(0)_preshared_key", AES_Encrypt128(wireless_passwd_array_24[0]));
+	
+	if(guest_enalbe=="1")
+	{
+		result_xml.Set("SetBandSteering/wl(0).(1)_enable","1");
+	    result_xml.Set("SetBandSteering/wl(1).(1)_enable","1");
+	}
+	else
+	{
+		result_xml.Set("SetBandSteering/wl(0).(1)_enable","0");
+	    result_xml.Set("SetBandSteering/wl(1).(1)_enable","0");
+	}
+	
+	result_xml.Set("SetBandSteering/wl(0).(1)_ssid",Guest2G_SSID);
+	result_xml.Set("SetBandSteering/wl(1).(1)_ssid",Guest5G_SSID);
+	if(wireless_guest_passwd_24.length==0)
+	{
+		result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "none");
+		result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "none");
+	}
+	 else
+	 {
+		result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "aestkip");
+		result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "aestkip");		  
+	 }
+			
+		result_xml.Set("SetBandSteering/wl(0).(1)_preshared_key", AES_Encrypt128(wireless_guest_passwd_24));
+		result_xml.Set("SetBandSteering/wl(1).(1)_preshared_key", AES_Encrypt128(wireless_guest_passwd_24));
+	
+
+		HNAP.SetXMLAsync("SetBandSteering", result_xml, function(xml)	{	SetResult_uinity_1nd(xml);	});
+	}
+	else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_uinity_1st");	
+		}	
+	}
+
+}
+
+function UnityCancle()
+{
+	document.getElementById('createWiFiUnityDialog').style.display = "none";
+}
+
+function SaveUnityEnable()
+{
+
+		var result=DialogverifyWirelessSet();
+		if(!result)
+		{
+			return false;
+		}
+		document.getElementById('createWiFiUnityDialog').style.display = "none";
+		document.getElementById("wlan_unity").className = "checkbox_on";
+		document.getElementById("wifiunityenable").checked = true;
+		hideAll2GErrorInfo();
+		hideAll5GErrorInfo();
+		SetUnityXML();
+
+}
+
+function SetUnityXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	SetResult_uinity_1st();
+}
+
+function SetResult_uinity_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+	var ssid=document.getElementById("dialog_ssid").value;
+	var password=document.getElementById("password1_dialog").value;
+	var guestssid=document.getElementById("dialog_guest_ssid").value;
+	var guestpassword=document.getElementById("password1_guest_dialog").value;
+	
+	result_xml.Set("SetBandSteering/wl(0)_bandsteering","1");
+	result_xml.Set("SetBandSteering/wl(1)_bandsteering","1");	
+	result_xml.Set("SetBandSteering/wl(0).(0)_enable","1");
+	result_xml.Set("SetBandSteering/wl(1).(0)_enable","1");
+	result_xml.Set("SetBandSteering/wl(0).(0)_ssid",ssid);
+	result_xml.Set("SetBandSteering/wl(1).(0)_ssid",ssid);
+	 if(password.length==0)
+	{
+		  	result_xml.Set("SetBandSteering/wl(0).(0)_crypto", "none");
+			result_xml.Set("SetBandSteering/wl(1).(0)_crypto", "none");
+	}
+	 else
+	 {
+		 result_xml.Set("SetBandSteering/wl(0).(0)_crypto", "aestkip");
+		result_xml.Set("SetBandSteering/wl(1).(0)_crypto", "aestkip");		  
+	 }
+		
+	result_xml.Set("SetBandSteering/wl(0).(0)_preshared_key", AES_Encrypt128(password));
+	result_xml.Set("SetBandSteering/wl(1).(0)_preshared_key", AES_Encrypt128(password));
+	
+	if(guest_enalbe=="1")
+	{
+		result_xml.Set("SetBandSteering/wl(0).(1)_enable","1");
+	    result_xml.Set("SetBandSteering/wl(1).(1)_enable","1");
+	
+		result_xml.Set("SetBandSteering/wl(0).(1)_ssid",guestssid);
+		result_xml.Set("SetBandSteering/wl(1).(1)_ssid",guestssid);
+		 if(guestpassword.length==0)
+		{
+				result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "none");
+				result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "none");
+		}
+		 else
+		 {
+			 result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "aestkip");
+			result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "aestkip");		  
+		 }
+			
+		result_xml.Set("SetBandSteering/wl(0).(1)_preshared_key", AES_Encrypt128(guestpassword));
+		result_xml.Set("SetBandSteering/wl(1).(1)_preshared_key", AES_Encrypt128(guestpassword));
+	
+	
+	}
+	
+	else
+	{
+	
+		result_xml.Set("SetBandSteering/wl(0).(1)_enable","0");
+	    result_xml.Set("SetBandSteering/wl(1).(1)_enable","0");
+	
+		result_xml.Set("SetBandSteering/wl(0).(1)_ssid",Guest2G_SSID);
+		result_xml.Set("SetBandSteering/wl(1).(1)_ssid",Guest5G_SSID);
+		 if(wireless_guest_passwd_24.length==0)
+		{
+				result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "none");
+
+		}
+		 else
+		 {
+			 result_xml.Set("SetBandSteering/wl(0).(1)_crypto", "aestkip");
+  
+		 }
+		 if(wireless_guest_passwd_5.length==0)
+		{
+				result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "none");
+		}
+		 else
+		 {
+			result_xml.Set("SetBandSteering/wl(1).(1)_crypto", "aestkip");		  
+		 }
+		 
+			
+		result_xml.Set("SetBandSteering/wl(0).(1)_preshared_key", AES_Encrypt128(wireless_guest_passwd_24));
+		result_xml.Set("SetBandSteering/wl(1).(1)_preshared_key", AES_Encrypt128(wireless_guest_passwd_5));	
+	
+	}
+		
+		
+		HNAP.SetXMLAsync("SetBandSteering", result_xml, function(xml)	{	SetResult_uinity_1nd(xml);	});
+	}
+	else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_uinity_1st");	
+		}	
+	}
+
+}
+
+function SetResult_uinity_1nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get("SetBandSteeringResponse/SetBandSteeringResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	} 
+	else {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_uinity_1nd");
+		}
+		window.location.reload();
+	}
+}
+
+function SetResult_uinity_2st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		
+		var a = document.getElementById("wifiunityenable").checked;
+		
+		if(a)
+		{ 
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", "1");	
+		    result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", "1");	
+		   result_xml.Set("SetMasterWLanSettings/wl(0).(0)_ssid", wifiName_array_24[0]);
+		  result_xml.Set("SetMasterWLanSettings/wl(1).(0)_ssid", wifiName_array_24[0]);
+		  if(wireless_passwd_array_24[0].length==0)
+		  {
+		  	result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "none");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "none");
+		  }
+		  else
+		  {
+		  	result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "aestkip");
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "aestkip");		  
+		  }
+		
+		  result_xml.Set("SetMasterWLanSettings/wl(0).(0)_preshared_key", AES_Encrypt128(wireless_passwd_array_24[0]));
+		  result_xml.Set("SetMasterWLanSettings/wl(1).(0)_preshared_key", AES_Encrypt128(wireless_passwd_array_24[0]));
+		
+		}
+		
+		else
+		{
+		
+			//var ssif5G=wifiName_24_1+"5G";
+			var ssif5G=wifiName_array_24[0];//关闭双频合一之后，默认5G和2.4G相同的SSID
+			result_xml.Set("SetMasterWLanSettings/wl(0).(0)_enable", wifi_enable_array_24[0]);	
+		    result_xml.Set("SetMasterWLanSettings/wl(1).(0)_enable", wifi5_enable);	
+		   result_xml.Set("SetMasterWLanSettings/wl(0).(0)_ssid", wifiName_array_24[0]);
+		  result_xml.Set("SetMasterWLanSettings/wl(1).(0)_ssid", ssif5G);
+		  if(wireless_passwd_array_24[0].length==0)
+		  {
+		  	result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "none");
+		  }
+		  else
+		  {
+		  	result_xml.Set("SetMasterWLanSettings/wl(0).(0)_crypto", "aestkip");
+		  }
+		  
+		  
+		  if(wireless_passwd_5.length==0)
+		  {
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "none");
+		  }
+		  else
+		  {
+			result_xml.Set("SetMasterWLanSettings/wl(1).(0)_crypto", "aestkip");		  
+		  }
+		
+		  result_xml.Set("SetMasterWLanSettings/wl(0).(0)_preshared_key", AES_Encrypt128(wireless_passwd_array_24[0]));
+		  result_xml.Set("SetMasterWLanSettings/wl(1).(0)_preshared_key", AES_Encrypt128(wireless_passwd_5));
+		}
+		
+		HNAP.SetXMLAsync("SetMasterWLanSettings", result_xml, function(xml)	{	SetResult_uinity_2nd(xml);	});
+	}
+	
+	else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_uinity_2st");	
+		}	
+	}
+}
+function SetResult_uinity_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetMasterWLanSettingsResponse/SetMasterWLanSettingsResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	} 
+	else {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_uinity_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+//根据加密模式隐藏或显示内容
+function ChangeEncrytionMode(mode,type,id)
+{			
+	$("#error_password_24_"+id).hide();
+	$("#error_password_5_"+id).hide();
+	$("#passwdstrength_24_"+id).hide();
+	$("#passwdstrength_5_"+id).hide();
+	var table_encrytion_wep_id = "table_encrytion_wep_"+type+"_"+id;//wep加密模式部分
+	var table_encrytion_other_id = "table_encrytion_other_"+type+"_"+id;//其他加密模式部分
+	var wireless_passwd_id = "wireless_passwd_"+type+"_"+id;//密码部分
+	//var encryption_mode_id = "encryption_mode_"+type+"_"+id;//加密算法
+	var select_encryption_mode_id = "select_encryption_mode_"+type+"_"+id;//加密算法
+	switch(mode)
+	{
+		case "none":
+			document.getElementById(table_encrytion_wep_id).style.display="none";
+			document.getElementById(table_encrytion_other_id).style.display="none";
+			document.getElementById(wireless_passwd_id).style.display="none";
+			break;
+		case "wep-open":
+		case "wep-shared":
+			document.getElementById(table_encrytion_wep_id).style.display="";
+			document.getElementById(table_encrytion_other_id).style.display="none";
+			document.getElementById(wireless_passwd_id).style.display="";
+			break;
+		default:
+			$(".option_aestkip").remove();
+			$(".option_tkip").remove();
+			if(mode != "psk3" && mode != "psk3-mixed")
+			{
+				$("#" + select_encryption_mode_id).prepend('<option class="option_aestkip" value="aestkip">AES/TKIP</option>>');
+				$("#" + select_encryption_mode_id).append('<option class="option_tkip" value="tkip">TKIP</option>');
+			}
+			document.getElementById(table_encrytion_wep_id).style.display="none";
+			document.getElementById(table_encrytion_other_id).style.display="";
+			document.getElementById(wireless_passwd_id).style.display="";
+			break;
+	}
+	if(type == "24")//如果是2.4G
+	{
+		if(mode == security_array_24[id-1][0])
+		{
+			$("#password1_24_"+id).val(security_array_24[id-1][1]);
+			$("#password2_24_"+id).val(security_array_24[id-1][1]);
+			$("#pwdstr1_24_"+id).hide();
+			$("#pwdstr2_24_"+id).hide();
+			if(document.getElementById(select_encryption_mode_id).value != security_array_24[id-1][2])
+			{
+				ChooseDefaultEncryptionMode(select_encryption_mode_id);
+			}
+		}
+		else
+		{
+			$("#password1_24_"+id).val("");
+			$("#password2_24_"+id).val("");
+			$("#pwdstr1_24_"+id).show();
+			$("#pwdstr2_24_"+id).show();
+			ChooseDefaultEncryptionMode(select_encryption_mode_id);
+		}
+	}
+	else//如果是5G
+	{
+		if(mode == security_array_5[id-1][0])
+		{
+			$("#password1_5_"+id).val(security_array_5[id-1][1]);
+			$("#password2_5_"+id).val(security_array_5[id-1][1]);
+			$("#pwdstr1_5_"+id).hide();
+			$("#pwdstr2_5_"+id).hide();
+			if(document.getElementById(select_encryption_mode_id).value != security_array_5[id-1][2])
+			{
+				ChooseDefaultEncryptionMode(select_encryption_mode_id);
+			}
+		}
+		else
+		{
+			$("#password1_5_"+id).val("");
+			$("#password2_5_"+id).val("");
+			$("#pwdstr1_5_"+id).show();
+			$("#pwdstr2_5_"+id).show();
+			ChooseDefaultEncryptionMode(select_encryption_mode_id);
+		}
+	}
+	$("#"+select_encryption_mode_id).selectbox("detach");
+	$("#"+select_encryption_mode_id).selectbox();
+}
+
+//根据双频合一加密模式隐藏或显示内容
+function ChangeEncrytionMode_unity(mode,type,id)
+{
+	$("#error_password_"+type).hide();
+	$("#passwdstrength_"+type).hide();
+	var table_encrytion_wep_id = "table_encrytion_wep_"+type;//wep加密模式部分
+	var table_encrytion_other_id = "table_encrytion_other_"+type;//其他加密模式部分
+	var wireless_passwd_id = "wireless_passwd_"+type;//密码部分
+	var select_encryption_mode_id = "select_encryption_mode_"+type;//加密算法
+	switch(mode)
+	{
+		case "none":
+			document.getElementById(table_encrytion_wep_id).style.display="none";
+			document.getElementById(table_encrytion_other_id).style.display="none";
+			document.getElementById(wireless_passwd_id).style.display="none";
+			break;
+		case "wep-open":
+		case "wep-shared":
+			document.getElementById(table_encrytion_wep_id).style.display="";
+			document.getElementById(table_encrytion_other_id).style.display="none";
+			document.getElementById(wireless_passwd_id).style.display="";
+			break;
+		default:
+			$(".option_aestkip").remove();
+			$(".option_tkip").remove();
+			if(mode != "psk3" && mode != "psk3-mixed")
+			{
+				$("#" + select_encryption_mode_id).prepend('<option class="option_aestkip" value="aestkip">AES/TKIP</option>>');
+				$("#" + select_encryption_mode_id).append('<option class="option_tkip" value="tkip">TKIP</option>');
+			}
+			document.getElementById(table_encrytion_wep_id).style.display="none";
+			document.getElementById(table_encrytion_other_id).style.display="";
+			document.getElementById(wireless_passwd_id).style.display="";
+			break;
+	}
+	if(mode == security_array_24[id-1][0])
+	{
+		$("#password1_"+type).val(security_array_24[id-1][1]);
+		$("#password2_"+type).val(security_array_24[id-1][1]);
+		$("#pwdstr1_"+type).hide();
+		$("#pwdstr2_"+type).hide();
+		if(document.getElementById(select_encryption_mode_id).value != security_array_24[id-1][2])
+		{
+			ChooseDefaultEncryptionMode(select_encryption_mode_id);
+		}
+	}
+	else
+	{
+		$("#password1_"+type).val("");
+		$("#password2_"+type).val("");
+		$("#pwdstr1_"+type).show();
+		$("#pwdstr2_"+type).show();
+		ChooseDefaultEncryptionMode(select_encryption_mode_id);
+	}
+	$("#"+select_encryption_mode_id).selectbox("detach");
+	$("#"+select_encryption_mode_id).selectbox();
+}
+
+function ChooseDefaultEncryptionMode(id)
+{
+	if($("#"+id).children("[value='aestkip']").length > 0)
+	{
+		document.getElementById(id).value="aestkip";//默认选择AES/TKIP
+	}
+	else
+	{
+		document.getElementById(id).value="aes";//默认选择AES
+	}
+}
+
+function ShowMoreSwitch(flag)
+{
+	if(flag == 1)
+	{
+		$("#div_more_content").show();
+		$("#show_more").hide();
+		$("#hide_more").show();
+		$.cookie("more_wireless", "more", { path: '/'});//如果用户查看了更多SSID，刷新时仍显示更多部分
+	}else{
+		$("#div_more_content").hide();
+		$("#show_more").show();
+		$("#hide_more").hide();
+		$.cookie("more_wireless", "less", { path: '/'});
+	}
+}
+
+//同步双频优选页面函数
+function ChangWifiUnityStatus()
+{ 
+	var a = document.getElementById("wifiunityenable").checked;
+	
+	if(a)
+	{
+		hideAllUnityErrorInfo();
+		ssid_unity_tips_value_24 = wifiName_array_24[0];
+		var SSIDTemp1 = "";
+		var SSIDTemp2 = "";
+		for(var i=0; i< ssid_unity_tips_value_24.length; i++)
+		{
+			SSIDTemp1 += ssid_unity_tips_value_24.charAt(i);
+			var len = SSIDTemp1.replace(/[^\x00-\xFF]/g, "xxx").length;//判断中文字节数
+			if(len <= (32-SSID_Suffix.length))
+			{
+				SSIDTemp2 += ssid_unity_tips_value_24.charAt(i);
+			}
+		}
+		ssid_unity_tips_value_5 = SSIDTemp2 + SSID_Suffix;//5G加上后缀
+		setInnerText(document.getElementById("ssid_unity_close_tips_24"), ssid_unity_tips_value_24);
+		setInnerText(document.getElementById("ssid_unity_close_tips_5"), ssid_unity_tips_value_5);
+		document.getElementById("createPop_UnityConfig_Close").style.display = "";
+	}
+	else
+	{
+		//合并后的SSID可以考虑在2.4GSSID中提取，并搜索“2.4G-”字样并去除
+		var ssid24_1 = wifiName_array_24[0];
+		ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		//如果仅含有2.4G-的字样，则设置为默认的
+		if(ssid24_1.toLowerCase() == SSID_UNITY_KEYWORD_UP_MINUS.toLowerCase() || ssid24_1.toLowerCase() == SSID_UNITY_KEYWORD_UP.toLowerCase())
+		{
+			ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_UP_MINUS) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_UP_MINUS, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_UP) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_UP, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_LOW_MINUS) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_LOW_MINUS, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_LOW) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_LOW, SSID_UNITY_REPLACE);
+		}
+		else
+		{
+			ssid_unity_tips_value_24 = ssid24_1;
+		}
+		if(ssid_unity_tips_value_24 == "")
+		{
+			ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		}
+		ssid_unity_tips_value_5 = ssid_unity_tips_value_24;
+		setInnerText(document.getElementById("ssid_unity_open_tips"), ssid_unity_tips_value_24);
+		document.getElementById("createPop_UnityConfigSave").style.display = "";
+	}
+}
+
+function SaveWiFiUnityEnableData()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetWifiUnityXML1();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetWifiUnityXML1() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetWifiUnityResult_1st();
+}
+function SetWifiUnityResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetBandSteering/wl(0)_bandsteering", document.getElementById("wifiunityenable").checked==true?"1":"0");
+		result_xml.Set("SetBandSteering/wl(0).(0)_ssid", ssid_unity_tips_value_24);//2.4G
+		result_xml.Set("SetBandSteering/wl(1).(0)_ssid", ssid_unity_tips_value_5);//5G
+
+		HNAP.SetXMLAsync("SetBandSteering", result_xml, function(xml)	{	SetWifiUnityResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetWifiUnityResult_1st");	
+		}	
+	}
+}
+function SetWifiUnityResult_2nd(result_xml) {
+	var SetResult_2st = result_xml.Get("SetBandSteeringResponse/SetBandSteeringResult");
+	if (SetResult_2st == "OK") {
+		setTimeout("waitSettingFinished()", 1*1000);
+	}
+	if (SetResult_2st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+//无线功能关闭之后无线参数只读，暂未考虑无线开关
+function WifiConfigParamSetReadonly(type, index)
+{
+	var selector1 = $("#select_security_mode_"+type+"_"+index).next();
+	selector1.find('a').unbind("click").removeAttr("href");
+	selector1.addClass("readonly_virtual");
+	
+	var selector2 = $("#select_default_tx_key_"+type+"_"+index).next();
+	selector2.find('a').unbind("click").removeAttr("href");
+	selector2.addClass("readonly_virtual");
+	
+	var selector3 = $("#select_encryption_mode_"+type+"_"+index).next();
+	selector3.find('a').unbind("click").removeAttr("href");
+	selector3.addClass("readonly_virtual");
+	
+	//$("#hidden_status_"+type+"_"+index).removeAttr("onclick").css("cursor","default");//0329新规范多SSID允许开启和关闭
+	$("#wifiName_"+type+"_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+	$("#password1_"+type+"_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+	$("#password2_"+type+"_"+index).attr("readonly","readonly").addClass("readonly_virtual");
+	$("#div_password1_"+type+"_"+index).addClass("readonly_virtual");
+	$("#div_password2_"+type+"_"+index).addClass("readonly_virtual");
+	$("#pwdstr1_"+type+"_"+index).css("background", "#f5f6f9");
+	$("#pwdstr2_"+type+"_"+index).css("background", "#f5f6f9");
+}
+
+function WifiConfigParamEditRevert(type, index)
+{
+	if(EasyMeshenable == "1" && EasyMeshRole == "2")
+	{
+		return;//Agent模式下，此页面不可编辑
+	}
+/*	if(index != 1)
+	{
+		return;//多SSID部分仍然保持只读状态
+	}*/
+	var selector1 = $("#select_security_mode_"+type+"_"+index);
+	selector1.selectbox('detach');
+	selector1.selectbox();
+	
+	var selector2 = $("#select_default_tx_key_"+type+"_"+index);
+	selector2.selectbox('detach');
+	selector2.selectbox();
+	
+	var selector3 = $("#select_encryption_mode_"+type+"_"+index);
+	selector3.selectbox('detach');
+	selector3.selectbox();
+	
+	$("#hidden_status_"+type+"_"+index).attr("onclick", "wifihiddenclick('"+type+"','"+index+"')").css("cursor", "");
+	$("#wifiName_"+type+"_"+index).removeAttr("readonly").removeClass("readonly_virtual");
+	$("#password1_"+type+"_"+index).removeAttr("readonly").removeClass("readonly_virtual");
+	$("#password2_"+type+"_"+index).removeAttr("readonly").removeClass("readonly_virtual");
+	$("#div_password1_"+type+"_"+index).removeClass("readonly_virtual");
+	$("#div_password2_"+type+"_"+index).removeClass("readonly_virtual");
+	$("#pwdstr1_"+type+"_"+index).css("background", "");
+	$("#pwdstr2_"+type+"_"+index).css("background", "");
+}
+
+//无线功能关闭之后无线参数只读，双频合一部分
+function WifiConfigParamSetReadonly_unity()
+{
+	var selector1 = $("#select_security_mode_"+"unity").next();
+	selector1.find('a').unbind("click").removeAttr("href");
+	selector1.addClass("readonly_virtual");
+	
+	var selector2 = $("#select_default_tx_key_"+"unity").next();
+	selector2.find('a').unbind("click").removeAttr("href");
+	selector2.addClass("readonly_virtual");
+	
+	var selector3 = $("#select_encryption_mode_"+"unity").next();
+	selector3.find('a').unbind("click").removeAttr("href");
+	selector3.addClass("readonly_virtual");
+	
+	//$("#hidden_status_"+"unity").removeAttr("onclick").css("cursor","default");//0329新规范多SSID允许开启和关闭
+	$("#wifiName_"+"unity").attr("readonly","readonly").addClass("readonly_virtual");
+	$("#password1_"+"unity").attr("readonly","readonly").addClass("readonly_virtual");
+	$("#password2_"+"unity").attr("readonly","readonly").addClass("readonly_virtual");
+	$("#div_password1_"+"unity").addClass("readonly_virtual");
+	$("#div_password2_"+"unity").addClass("readonly_virtual");
+	$("#pwdstr1_"+"unity").css("background", "#f5f6f9");
+	$("#pwdstr2_"+"unity").css("background", "#f5f6f9");
+}
+
+function WifiConfigParamEditRevert_unity()
+{
+	if(EasyMeshenable == "1" && EasyMeshRole == "2")
+	{
+		return;//Agent模式下，此页面不可编辑
+	}
+	var selector1 = $("#select_security_mode_"+"unity");
+	selector1.selectbox('detach');
+	selector1.selectbox();
+	
+	var selector2 = $("#select_default_tx_key_"+"unity");
+	selector2.selectbox('detach');
+	selector2.selectbox();
+	
+	var selector3 = $("#select_encryption_mode_"+"unity");
+	selector3.selectbox('detach');
+	selector3.selectbox();
+	
+	$("#hidden_status_"+"unity").attr("onclick", "wifihiddenclick_unity()").css("cursor", "");
+	$("#wifiName_"+"unity").removeAttr("readonly").removeClass("readonly_virtual");
+	$("#password1_"+"unity").removeAttr("readonly").removeClass("readonly_virtual");
+	$("#password2_"+"unity").removeAttr("readonly").removeClass("readonly_virtual");
+	$("#div_password1_"+"unity").removeClass("readonly_virtual");
+	$("#div_password2_"+"unity").removeClass("readonly_virtual");
+	$("#pwdstr1_"+"unity").css("background", "");
+	$("#pwdstr2_"+"unity").css("background", "");
+}
+
+//Easymesh开启后，只保留不加密和WPA2的加密方式，加密算法只保留AES
+function RemoveSpecifyEncrypto()
+{
+	$(".option_wep_open").remove();
+	$(".option_wep_shared").remove();
+	$(".option_wpa_psk").remove();
+	$(".option_psk_mixed").remove();
+	
+	$(".option_aestkip").remove();
+	$(".option_tkip").remove();
+}
+</script>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper"> 
+	<div id="header"></div>
+
+	<div class="clearboth" align="center" id="content" style="display:none; ">
+	  <div class="basiccontainer" align="center" id="basiccontent">
+		<!-- <div style="float:left; width:450px; text-align:left;"> -->
+		  <!-- <div style="padding-left:10px;margin-top:30px;" class="clearboth headerline"> -->
+		<div style="">
+		<div id="adv_wireless_diabled_tips" class="moredescription" style="display:none;margin-top:0;padding-top:12px;text-align:center;">
+			<img src="./image/icon_warm_prompt.png" style="width:16px;padding-right:2px;padding-bottom:2px;vertical-align:middle;">
+			<span class="inlineblock" id="adv_wireless_diabled_words"><script>I18N("h","Wireless_Radio_Disable_Tips");</script></span>
+		</div>
+		<div id="easymesh_agent_diabled_tips" class="moredescription" style="display:none;margin-top:0;padding-top:12px;text-align:center;">
+			<img src="./image/icon_warm_prompt.png" style="width:16px;padding-right:2px;padding-bottom:2px;vertical-align:middle;">
+			<span class="inlineblock"><script>I18N("h","Wireless_EasyMesh_Tips");</script></span>
+		</div>
+		<div class="clearboth headerline table_repeater" align="left"><script>I18N("h","Commom_Wifi_Unity");</script><!-- 无线设置 --></div>
+		<div class="line table_repeater"></div>
+		<div style="padding-top:48px;">
+			<table border="0" class="clearboth block table_repeater" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+				<tbody>
+					<tr>
+						<th>
+							<script>I18N("h","Commom_Wifi_Unity");</script><!-- WiFi双频合一 -->
+						</th>
+						<td class="tdcheckbox" style="width:266px; ">
+							<div id="wlan_unity" class="checkbox_off" onclick="ChangWifiUnityStatus()">
+								<input type="checkbox" id="wifiunityenable" name="wifiunityenable">
+							</div>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<div class="clearboth"></div>
+			<table border="0" class="clearboth block table_repeater" cellpadding="0" cellspacing="0" align="left" style="display:none;width:442px;margin-top:14px;" id="wifiuinitycontent">
+				<tbody>
+					<tr>
+						<th>
+							<script>I18N("h","Wireless_Function");</script><!-- 无线功能 -->
+						</th>
+						<td class="tdcheckbox" style="width:266px;">
+							<div id="wlan_status_unity" class="checkbox_off" onclick="wifienableclick_unity()">
+								<input type="checkbox" id="wifienable_unity" name="checkbox_off" class="checkbox_on">
+							</div>
+						</td>
+					</tr>
+					<tr id="tr_wireless_function_unity">
+						<td colspan="2">
+							<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+								<tbody>
+									<tr class="space"></tr>
+									<tr>
+										<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+										<td class="tdcheckbox">
+										   <div id="hidden_status_unity" class="checkbox_off" onclick="wifihiddenclick_unity()">
+												<input type="checkbox" id="hidden_enable_unity" class="checkbox_on">
+											</div>
+										</td>
+									</tr>
+									<tr class="space"></tr>
+									<tr>
+										<th><script>I18N("h","Wireless_SSID");</script></th>
+										<td><input type="text" id="wifiName_unity" size="30" maxlength="32" class="styled-text"></td>
+									</tr>
+									<tr id="error_ssid_unity" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_ssid_unity" style="line-height:20px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									</tr>
+									<tr>
+										<td colspan="2">
+											<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr class="space"></tr>
+													<tr>
+														<th><script>I18N("h","Wireless_Crypto");</script></th>
+														<td>
+															<select id="select_security_mode_unity" onchange="ChangeEncrytionMode_unity(this.value,'unity',1)">
+																<option class="option_none" value="none"></option>
+																<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- WEP加密部分 -->
+											<table id="table_encrytion_wep_unity" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+														<td>
+															<select id="select_default_tx_key_unity">
+																<option value="1">1</option>
+																<option value="2">2</option>
+																<option value="3">3</option>
+																<option value="4">4</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- 其他加密模式部分 -->
+											<table id="table_encrytion_other_unity" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_Encryptype");</script></th>
+														<td>
+															<select id="select_encryption_mode_unity">
+																<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																<option class="option_aes" value="aes">AES</option>
+																<option class="option_tkip" value="tkip">TKIP</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+										</td>
+									</tr>
+									<tr id="wireless_passwd_unity">
+										<th><script>I18N("h","Wireless_Password");</script></th>
+										<td>
+											<div id="div_password1_unity" class="text_eye_div">
+												<input type="password" id="password1_unity" size="30" maxlength="63" name="password1_unity" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_unity(this.value);">
+												<div class="ui-input-rightimg_eye1" onClick="unitypasswordType(0);"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+												<label id="pwdstr1_unity" for="password1_unity" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+											</div>
+											<div id="div_password2_unity" class="text_eye_div" style="display:none;">
+												<input type="text" id="password2_unity" size="30" maxlength="63" name="password2_unity" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_unity(this.value);">
+												<div class="ui-input-rightimg_eye1" onClick="unitypasswordType(1);"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+												<label id="pwdstr2_unity" for="password2_unity" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+											</div>
+										</td>
+									</tr>
+									<tr id="error_password_unity" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_password_unity" style="width:254px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									</tr>
+									<tr id="passwdstrength_unity" style="display:none;">
+									<td>&nbsp;</td>
+										<td>
+											<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+											<div style="font-size:12px; float:left;color:#82878d;">
+												<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+												<span id="padstrenght_unity"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+											</div>
+											<div style="float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:8px; margin-top:18px;" id="pwdfirstId_unity"></div>
+											<div style="float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px; margin-top:18px;" id="pwdsecondId_unity"></div>
+											<div style="float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px; margin-top:18px;" id="pwdthirdId_unity"></div>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					<tr style="display:none;">
+						<td>&nbsp;</td>
+						<td class="tdbutton"><input type="button" value="保存" id="unitysavebutton" class="styled_button_s" onClick="unityBtnSaveClick();"></td>
+					</tr>
+				</tbody>
+			</table>
+			<div class="clearboth"></div>
+		</div>
+		
+		<div id="wifi2.4_5_content">
+			<!-- 2.4G部分 -->
+			<div class="mainssid_part_ssid_1" style="float:left">
+				<div class="clearboth headerline" align="left" style="padding-top:64px; ">
+					<script>I18N("h","Wireless_24G_Network");</script><!-- 2.4G无线网络 -->
+				</div>
+				<div class="line"></div>
+				<table border="0"  class="tablecontent_multi block" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+					<tbody>
+					  <tr>
+						<th>
+						  <script>I18N("h","Wireless_Function");</script><!-- 无线功能 -->
+						</th>
+						<td class="tdcheckbox" style="width:266px; ">
+						   <div id="wlan_status_24_1" class="checkbox_off" onclick="wifienableclick('1')">
+								<input type="checkbox" id="wifienable_24_1" name="wifienable_24_1" class="checkbox_on">
+							</div>
+						</td>
+						</tr>
+						<tr id="tr_wireless_function_24_1">
+							<td colspan="2">
+								<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+									<tbody>
+										<tr class="space"></tr>
+										<tr>
+											<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+											<td class="tdcheckbox">
+											   <div id="hidden_status_24_1" class="checkbox_off" onclick="wifihiddenclick('24','1')">
+													<input type="checkbox" id="hidden_enable_24_1" class="checkbox_on">
+												</div>
+											</td>
+										</tr>
+									  <tr class="space"></tr>
+									  <tr>
+										<th>
+										  <script>I18N("h","Wireless_SSID");</script><!-- 无线名称 -->
+										</th>
+										<td>
+										  <input type="text" id="wifiName_24_1" size="30" maxlength="32" name="wifiName_24_1" class="styled-text">
+										</td>
+									  </tr>
+									  <tr id="error_ssid_24_1" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_ssid_24_1" style="line-height:20px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									  </tr>
+									  <tr class="space">
+									  </tr>
+									<tr>
+										<td colspan="2">
+											<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_Crypto");</script></th>
+														<td>
+															<select id="select_security_mode_24_1" onchange="ChangeEncrytionMode(this.value,24,1)">
+																<option class="option_none" value="none"></option>
+																<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- WEP加密部分 -->
+											<table id="table_encrytion_wep_24_1" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+														<td>
+															<select id="select_default_tx_key_24_1">
+																<option value="1">1</option>
+																<option value="2">2</option>
+																<option value="3">3</option>
+																<option value="4">4</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- 其他加密模式部分 -->
+											<table id="table_encrytion_other_24_1" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_Encryptype");</script></th>
+														<td>
+															<!-- <div id="encryption_mode_24_1" class="styled-text readonly_virtual" value=""></div> -->
+															<select id="select_encryption_mode_24_1">
+																<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																<option class="option_aes" value="aes">AES</option>
+																<option class="option_tkip" value="tkip">TKIP</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+										</td>
+									</tr>
+									  <tr id="wireless_passwd_24_1">
+										<th>
+										  <script>I18N("h","Wireless_Password");</script><!-- 无线密码 -->
+										</th>
+										<td>
+										   <div id="div_password1_24_1" class="text_eye_div">
+											 <input type="password" id="password1_24_1" size="30" maxlength="63" name="password1_24_1" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_2g(this.value,'1');">
+											 <div class="ui-input-rightimg_eye1" id="closepassword2" onClick="passwordType(0,'24','1');"><img  id="offline_ppp_eyehide_img" src="/image/icon_xianshi.png" height="16" width="16"></div>
+											<label id="pwdstr1_24_1" for="password1_24_1" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+										  </div>
+										 <div id="div_password2_24_1" class="text_eye_div" style="display:none; ">
+										  <input type="text" id="password2_24_1" size="30" maxlength="63" name="password2_24_1" class="text_eye_input hiddenclean"  onKeyUp="setPasswordStrength_2g(this.value,'1');">
+										  <div class="ui-input-rightimg_eye1" id="openpassword2" onClick="passwordType(1,'24','1');"><img  id="offline_ppp_eyehide_img" src="/image/icon_yingcang.png" height="16" width="16"></div>
+										 <label id="pwdstr2_24_1" for="password2_24_1" class="inputpwdlable"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+										</div>
+										</td>
+									  </tr>
+									  <tr id="error_password_24_1" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_password_24_1" style="width:254px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									  </tr>
+										<tr id="passwdstrength_24_1" style="display:none;">
+										<td>&nbsp;</td>
+											<td>
+												<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+												<div style="font-size:12px; float:left;color:#82878d;">
+													<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+													<span id="padstrenght_24_1"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+												</div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_24_1"></div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_24_1"></div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_24_1"></div>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+				<div class="clearboth"></div>
+			</div><!-- end of 2.4G main -->
+			
+			<!-- 5G部分 -->
+			<div class="mainssid_part_ssid_1" style="float:right">
+				<div style="padding-top:64px;" class="clearboth headerline" align="left">
+					<script>I18N("h","Wireless_5G_Network");</script><!-- 5G无线网络 -->
+				</div>
+				<div class="line"></div>
+				<table border="0"  class="tablecontent_multi block" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+					<tbody>
+					  <tr>
+						<th>
+						  <script>I18N("h","Wireless_Function");</script><!-- 无线功能 -->
+						</th>
+						<td class="tdcheckbox" style="width:266px; ">
+						   <div id="wlan_status_5_1" class="checkbox_off" onclick="wifienableclick5g('1')">
+								<input type="checkbox" id="wifienable_5_1" name="wifienable_5_1" class="checkbox_on">
+							</div>
+						</td>
+						</tr>
+						<tr id="tr_wireless_function_5_1">
+							<td colspan="2">
+								<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+									<tbody>
+										<tr class="space"></tr>
+										<tr>
+											<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+											<td class="tdcheckbox">
+											   <div id="hidden_status_5_1" class="checkbox_off" onclick="wifihiddenclick('5','1')">
+													<input type="checkbox" id="hidden_enable_5_1" class="checkbox_on">
+												</div>
+											</td>
+										</tr>
+									  <tr class="space"></tr>
+									  <tr>
+										<th>
+										  <script>I18N("h","Wireless_SSID");</script><!-- 无线名称 -->
+										</th>
+										<td>
+										  <input type="text" id="wifiName_5_1" size="30" maxlength="32" name="wifiName_5_1" class="styled-text">
+										</td>
+									  </tr>
+									  <tr id="error_ssid_5_1" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_ssid_5_1" style="line-height:20px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									  </tr>
+									  <tr class="space">
+									  </tr>
+									<tr>
+										<td colspan="2">
+											<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_Crypto");</script></th>
+														<td>
+															<select id="select_security_mode_5_1" onchange="ChangeEncrytionMode(this.value,5,1)">
+																<option class="option_none" value="none"></option>
+																<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- WEP加密部分 -->
+											<table id="table_encrytion_wep_5_1" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+														<td>
+															<select id="select_default_tx_key_5_1">
+																<option value="1">1</option>
+																<option value="2">2</option>
+																<option value="3">3</option>
+																<option value="4">4</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+											<!-- 其他加密模式部分 -->
+											<table id="table_encrytion_other_5_1" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+												<tbody>
+													<tr>
+														<th><script>I18N("h","Wireless_Encryptype");</script></th>
+														<td>
+															<!-- <div id="encryption_mode_5_1" class="styled-text readonly_virtual" value=""></div> -->
+															<select id="select_encryption_mode_5_1">
+																<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																<option class="option_aes" value="aes">AES</option>
+																<option class="option_tkip" value="tkip">TKIP</option>
+															</select>
+														</td>
+													</tr>
+													<tr class="space"></tr>
+												</tbody>
+											</table>
+										</td>
+									</tr>
+									  <tr id="wireless_passwd_5_1">
+										<th>
+										  <script>I18N("h","Wireless_Password");</script><!-- 无线密码 -->
+										</th>
+										<td>
+										   <div id="div_password1_5_1" class="text_eye_div">
+											 <input type="password" id="password1_5_1" size="30" maxlength="63" name="password1_5_1" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_5g(this.value,'1');">
+											 <div class="ui-input-rightimg_eye1" id="closepassword2" onClick="passwordType(0,'5','1');"><img  id="offline_ppp_eyehide_img" src="/image/icon_xianshi.png" height="16" width="16"></div>
+											<label id="pwdstr1_5_1" for="password1_5_1" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+										  </div>
+										 <div id="div_password2_5_1" class="text_eye_div" style="display:none; ">
+										  <input type="text" id="password2_5_1" size="30" maxlength="63" name="password2_5_1" class="text_eye_input hiddenclean"  onKeyUp="setPasswordStrength_5g(this.value,'1');">
+										  <div class="ui-input-rightimg_eye1" id="openpassword2" onClick="passwordType(1,'5','1');"><img  id="offline_ppp_eyehide_img" src="/image/icon_yingcang.png" height="16" width="16"></div>
+										 <label id="pwdstr2_5_1" for="password2_5_1" class="inputpwdlable"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+										</div>
+										</td>
+									  </tr>
+									  <tr id="error_password_5_1" style="display:none;">
+										<td>&nbsp;</td>
+										<td class="errorinfo">
+											<table>
+												<tbody>
+													<tr>
+														<td>
+															<div class="ic-sign ic"></div>
+														</td>
+														<td id="errorinfo_password_5_1" style="width:254px;"></td>
+													</tr>
+												</tbody>
+											</table>
+										</td>
+									  </tr>
+										<tr id="passwdstrength_5_1" style="display:none;">
+											<td>&nbsp;</td>
+											<td>
+												<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+												<div style="font-size:12px; float:left;color:#82878d;">
+													<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+													<span id="padstrenght_5_1"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+												</div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_5_1"></div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_5_1"></div>
+												<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_5_1"></div>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div><!-- end of 5G main -->
+			<div class="clearboth"></div>
+			<div id="show_more" class="div_more table_repeater">
+				<span class="text_more" onClick="ShowMoreSwitch(1)"><script>I18N("h","Wireless_More_SSID_Show");</script></span>
+			</div>
+			<div id="div_more_content" style="display:none;"><!-- 更多SSID部分 -->
+				<div id="more_24" style="float:left;">
+					<div class="more_ssid_head_wifiunity" style="display:none;">
+						<div class="clearboth headerline" align="left" style="padding-top:64px; ">
+							<script>I18N("h","Wireless_24G_Network");</script><!-- 2.4G无线网络 -->
+						</div>
+						<div class="line"></div>
+					</div>
+					<!-- 第二个AP-->
+					<table border="0" class="clearboth tablecontent_multi block table_repeater" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","Wireless_Function");</script></th>
+								<td class="tdcheckbox" style="width:266px;">
+									<div id="wlan_status_24_2" class="checkbox_off" onclick="wifienableclick('2')">
+										<input type="checkbox" id="wifienable_24_2" class="checkbox_on">
+									</div>		  
+								</td>
+							</tr>
+							<tr id="tr_wireless_function_24_2">
+								<td colspan="2">
+									<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+										<tbody>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+												<td class="tdcheckbox">
+												   <div id="hidden_status_24_2" class="checkbox_off" onclick="wifihiddenclick('24','2')">
+														<input type="checkbox" id="hidden_enable_24_2" class="checkbox_on">
+													</div>
+												</td>
+											</tr>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_SSID");</script></th>
+												<td><input type="text" id="wifiName_24_2" size="30" maxlength="32" class="styled-text"></td>
+											</tr>
+											<tr id="error_ssid_24_2" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_ssid_24_2" style="line-height:20px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td colspan="2">
+													<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr class="space"></tr>
+															<tr>
+																<th><script>I18N("h","Wireless_Crypto");</script></th>
+																<td>
+																	<select id="select_security_mode_24_2" onchange="ChangeEncrytionMode(this.value,24,2)">
+																		<option class="option_none" value="none"></option>
+																		<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																		<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																		<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																		<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																		<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																		<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																		<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- WEP加密部分 -->
+													<table id="table_encrytion_wep_24_2" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+																<td>
+																	<select id="select_default_tx_key_24_2">
+																		<option value="1">1</option>
+																		<option value="2">2</option>
+																		<option value="3">3</option>
+																		<option value="4">4</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- 其他加密模式部分 -->
+													<table id="table_encrytion_other_24_2" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Encryptype");</script></th>
+																<td>
+																	<!-- <div id="encryption_mode_24_2" class="styled-text readonly_virtual" value=""></div> -->
+																	<select id="select_encryption_mode_24_2">
+																		<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																		<option class="option_aes" value="aes">AES</option>
+																		<option class="option_tkip" value="tkip">TKIP</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="wireless_passwd_24_2">
+												<th><script>I18N("h","Wireless_Password");</script></th>
+												<td>
+													<div id="div_password1_24_2" class="text_eye_div">
+														<input type="password" id="password1_24_2" size="30" maxlength="63" name="password1_24_2" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_2g(this.value,'2');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(0,'24','2');"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+														<label id="pwdstr1_24_2" for="password1_24_2" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+													<div id="div_password2_24_2" class="text_eye_div" style="display:none;">
+														<input type="text" id="password2_24_2" size="30" maxlength="63" name="password2_24_2" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_2g(this.value,'2');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(1,'24','2');"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+														<label id="pwdstr2_24_2" for="password2_24_2" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+												</td>
+											</tr>
+											<tr id="error_password_24_2" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_password_24_2" style="width:254px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="passwdstrength_24_2" style="display:none;">
+											<td>&nbsp;</td>
+												<td>
+													<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+													<div style="font-size:12px; float:left;color:#82878d;">
+														<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+														<span id="padstrenght_24_2"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+													</div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_24_2"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_24_2"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_24_2"></div>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+					<!-- 第三个AP -->
+					<table border="0" class="clearboth tablecontent_multi block table_repeater" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","Wireless_Function");</script></th>
+								<td class="tdcheckbox" style="width:266px;">
+									<div id="wlan_status_24_3" class="checkbox_off" onclick="wifienableclick('3')">
+										<input type="checkbox" id="wifienable_24_3" class="checkbox_on" >
+									</div>		  
+								</td>
+							</tr>
+							<tr id="tr_wireless_function_24_3">
+								<td colspan="2">
+									<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+										<tbody>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+												<td class="tdcheckbox">
+												   <div id="hidden_status_24_3" class="checkbox_off" onclick="wifihiddenclick('24','3')">
+														<input type="checkbox" id="hidden_enable_24_3" class="checkbox_on">
+													</div>
+												</td>
+											</tr>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_SSID");</script></th>
+												<td><input type="text" id="wifiName_24_3" size="30" maxlength="32" class="styled-text"></td>
+											</tr>
+											<tr class="space"></tr>
+											<tr id="error_ssid_24_3" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_ssid_24_3" style="line-height:20px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td colspan="2">
+													<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Crypto");</script></th>
+																<td>
+																	<select id="select_security_mode_24_3" onchange="ChangeEncrytionMode(this.value,24,3)">
+																		<option class="option_none" value="none"></option>
+																		<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																		<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																		<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																		<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																		<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																		<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																		<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- WEP加密部分 -->
+													<table id="table_encrytion_wep_24_3" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+																<td>
+																	<select id="select_default_tx_key_24_3">
+																		<option value="1">1</option>
+																		<option value="2">2</option>
+																		<option value="3">3</option>
+																		<option value="4">4</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- 其他加密模式部分 -->
+													<table id="table_encrytion_other_24_3" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Encryptype");</script></th>
+																<td>
+																	<!-- <div id="encryption_mode_24_3" class="styled-text readonly_virtual" value=""></div> -->
+																	<select id="select_encryption_mode_24_3">
+																		<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																		<option class="option_aes" value="aes">AES</option>
+																		<option class="option_tkip" value="tkip">TKIP</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="wireless_passwd_24_3">
+												<th><script>I18N("h","Wireless_Password");</script></th>
+												<td>
+													<div id="div_password1_24_3" class="text_eye_div">
+														<input type="password" id="password1_24_3" size="30" maxlength="63" name="password1_24_3" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_2g(this.value,'3');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(0,'24','3');"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+														<label id="pwdstr1_24_3" for="password1_24_3" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+													<div id="div_password2_24_3" class="text_eye_div" style="display:none;">
+														<input type="text" id="password2_24_3" size="30" maxlength="63" name="password2_24_3" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_2g(this.value,'3');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(1,'24','3');"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+														<label id="pwdstr2_24_3" for="password2_24_3" class="inputpwdlable" style="display:none;"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+												</td>
+											</tr>
+											<tr id="error_password_24_3" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_password_24_3" style="width:254px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="passwdstrength_24_3" style="display:none;">
+											<td>&nbsp;</td>
+												<td>
+													<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+													<div style="font-size:12px; float:left;color:#82878d;">
+														<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+														<span id="padstrenght_24_3"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+													</div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_24_3"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_24_3"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_24_3"></div>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div><!-- end of more_24 -->
+					
+				<div id="more_5" style="float:right">
+					<div class="more_ssid_head_wifiunity" style="display:none;">
+						<div style="padding-top:64px;" class="clearboth headerline" align="left">
+							<script>I18N("h","Wireless_5G_Network");</script><!-- 5G无线网络 -->
+						</div>
+						<div class="line"></div>
+					</div>
+					<!-- 第二个AP-->
+					<table border="0" class="clearboth tablecontent_multi block table_repeater" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","Wireless_Function");</script></th>
+								<td class="tdcheckbox" style="width:266px;">
+									<div id="wlan_status_5_2" class="checkbox_off" onclick="wifienableclick5g('2')">
+										<input type="checkbox" id="wifienable_5_2" class="checkbox_on">
+									</div>		  
+								</td>
+							</tr>
+							<tr id="tr_wireless_function_5_2">
+								<td colspan="2">
+									<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+										<tbody>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+												<td class="tdcheckbox">
+												   <div id="hidden_status_5_2" class="checkbox_off" onclick="wifihiddenclick('5','2')">
+														<input type="checkbox" id="hidden_enable_5_2" class="checkbox_on">
+													</div>
+												</td>
+											</tr>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_SSID");</script></th>
+												<td><input type="text" id="wifiName_5_2" size="30" maxlength="32" class="styled-text"></td>
+											</tr>
+											<tr id="error_ssid_5_2" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_ssid_5_2" style="line-height:20px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td colspan="2">
+													<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr class="space"></tr>
+															<tr>
+																<th><script>I18N("h","Wireless_Crypto");</script></th>
+																<td>
+																	<select id="select_security_mode_5_2" onchange="ChangeEncrytionMode(this.value,5,2)">
+																		<option class="option_none" value="none"></option>
+																		<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																		<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																		<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																		<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																		<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																		<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																		<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- WEP加密部分 -->
+													<table id="table_encrytion_wep_5_2" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+																<td>
+																	<select id="select_default_tx_key_5_2">
+																		<option value="1">1</option>
+																		<option value="2">2</option>
+																		<option value="3">3</option>
+																		<option value="4">4</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- 其他加密模式部分 -->
+													<table id="table_encrytion_other_5_2" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Encryptype");</script></th>
+																<td>
+																	<!-- <div id="encryption_mode_5_2" class="styled-text readonly_virtual" value=""></div> -->
+																	<select id="select_encryption_mode_5_2">
+																		<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																		<option class="option_aes" value="aes">AES</option>
+																		<option class="option_tkip" value="tkip">TKIP</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="wireless_passwd_5_2">
+												<th><script>I18N("h","Wireless_Password");</script></th>
+												<td>
+													<div id="div_password1_5_2" class="text_eye_div">
+														<input type="password" id="password1_5_2" size="30" maxlength="63" name="password1_5_2" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_5g(this.value,'2');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(0,'5','2');"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+														<label id="pwdstr1_5_2" for="password1_5_2" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+													<div id="div_password2_5_2" class="text_eye_div" style="display:none;">
+														<input type="text" id="password2_5_2" size="30" maxlength="63" name="password2_5_2" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_5g(this.value,'2');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(1,'5','2');"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+														<label id="pwdstr2_5_2" for="password2_5_2" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+												</td>
+											</tr>
+											<tr id="error_password_5_2" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_password_5_2" style="width:254px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="passwdstrength_5_2" style="display:none;">
+												<td>&nbsp;</td>
+												<td>
+													<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+													<div style="font-size:12px; float:left;color:#82878d;">
+														<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+														<span id="padstrenght_5_2"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+													</div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_5_2"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_5_2"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_5_2"></div>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+					<!-- 第三个AP -->
+					<table border="0" class="clearboth tablecontent_multi block table_repeater" cellpadding="0" cellspacing="0" align="left" style="width:442px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","Wireless_Function");</script></th>
+								<td class="tdcheckbox" style="width:266px;">
+									<div id="wlan_status_5_3" class="checkbox_off" onclick="wifienableclick5g('3')">
+										<input type="checkbox" id="wifienable_5_3" class="checkbox_on" >
+									</div>		  
+								</td>
+							</tr>
+							<tr id="tr_wireless_function_5_3">
+								<td colspan="2">
+									<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+										<tbody>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_WiFi_Hidden");</script></th>
+												<td class="tdcheckbox">
+												   <div id="hidden_status_5_3" class="checkbox_off" onclick="wifihiddenclick('5','3')">
+														<input type="checkbox" id="hidden_enable_5_3" class="checkbox_on">
+													</div>
+												</td>
+											</tr>
+											<tr class="space"></tr>
+											<tr>
+												<th><script>I18N("h","Wireless_SSID");</script></th>
+												<td><input type="text" id="wifiName_5_3" size="30" maxlength="32" class="styled-text"></td>
+											</tr>
+											<tr class="space"></tr>
+											<tr id="error_ssid_5_3" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_ssid_5_3" style="line-height:20px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr>
+												<td colspan="2">
+													<table border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Crypto");</script></th>
+																<td>
+																	<select id="select_security_mode_5_3" onchange="ChangeEncrytionMode(this.value,5,3)">
+																		<option class="option_none" value="none"></option>
+																		<option class="option_wep_open" value="wep-open">WEP-Open</option>
+																		<option class="option_wep_shared" value="wep-shared">WEP-Shared</option>
+																		<option class="option_wpa_psk" value="psk">WPA-PSK</option>
+																		<option class="option_wpa2_psk" value="psk2">WPA2-PSK</option>
+																		<option class="option_wpa3_psk" value="psk3">WPA3-PSK</option>
+																		<option class="option_psk_mixed" value="psk-mixed">WPA-PSK/WPA2-PSK</option>
+																		<option class="option_psk2_psk3" value="psk3-mixed">WPA2-PSK/WPA3-PSK</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- WEP加密部分 -->
+													<table id="table_encrytion_wep_5_3" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_WEP_Keyindex");</script></th>
+																<td>
+																	<select id="select_default_tx_key_5_3">
+																		<option value="1">1</option>
+																		<option value="2">2</option>
+																		<option value="3">3</option>
+																		<option value="4">4</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+													<!-- 其他加密模式部分 -->
+													<table id="table_encrytion_other_5_3" border="0" class="block" cellpadding="0" cellspacing="0" style="width:442px;">
+														<tbody>
+															<tr>
+																<th><script>I18N("h","Wireless_Encryptype");</script></th>
+																<td>
+																	<!-- <div id="encryption_mode_5_3" class="styled-text readonly_virtual" value=""></div> -->
+																	<select id="select_encryption_mode_5_3">
+																		<option class="option_aestkip" value="aestkip">AES/TKIP</option>
+																		<option class="option_aes" value="aes">AES</option>
+																		<option class="option_tkip" value="tkip">TKIP</option>
+																	</select>
+																</td>
+															</tr>
+															<tr class="space"></tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="wireless_passwd_5_3">
+												<th><script>I18N("h","Wireless_Password");</script></th>
+												<td>
+													<div id="div_password1_5_3" class="text_eye_div">
+														<input type="password" id="password1_5_3" size="30" maxlength="63" name="password1_5_3" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_5g(this.value,'3');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(0,'5','3');"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+														<label id="pwdstr1_5_3" for="password1_5_3" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+													<div id="div_password2_5_3" class="text_eye_div" style="display:none;">
+														<input type="text" id="password2_5_3" size="30" maxlength="63" name="password2_5_3" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_5g(this.value,'3');">
+														<div class="ui-input-rightimg_eye1" onClick="passwordType(1,'5','3');"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+														<label id="pwdstr2_5_3" for="password2_5_3" class="inputpwdlable" style="display:none;"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+													</div>
+												</td>
+											</tr>
+											<tr id="error_password_5_3" style="display:none;">
+												<td>&nbsp;</td>
+												<td class="errorinfo">
+													<table>
+														<tbody>
+															<tr>
+																<td>
+																	<div class="ic-sign ic"></div>
+																</td>
+																<td id="errorinfo_password_5_3" style="width:254px;"></td>
+															</tr>
+														</tbody>
+													</table>
+												</td>
+											</tr>
+											<tr id="passwdstrength_5_3" style="display:none;">
+												<td>&nbsp;</td>
+												<td>
+													<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+													<div style="font-size:12px; float:left;color:#82878d;">
+														<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+														<span id="padstrenght_5_3"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+													</div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_5_3"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_5_3"></div>
+													<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_5_3"></div>
+												</td>
+											</tr>
+										</tbody>
+									</table>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div><!-- end of more_5 -->
+				<div class="clearboth"></div>
+				<div id="hide_more" class="div_more table_repeater">
+					<span class="text_more" onClick="ShowMoreSwitch(0)"><script>I18N("h","Wireless_More_SSID_Hide");</script></span>
+				</div>
+			</div><!-- end of 更多SSID部分 -->
+		</div><!-- end of wifi2.4_5_content -->
+		
+				<div align="center" class="clearboth tdbutton">
+					<input type="button" value="" id="savebutton" class="styled_button_s" onClick="BtnSaveClick();">
+				</div>
+			</div><!-- end of 2.4\5G content -->
+		</div>
+	   <div class="clearboth"> </div>
+	  </div>
+
+ <div class="footer_placeholder"></div>  
+	<div style=" display:none;" id="createPop_ConfigSave" class="createPopRecovery">
+		<div class="dialogBoxBackup" id="save_wifi_setting" style="width:550px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","Wireless_Save_Settings");</script><!-- 保存无线网络设置 --></span>
+			</div>
+			<div class="descriptionBackup" id="save"><span><script>I18N("h","Wireless_Tips");</script><!-- 您确认要保存当前设置吗？无线网络连接可能会断开重连。 --></span></div>
+			<div  style=" display:none;" id="close-wifi1"><span><script>I18N("h","Wireless_Close_Confirm1");</script><!-- 您将关闭无线Wi-Fi,无线设备会断开连接。 --></span></div>
+			<div  style=" display:none;" id="close-wifi2"><span><script>I18N("h","Wireless_Close_Confirm2");</script><!-- 请确认是否要保存当前配置。 --></span></div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px;margin-left:45px; margin-right:45px;">
+				<!-- <input type="button" value="取消" class="styled_button_ss" style="" onClick="SaveCancel();">
+				<input type="button" value="确认" class="styled_button_ss" style="display:none;" onClick="SaveConfirm();" id="saveconfirm2_5G">
+				<input type="button" value="确认" class="styled_button_ss" style="display:none;" onClick="SaveConfirmunity();" id="saveconfirmunity"> -->
+				<input type="button" value="" class="styled_button_ss" style="" onClick="SaveCancel();" id="save_unity_cancel">
+				<input type="button" value="" class="styled_button_ss" style="margin-left:18px;display:none;" onClick="SaveConfirm();" id="saveconfirm2_5G">
+				<input type="button" value="" class="styled_button_ss" style="margin-left:18px;display:none;" onClick="SaveConfirmunity();" id="saveconfirmunity">
+			</div>
+		</div>
+	</div>
+	<div style=" display:none;" id="createPop_WifiSave" class="createPopRecovery">
+		<div class="dialogBoxBackup" id="div_close_wifi" style="width:550px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","Wireless_Close");</script><!-- 关闭无线网络 --></span>
+			</div>
+			<div class="descriptionBackup"><span><script>I18N("h","Wireless_Close_Confirm");</script><!-- 您确认要关闭无线网络吗？无线设备会断开连接。 --></span></div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px; margin-left:45px; margin-right:45px;">
+				<!-- <input type="button" value="取消" class="styled_button_ss" style="" onClick="CloseWifiCancel();">
+				<input type="button" value="确认" class="styled_button_ss" style="display:none;" id="clowifyconfirm2g" onClick="CloseWifiConfirm();">
+				<input type="button" value="确认" class="styled_button_ss" style="display:none;" id="clowifyconfirm5g" onClick="CloseWifiConfirm5G();">
+				<input type="button" value="确认" class="styled_button_ss" style="display:none;" id="clowifyconfirmunity" onClick="CloseWifiConfirmunity();"> -->
+				<div id="div_clowifyconfirm2g" style="display:none;">
+					<input type="button" value="" class="styled_button_ss" style="" onClick="CloseWifiCancel();" id="close_wifi2g_cancel">
+					<input type="button" value="" class="styled_button_ss" style="margin-left:18px;" id="clowifyconfirm2g" onClick="CloseWifiConfirm();">
+				</div>
+				<div id="div_clowifyconfirm5g" style="display:none;">
+					<input type="button" value="" class="styled_button_ss" style="" onClick="CloseWifiCancel();" id="close_wifi5g_cancel">
+					<input type="button" value="" class="styled_button_ss" style="margin-left:18px;" id="clowifyconfirm5g" onClick="CloseWifiConfirm5G();">
+				</div>
+				<div id="div_clowifyconfirmunity" style="display:none;">
+					<input type="button" value="" class="styled_button_ss" style="" onClick="CloseWifiCancel();" id="close_wifiunity_cancel">
+					<input type="button" value="" class="styled_button_ss" style="margin-left:18px;" id="clowifyconfirmunity" onClick="CloseWifiConfirmunity();">
+				</div>
+			</div>
+		</div>
+	</div>
+	<div style="display:none;" id="createPop_UnityConfigSave" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="height:auto;width:550px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","AdvWlanAccess_Tips");</script></span>
+			</div>
+			<div align="center" class="descriptionBackup" id="unityDisabletip" style="margin:60px 0px 30px 0px;">
+				<table border="0" cellpadding="0" cellspacing="0">
+					<tr>
+						<td><div><script>I18N("h","MobileWireless_SSID_Merge1");</script></div></td>
+						<td><div id="ssid_unity_open_tips" class="wifi_unity_ssid">CMCC</div></td>
+					</tr>
+					<tr><td colspan="2" style="line-height:30px;"><script>I18N("h","MobileWireless_SSID_Merge2");</script></td></tr>
+				</table>
+			</div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;padding-top:24px;margin-left:45px; margin-right:45px;">
+				<input type="button" value="取消" class="styled_button_ss" style="" onClick="SaveUnityCancel();" id="close_unityenable_cancel">
+				<input type="button" value="确认" class="styled_button_ss" style="margin-left:18px;" onClick="SaveUnityConfirm();" id="saveunityenable">
+			</div>
+		</div>
+	</div>
+	<div style="display:none;" id="createPop_UnityConfig_Close" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="height:auto;width:550px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","AdvWlanAccess_Tips");</script></span>
+			</div>
+			<div align="center" class="descriptionBackup" style="margin:55px 0px 25px 0px;">
+				<table border="0" cellpadding="0" cellspacing="0">
+					<tr>
+						<td colspan="2" style="line-height:30px;"><div><script>I18N("h","MobileWireless_SSID_Seperate1");</script></div></td>
+					</tr>
+					<tr>
+						<td><div><script>I18N("h","MobileWireless_SSID_Seperate2");</script></div></td>
+						<td><div id="ssid_unity_close_tips_24" class="wifi_unity_ssid">CMCC-2.4G</div></td>
+					</tr>
+					<tr>
+						<td><div><script>I18N("h","MobileWireless_SSID_Seperate3");</script></div></td>
+						<td><div id="ssid_unity_close_tips_5" class="wifi_unity_ssid">CMCC-5G</div></td>
+					</tr>
+				</table>
+			</div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;padding-top:24px;margin-left:45px; margin-right:45px;">
+				<input type="button" id="btn_close_unity_cancel" value="取消" class="styled_button_ss" onClick="CloseUnityCancel();">
+				<input type="button" id="btn_close_unity_confirm" value="确认" class="styled_button_ss" style="margin-left:18px;" onClick="CloseUnityConfirm();">
+			</div>
+		</div>
+	</div>
+	
+	<div style=" display:none;" id="createWiFiUnityDialog" class="createPopRecovery">
+	  <div style="width:660px; top:150px;" class="dialogBox2">
+		<div class="advance_row">
+			<span ><script>I18N("h","Wireless_Unity");</script><!-- WiFi双频合一 --></span>
+		</div>
+		<table cellspacing="0" border="0" class="clearboth block" style="width:428px; margin:0 auto;margin-top:36px;  " align="center">
+		  <tbody>
+			<tr align="center">
+			  <th>
+			 <script>I18N("h","Wireless_SSID");</script><!-- 无线名称 -->
+			  </th>
+			  <td>
+				<input type="text" maxlength="32" id="dialog_ssid" size="32" name="dialog_ssid" class="styled-text">
+			  </td>
+			</tr>
+			 <tr id="dialog_error_1" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+								<div class="ic-sign ic"></div>
+							  </td>
+							  <td id="dialog_errorinfo_1" style="line-height:20px;"></td>
+							</tr>
+						</tbody>
+					  </table>
+				</td>
+			 </tr>			
+			 <tr class="space"> </tr>			
+			<tr>
+			  <th>
+			 <script>I18N("h","Wireless_Password");</script><!-- 无线密码 -->
+			  </th>
+			  <td>
+				   <div id="div_password1_dialog" class="text_eye_div">
+				  	 <input type="password" id="password1_dialog" size="30" maxlength="63" name="password1_dialog" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_dialog(this.value);">
+				  	 <div class="ui-input-rightimg_eye1" id="closepassworddialog" onClick="dialogpasswordType(0);"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+				  	<label id="pwdstrdialog_1" for="password1_dialog" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+				  </div>
+				 <div id="div_password2_dialog" class="text_eye_div" style="display:none; ">
+				  <input type="text" id="password2_dialog" size="30" maxlength="63" name="password2_dialog" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_dialog(this.value);">
+				  <div class="ui-input-rightimg_eye1" id="openpassworddialog" onClick="dialogpasswordType(1);"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+				 <label id="pwdstrdialog_2" for="password2_dialog" class="inputpwdlable"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+				</div>				
+			  </td>
+			</tr>			
+			 <tr id="dialog_error_2" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+								<div class="ic-sign ic"></div>
+							  </td>
+							  <td id="dialog_errorinfo_2"></td>
+							</tr>
+						</tbody>
+					  </table>
+				</td>
+			 </tr>
+			 <tr id="passwdstrength_dialog" style="display:none;">
+				<td>&nbsp;</td>
+					<td>
+						<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+							<div style="font-size:12px; float:left;color:#82878d;">
+							<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度:  --></span>
+							<span id="padstrenght_dialog"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+						</div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_dialog"></div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_dialog"></div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_dialog"></div>
+					</td>
+			</tr>
+			 </tbody>
+			 </table>
+			<table cellspacing="0" border="0" class="clearboth block" style="width:428px; margin:0 auto;display:none;" align="center" id="dialogGuest">
+			 <tbody>		
+			 <tr class="space"> </tr>			
+			<tr>
+			  <th>
+			 <script>I18N("h","Guestwireless_SSID");</script><!-- 访客网络名称 -->
+			  </th>
+			  <td>
+				<input type="text" maxlength="32" id="dialog_guest_ssid" size="32" name="dialog_guest_ssid" class="styled-text">
+			  </td>
+			</tr>			
+			 <tr id="dialog_error_3" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+								<div class="ic-sign ic"></div>
+							  </td>
+							  <td id="dialog_errorinfo_3" style="line-height:20px;"></td>
+							</tr>
+						</tbody>
+					  </table>
+				</td>
+			 </tr>
+			 <tr class="space"> </tr>	
+			 <tr>
+			  <th>
+			 <script>I18N("h","Guestwireless_Password");</script><!-- 访客网络密码 -->
+			  </th>
+			  <td>
+				   <div id="div_password_dialog_guest1" class="text_eye_div">
+				  	 <input type="password" id="password1_guest_dialog" size="30" maxlength="63" name="password1_guest_dialog" class="text_eye_input hiddeneye" onKeyUp="setPasswordStrength_dialog_guest(this.value);">
+				  	 <div class="ui-input-rightimg_eye1" id="closepassworddialogguest" onClick="dialogguestpasswordType(0);"><img src="/image/icon_xianshi.png" height="16" width="16"></div>
+				  	<label id="pwdstrdialogguest_1" for="password1_guest_dialog" class="inputpwdlable" style="display:none; "><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+				  </div>
+				 <div id="div_password_dialog_guest2" class="text_eye_div" style="display:none; ">
+				  <input type="text" id="password2_guest_dialog" size="30" maxlength="63" name="password2_guest_dialog" class="text_eye_input hiddenclean" onKeyUp="setPasswordStrength_dialog_guest(this.value);">
+				  <div class="ui-input-rightimg_eye1" id="openpassworddialog" onClick="dialogguestpasswordType(1);"><img src="/image/icon_yingcang.png" height="16" width="16"></div>
+				 <label id="pwdstrdialogguest_2" for="password2_guest_dialog" class="inputpwdlable"><script>I18N("h","Wizard_Set_Password");</script><!-- 请设置密码(选填) --></label>
+				</div>				
+			  </td>
+			</tr>		
+			 <tr id="dialog_error_4" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+								<div class="ic-sign ic"></div>
+							  </td>
+							  <td id="dialog_errorinfo_4" style="line-height:20px;"></td>
+							</tr>
+						</tbody>
+					  </table>
+				</td>
+			 </tr>
+			 <tr id="passwdstrength_dialog_guest" style="display:none;">
+				<td>&nbsp;</td>
+					<td>
+						<div class="ic-sign ic" style="float:left; margin-top:12px;padding-top:0px;"></div>
+							<div style="font-size:12px; float:left;color:#82878d;">
+							<span><script>I18N("h","Commom_Password_Strength");</script><!-- 密码安全强度: --> </span>
+							<span id="padstrenght_dialog_guest"><script>I18N("h","Commom_Password_Weak");</script><!-- 弱 --></span>
+						</div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:8px; margin-top:18px;" id="pwdfirstId_dialog_guest"></div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px; margin-left:4px;margin-top:18px;" id="pwdsecondId_dialog_guest"></div>
+						<div style=" float:left; width:40px; background-color:#e9ecf1; height:6px;margin-left:4px;margin-top:18px;" id="pwdthirdId_dialog_guest"></div>
+					</td>
+			</tr>
+			</tbody>
+		</table>
+		<div align="center" style="margin-top:36px; " class="clearboth">
+		<span>
+			<!-- <input type="button" value="取消" class="styled_button_ss" onClick="UnityCancle();"> -->
+			<input type="button" value="" class="styled_button_ss" onClick="UnityCancle();" id="save_unityconfig_cancel">
+		</span>
+		<span style="margin-left:20px; ">
+			<!-- <input type="button" value="确定" class="styled_button_ss" onClick="SaveUnityEnable();"> -->
+			<input type="button" value="" class="styled_button_ss" onClick="SaveUnityEnable();" id="save_unityconfig_confirm">
+		</span>
+		</div>
+	  </div>
+	</div>	
+</div>
+	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+	<div id="MessageWifiFinish" style="display:none;" class="CreateTransparentBg">
+		  <div class="AlertPopRect">
+			  <div style="margin-left:30px;font-size:14px;color:#82878d;">
+				<table style="height:126px;width:390px;" align="center">
+				  <tbody>
+					<tr align="left">
+					  <td id="saveResultInfo">
+						<script>I18N("h","Wireless_Set_Done");</script><!-- 设置更改完成。 -->
+					  </td>
+					</tr>
+				  </tbody>
+				</table>
+			</div>
+		  </div>
+	</div>	
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+
+</html>

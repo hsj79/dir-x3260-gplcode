@@ -1,0 +1,20 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=80
+STOP=80
+PROG=/usr/sbin/ethmon-daemon.sh
+WORKPROG=/usr/sbin/ethmon-work.sh
+
+start() {
+	uci set wireless.apcli0.apcli_status=0    
+	uci commit wireless
+	$PROG 2>/dev/nul 1>&2 &
+}
+
+stop() {
+	killall -9 $(basename $PROG) >/dev/nul
+	killall -9 $(basename $WORKPROG) >/dev/nul
+	killall -9 ethmon-bridge.sh >/dev/null 2>&1
+	killall -9 ethmon-repeater.sh >/dev/null 2>&1
+}

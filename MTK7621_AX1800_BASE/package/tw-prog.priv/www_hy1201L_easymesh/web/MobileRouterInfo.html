@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style>
+body{
+	background-color:#f3f4f6;
+}
+hr{
+	border:none;
+	border-bottom:1px solid #dddddd;
+	height:1px;
+	-webkit-transform: scaleY(0.5);
+	-webkit-transform-origin:0 0;
+}
+.td_line_left
+{
+	padding-left:3.33%;
+}
+.deviceinfo_td_left{
+	padding-left:3.33%;
+	width:46%;
+	height:20px;
+	font-size:1.4em;
+	color:#3a4046;
+}
+.deviceinfo_td_right{
+	padding-right:3.33%;
+	width:54%;
+	height:20px;
+	font-size:1.4em;
+	color:#82878d;
+}
+.deviceinfo_td_left_noline{
+	padding-left:3.33%;
+	width:40%;
+	font-size:1.4em;
+	color:#3a4046;
+	padding-top:11px;
+}
+.deviceinfo_td_right_noline{
+	padding-right:3.33%;
+	width:60%;
+	font-size:1.4em;
+	color:#82878d;
+	padding-top:11px;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var productname = [["AN1201L\n",I18N("j","Login_Router_Name")]];
+var proto = [["normal",I18N("j","RouterInfo_PPPoE")],["dhcp",I18N("j","RouterInfo_DHCP")],["static",I18N("j","RouterInfo_Static")],["pppoe_plus",I18N("j","RouterInfo_PPPoE1")],["pppoe_dynamic",I18N("j","RouterInfo_PPPoE2")],["pppoe_other1",I18N("j","RouterInfo_PPPoE3")],["pppoe_other2",I18N("j","RouterInfo_PPPoE4")]];
+
+function getArray1(index_string,index_array)
+{
+	var i = 0;
+	
+	for (i = 0; i < index_array.length; i++) {
+		if (index_string == index_array[i][0]) {
+			return index_array[i][1];
+		}
+	}
+	return -1;
+}
+function GetXML()	
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetNetworkConnectStatus");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{	
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_1st");	
+		}	
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/GetSysStatusResult");
+	if (GetResult_2nd == "OK"){
+	
+		var rootap_ssid=result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/rootap_ssid");
+		var connect_status = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkConnectStatusResponse/network_connect_status");
+		
+		if(rootap_ssid=="")
+		document.getElementById("root_ssid").innerHTML = "未连接上行设备";
+		else
+		document.getElementById("root_ssid").innerHTML = rootap_ssid;
+		
+		if(connect_status=="1")
+		document.getElementById("root_connect").innerHTML = "已连接";
+		else
+		document.getElementById("root_connect").innerHTML = "未连接";
+		
+		//产品名称
+		var ProductName = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/product_name");
+		var ret;
+		ret = getArray1(ProductName,productname);
+		if (ret != -1)
+			document.getElementById("product_name").innerHTML = ret;
+		document.getElementById("model_name").innerHTML = ProductName.split(" ")[1];
+		//设备标识号
+		document.getElementById("series_number").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/serial_number");
+		//序列号
+		var device_sn_value = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/cloud_device_sn");
+		if(device_sn_value != "")
+		{
+			document.getElementById("cloud_device_series_number").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/cloud_device_sn");
+			$(".device_sn_tr").show();
+		}
+		//软件版本
+		var version = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/software_version");
+		//document.getElementById("software_version").innerHTML = version.substring(6);
+		document.getElementById("software_version").innerHTML = version.split(" ")[2];
+		//硬件版本
+		var version = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/hardware_version");
+		document.getElementById("hardware_version").innerHTML = "V1.0";
+		//运行时间
+		var system_up_time = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/up_time");
+		var run_day =  parseInt(system_up_time / 86400);
+		var run_hour = parseInt((system_up_time % 86400) / 3600);
+		var run_minute = parseInt((system_up_time % 3600)/60);
+		//var run_second = system_up_time % 60;
+		//document.getElementById("online_time").innerHTML = run_day + '天' + run_hour + '小时' + run_minute + '分钟';
+		document.getElementById("online_time").innerHTML = run_day + I18N("j","Home_Day") + run_hour + I18N("j","Home_Hour") + run_minute + I18N("j","Home_Minute");
+		//LAN MAC 地址
+		document.getElementById("lan_macaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/lan(0)_mac");
+		//LAN IP
+		document.getElementById("lan_ipaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/lan(0)_ipaddr");
+		//WAN MAC 地址
+		document.getElementById("wan_macaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_hwaddr");
+		//WAN上网方式
+		var networkproto = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_proto");
+		if(networkproto == "pppoe"){
+			var pppoedialtype = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_pppoe_type");
+			ret = getArray1(pppoedialtype,proto);
+		}
+		else{
+			ret = getArray1(networkproto,proto);
+		}
+		if (ret != -1)
+			document.getElementById("wan_proto").innerHTML = ret;
+		//WAN IP
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr") == "") {
+			//document.getElementById("wan_ipaddr").innerHTML = "无法获取IP地址";
+			document.getElementById("wan_ipaddr").innerHTML = I18N("j","RouterInfo_IP_Empty");
+		} else {
+			document.getElementById("wan_ipaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr");		
+		}
+		//默认网关
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway") == "") {
+			//document.getElementById("default_gateway").innerHTML = "无法获取网关地址";
+			document.getElementById("default_gateway").innerHTML = I18N("j","RouterInfo_Gateway_Empty");
+		} else {
+			document.getElementById("default_gateway").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway");	
+		}
+		//DNS 服务器
+		if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns") == "") {
+			//document.getElementById("dns_server").innerHTML = "无法获取DNS地址";
+			document.getElementById("dns_server").innerHTML = I18N("j","Home_DNS_Empty");
+		} else {
+			document.getElementById("dns_server").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns");	
+		}
+
+                // wifi channel
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).channel") == "0") {
+                        //document.getElementById("2g_wifi_channel").innerHTML = "无法获取信道信息";
+                        document.getElementById("2g_wifi_channel").innerHTML = I18N("j","RouterInfo_Channel_Empty");
+                } else {
+                        document.getElementById("2g_wifi_channel").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).channel");        
+                }
+
+                // master ssid
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_ssid") == "") {
+                        //document.getElementById("2g_master_ssid").innerHTML = "无法获取名称信息";
+                        document.getElementById("2g_master_ssid").innerHTML = I18N("j","RouterInfo_SSID_Empty");
+                } else {
+                        setInnerText(document.getElementById("2g_master_ssid"), result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_ssid"));
+                }
+
+                // guest ssid
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(1)_ssid") == "0") {
+                        //document.getElementById("2g_guest_ssid").innerHTML = "无法获取名称信息";
+                        document.getElementById("2g_guest_ssid").innerHTML = I18N("j","RouterInfo_SSID_Empty");
+                } else {
+                        setInnerText(document.getElementById("2g_guest_ssid"), result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(1)_ssid"));
+                }
+
+                // master encmode
+				var crypto_24 = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_crypto");
+                if (crypto_24 == "none") {
+                        //document.getElementById("2g_master_encmode").innerHTML = "不加密";
+                        document.getElementById("2g_master_encmode").innerHTML = I18N("j","RouterInfo_None_Encrypt");
+                } else if(crypto_24 == "wep-open" || crypto_24 == "wep-shared") {
+						document.getElementById("2g_master_encmode").innerHTML = I18N("j","WEP加密");
+				} else if(crypto_24 == "psk") {
+						document.getElementById("2g_master_encmode").innerHTML = I18N("j","WPA加密");
+				} else if(crypto_24 == "psk2") {
+						document.getElementById("2g_master_encmode").innerHTML = I18N("j","WPA2加密");
+                } else {
+                        //document.getElementById("2g_master_encmode").innerHTML = "WPA/WPA2混合加密";
+                        document.getElementById("2g_master_encmode").innerHTML = I18N("j","RouterInfo_Mixed_Encrypt");
+                }
+
+                // guest encmode
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(1)_crypto") == "none") {
+                        //document.getElementById("2g_guest_encmode").innerHTML = "不加密";
+                        document.getElementById("2g_guest_encmode").innerHTML = I18N("j","RouterInfo_None_Encrypt");
+                } else {
+                        //document.getElementById("2g_guest_encmode").innerHTML = "WPA/WPA2混合加密";  
+                        document.getElementById("2g_guest_encmode").innerHTML = I18N("j","RouterInfo_Mixed_Encrypt");  
+                }
+
+                // master status
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(0)_enable") == "0") {
+                        //document.getElementById("2g_master_status").innerHTML = "开";
+                        document.getElementById("2g_master_status").innerHTML = I18N("j","RouterInfo_Open");
+                } else {
+                        //document.getElementById("2g_master_status").innerHTML = "关";        
+                        document.getElementById("2g_master_status").innerHTML = I18N("j","RouterInfo_Close");        
+                }
+
+                // guest status
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0).(1)_enable") == "0") {
+                        //document.getElementById("2g_guest_status").innerHTML = "开";
+                        document.getElementById("2g_guest_status").innerHTML = I18N("j","RouterInfo_Open");
+                } else {
+                        //document.getElementById("2g_guest_status").innerHTML = "关";        
+                        document.getElementById("2g_guest_status").innerHTML = I18N("j","RouterInfo_Close");        
+                }
+
+                // bw
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_bandwidth") == "20/40") {
+                        //document.getElementById("2g_wifi_bandwidth").innerHTML = "20/40MHz";
+                        //document.getElementById("2g_wifi_bandwidth").innerHTML = "自动带宽";//将20/40改成自动，value不变
+                        document.getElementById("2g_wifi_bandwidth").innerHTML = I18N("j","Advwireless_Auto_Bandwidth");//将20/40改成自动，value不变
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_bandwidth") == "20") {
+                        document.getElementById("2g_wifi_bandwidth").innerHTML = "20MHz";        
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_bandwidth") == "40") {
+			document.getElementById("2g_wifi_bandwidth").innerHTML = "40MHz"; 
+		}
+			
+
+                // txpower
+				var power_24 = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power");
+				var power_24_int = parseInt(power_24, 10);
+				var power_24_html = I18N("j","Advwireless_Strong");
+				if(power_24_int <= 30)
+				{
+					power_24_html = I18N("j","Advwireless_Sleep");
+				}
+				else if(30 < power_24_int && power_24_int <= 60)
+				{
+					power_24_html = I18N("j","Advwireless_Normal");
+				}
+				document.getElementById("2g_wifi_txpower").innerHTML = power_24_html;
+				/*
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power") == "100") {
+                        document.getElementById("2g_wifi_txpower").innerHTML = "穿墙";
+                        //document.getElementById("2g_wifi_txpower").innerHTML = I18N("j","100%");
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power") == "80") {
+                        //document.getElementById("2g_wifi_txpower").innerHTML = "普通";        
+                        document.getElementById("2g_wifi_txpower").innerHTML = I18N("j","80%");
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power") == "60") {
+						document.getElementById("2g_wifi_txpower").innerHTML = "标准";
+						//document.getElementById("2g_wifi_txpower").innerHTML = I18N("j","60%");
+				} else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power") == "40") {
+						document.getElementById("2g_wifi_txpower").innerHTML = I18N("j","40%");
+				} else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(0)_tx_power") == "20") {
+						document.getElementById("2g_wifi_txpower").innerHTML = I18N("j","节能");
+				}
+				*/
+
+   // wifi channel
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).channel") == "0") {
+                        //document.getElementById("5g_wifi_channel").innerHTML = "无法获取信道信息";
+                        document.getElementById("5g_wifi_channel").innerHTML = I18N("j","RouterInfo_Channel_Empty");
+                } else {
+                        document.getElementById("5g_wifi_channel").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).channel");        
+                }
+
+                // master ssid
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_ssid") == "") {
+                        //document.getElementById("5g_master_ssid").innerHTML = "无法获取名称信息";
+                        document.getElementById("5g_master_ssid").innerHTML = I18N("j","RouterInfo_SSID_Empty");
+                } else {
+                        setInnerText(document.getElementById("5g_master_ssid"), result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_ssid"));
+                }
+
+                // guest ssid
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(1)_ssid") == "0") {
+                        //document.getElementById("5g_guest_ssid").innerHTML = "无法获取名称信息";
+                        document.getElementById("5g_guest_ssid").innerHTML = I18N("j","RouterInfo_SSID_Empty");
+                } else {
+                        setInnerText(document.getElementById("5g_guest_ssid"), result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(1)_ssid"));
+                }
+
+                // master encmode
+				var crypto_5 = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_crypto");
+                if (crypto_5== "none") {
+                        //document.getElementById("5g_master_encmode").innerHTML = "不加密";
+                        document.getElementById("5g_master_encmode").innerHTML = I18N("j","RouterInfo_None_Encrypt");
+                } else if(crypto_5 == "wep-open" || crypto_5 == "wep-shared") {
+						document.getElementById("5g_master_encmode").innerHTML = I18N("j","WEP加密");
+				} else if(crypto_5 == "psk") {
+						document.getElementById("5g_master_encmode").innerHTML = I18N("j","WPA加密");
+				} else if(crypto_5 == "psk2") {
+						document.getElementById("5g_master_encmode").innerHTML = I18N("j","WPA2加密");
+                } else {
+                        //document.getElementById("5g_master_encmode").innerHTML = "WPA/WPA2混合加密";
+                        document.getElementById("5g_master_encmode").innerHTML = I18N("j","RouterInfo_Mixed_Encrypt");
+                }
+
+                // guest encmode
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(1)_crypto") == "none") {
+                        //document.getElementById("5g_guest_encmode").innerHTML = "不加密";
+                        document.getElementById("5g_guest_encmode").innerHTML = I18N("j","RouterInfo_None_Encrypt");
+                } else {
+                        //document.getElementById("5g_guest_encmode").innerHTML = "WPA/WPA2混合加密";  
+                        document.getElementById("5g_guest_encmode").innerHTML = I18N("j","RouterInfo_Mixed_Encrypt");  
+                }
+
+                // master status
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(0)_enable") == "0") {
+                        //document.getElementById("5g_master_status").innerHTML = "开";
+                        document.getElementById("5g_master_status").innerHTML = I18N("j","RouterInfo_Open");
+                } else {
+                        //document.getElementById("5g_master_status").innerHTML = "关";        
+                        document.getElementById("5g_master_status").innerHTML = I18N("j","RouterInfo_Close");        
+                }
+
+                // guest status
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1).(1)_enable") == "0") {
+                        //document.getElementById("5g_guest_status").innerHTML = "开";
+                        document.getElementById("5g_guest_status").innerHTML = I18N("j","RouterInfo_Open");
+                } else {
+                        //document.getElementById("5g_guest_status").innerHTML = "关";        
+                        document.getElementById("5g_guest_status").innerHTML = I18N("j","RouterInfo_Close");        
+                }
+
+                // bw
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_bandwidth") == "20/40/80") {
+                        //document.getElementById("5g_wifi_bandwidth").innerHTML = "20/40MHz";
+                        //document.getElementById("5g_wifi_bandwidth").innerHTML = "自动带宽";//将20/40改成自动，value不变
+                        document.getElementById("5g_wifi_bandwidth").innerHTML = I18N("j","Advwireless_Auto_Bandwidth");//将20/40改成自动，value不变
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_bandwidth") == "20") {
+                        document.getElementById("5g_wifi_bandwidth").innerHTML = "20MHz";        
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_bandwidth") == "40") {
+			document.getElementById("5g_wifi_bandwidth").innerHTML = "40MHz";
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_bandwidth") == "80") {
+			document.getElementById("5g_wifi_bandwidth").innerHTML = "80MHz"; 		
+		}
+			
+
+                // txpower
+				var power_5 = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power");
+				var power_5_int = parseInt(power_5, 10);
+				var power_5_html = I18N("j","Advwireless_Strong");
+				if(power_5_int <= 30)
+				{
+					power_5_html = I18N("j","Advwireless_Sleep");
+				}
+				else if(30 < power_5_int && power_5_int <= 60)
+				{
+					power_5_html = I18N("j","Advwireless_Normal");
+				}
+				document.getElementById("5g_wifi_txpower").innerHTML = power_5_html;
+				/*
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power") == "100") {
+                        document.getElementById("5g_wifi_txpower").innerHTML = "穿墙";
+                        //document.getElementById("5g_wifi_txpower").innerHTML = I18N("j","100%");
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power") == "80") {
+                        //document.getElementById("5g_wifi_txpower").innerHTML = "普通";        
+                        document.getElementById("5g_wifi_txpower").innerHTML = I18N("j","80%");
+                } else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power") == "60") {
+						document.getElementById("5g_wifi_txpower").innerHTML = "标准";
+						//document.getElementById("5g_wifi_txpower").innerHTML = I18N("j","60%");
+				} else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power") == "40") {
+						document.getElementById("5g_wifi_txpower").innerHTML = I18N("j","40%");
+				} else if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wl(1)_tx_power") == "20") {
+						document.getElementById("5g_wifi_txpower").innerHTML = I18N("j","节能");
+				}
+				*/
+		//工作模式
+		if($.cookie("work_mode") == "bridge"){
+			$(".tr_Router").hide();//如果是桥模式则隐藏WAN信息
+			$(".tr_Repater").hide();
+			document.getElementById("work_mode_info").innerHTML = I18N("j","Wizard_Bridge_Mode");
+		}
+		else if ($.cookie("work_mode") == "repeater"){
+            $(".tr_Router").hide();//如果是中继模式则隐藏WAN信息
+            document.getElementById("work_mode_info").innerHTML = I18N("j", "Mode_Repeater");
+        } 
+		else{
+			$(".tr_Repater").hide();
+            document.getElementById("work_mode_info").innerHTML = I18N("j", "Wizard_Router_Mode");
+        }
+
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+$(document).ready( function() {
+	GetXML();
+	checkTimeout();
+	
+	document.title = I18N("j","RouterInfo_Router_Info");
+});
+
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+</script>
+</head>
+<body>
+	<div width="100%" align="center" id="devicelist">
+		<div style="padding:0 30px 0 8px;text-align: center;background-color:#2bbdd4;" class="headerline" align="center">
+			<script>I18N("h","RouterInfo_Router_Info");</script>
+			<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;height:23px;width:23px" src="/image/mobile/icon_back.png" align="left">
+		</div>
+	</div>
+	<div style="height:24px;width:100%;"></div>
+	<div width="100%" align="center" style="background-color:white;height:100%;">
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Product_Name");</script></td>
+					<td id="product_name" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left_noline"><script>I18N("h","MobileRouterInfo_Model");</script></td>
+					<td id="model_name" class="deviceinfo_td_right_noline" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+			</tbody>
+		</table>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SN");</script></td>
+					<td id="series_number" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="device_sn_tr" style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","SN");</script></td>
+					<td id="cloud_device_series_number" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="device_sn_tr" style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Software_Version");</script></td>
+					<td id="software_version" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Hardware_Version");</script></td>
+					<td id="hardware_version" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Running_Time");</script></td>
+					<td id="online_time" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileIndex_Mode_Work");</script></td>
+					<td id="work_mode_info" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Lan_Mac");</script></td>
+					<td id="lan_macaddr" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left">LAN IP</td>
+					<td id="lan_ipaddr" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Wan_Mac");</script></td>
+					<td id="wan_macaddr" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Wan_Type");</script></td>
+					<td id="wan_proto" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Router">
+				<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="clearboth deviceinfo_td_left">WAN IP</td>
+					<td id="wan_ipaddr" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","Commom_Default_Gateway");</script></td>
+					<td id="default_gateway" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_DNS_Server");</script></td>
+					<td id="dns_server" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Router">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Repater">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Up_SSID");</script></td>
+					<td id="root_ssid" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Repater">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr class="tr_Repater">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Connect_Status");</script></td>
+					<td id="root_connect" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr class="tr_Repater">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Channel_24");</script></td>
+					<td id="2g_wifi_channel" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_BW_24");</script></td>
+					<td id="2g_wifi_bandwidth" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Power_24");</script></td>
+					<td id="2g_wifi_txpower" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","2.4G SSID1");</script></td>
+					<td id="2g_master_ssid" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+			</tbody>
+		</table>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID1_Crypto_24");</script></td>
+					<td id="2g_master_encmode" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID1_Interface_24");</script></td>
+					<td id="2g_master_status" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+			</tbody>
+		</table>
+		<table style="width:100%;" cellspacing="0" cellpadding="0">
+			<tbody>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID_Guest_24");</script></td>
+					<td id="2g_guest_ssid" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Crypto_Guest_24");</script></td>
+					<td id="2g_guest_encmode" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Interface_Guest_24");</script></td>
+					<td id="2g_guest_status" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Channel_5");</script></td>
+					<td id="5g_wifi_channel" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_BW_5");</script></td>
+					<td id="5g_wifi_bandwidth" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Power_5");</script></td>
+					<td id="5g_wifi_txpower" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","5G SSID1");</script></td>
+					<td id="5g_master_ssid" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID1_Crypto_5");</script></td>
+					<td id="5g_master_encmode" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr>
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr>
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID1_Interface_5");</script></td>
+					<td id="5g_master_status" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_SSID_Guest_5");</script></td>
+					<td id="5g_guest_ssid" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="td_line_left"><hr></td>
+					<td><hr></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Crypto_Guest_5");</script></td>
+					<td id="5g_guest_encmode" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="display:none;">
+					<td class="clearboth deviceinfo_td_left"><script>I18N("h","MobileRouterInfo_Interface_Guest_5");</script></td>
+					<td id="5g_guest_status" class="deviceinfo_td_right" align="right"></td>
+				</tr>
+				<tr style="height:11px;background-color:#ffffff;"></tr>
+			</tbody>
+		</table>
+	</div>
+</body>
+</html>

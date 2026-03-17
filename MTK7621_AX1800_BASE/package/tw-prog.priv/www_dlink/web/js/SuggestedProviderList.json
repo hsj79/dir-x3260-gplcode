@@ -1,0 +1,22 @@
+{
+    "DOH" : {
+      "https://dns.google/dns-query" : {
+        "name": "Google",
+        "privacy_policy": "https://developers.google.com/speed/public-dns/privacy/"        
+      },
+        "https://mozilla.cloudflare-dns.com/dns-query" : {
+        "name": "Cloudflare",
+        "privacy_policy": "https://developers.cloudflare.com/1.1.1.1/privacy/firefox/"       
+      }
+    }, 
+    "DOT" : {
+      "https://dns.google/dns-query" : {
+        "name": "Google DOT",
+        "privacy_policy": "https://developers.google.com/speed/public-dns/privacy/"        
+      },
+        "https://mozilla.cloudflare-dns.com/dns-query" : {
+        "name": "Cloudflare DOT",
+        "privacy_policy": "https://developers.cloudflare.com/1.1.1.1/privacy/firefox/"       
+      }    
+    }
+}

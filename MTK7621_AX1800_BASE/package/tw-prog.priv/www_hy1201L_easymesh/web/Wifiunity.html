@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+var wifiName_array_24=[];//ssid
+var wifiName_array_5=[];//ssid
+var SSID_UNITY_KEYWORD_UP_MINUS = "2.4G-";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_UP = "2.4G";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_LOW_MINUS = "2.4g-";//双频优选排除的字样
+var SSID_UNITY_KEYWORD_LOW = "2.4g";//双频优选排除的字样
+var SSID_UNITY_DEFAULT = "CMCC";//双频优选默认的SSID
+var SSID_UNITY_REPLACE = "";//双频优选替换的字符
+var ssid_unity_tips_value_24 = "";
+var ssid_unity_tips_value_5 = "";
+var SSID_Suffix = "-5G";//关闭双频合一后，ssid默认加入后缀
+var HNAP = new HNAP_XML();
+function Load_HTML()	
+{	
+	MoreContainMiniheight();
+}
+function GetXML()	
+{	
+	GetResult_1st();
+}
+
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetBandSteering");
+		result_xml.Set("GetMultipleHNAPs/GetMasterWLanSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var enable = result_xml.Get("GetMultipleHNAPsResponse/GetBandSteeringResponse/wl(0)_bandsteering");
+
+		/*2.4G无线网络*/
+		for(var i=0;i<4;i++)
+		{
+			wifiName_array_24[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(0).("+i+")_ssid");
+		}
+		
+		/*5G无线网络*/
+		for(var i=0;i<4;i++)
+		{
+			wifiName_array_5[i]=result_xml.Get("GetMultipleHNAPsResponse/GetMasterWLanSettingsResponse/wl(1).("+i+")_ssid");
+		}
+		
+		if(enable=="1")
+		{
+			document.getElementById("uinity_enable").checked = true;
+			document.getElementById("uinity_statue").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("uinity_enable").checked = false;
+			document.getElementById("uinity_statue").className = "checkbox_off";
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+	} else {	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+});
+
+
+function waitSettingFinished() 
+{
+	window.location.reload();
+}	
+
+function ChangStatus()
+{ 
+	var a = document.getElementById("uinity_enable").checked;
+	
+	if(a)
+	{
+		document.getElementById("uinity_statue").className = "checkbox_off";
+		document.getElementById("uinity_enable").checked=false;
+
+		ssid_unity_tips_value_24 = wifiName_array_24[0];
+		var SSIDTemp1 = "";
+		var SSIDTemp2 = "";
+		for(var i=0; i< ssid_unity_tips_value_24.length; i++)
+		{
+			SSIDTemp1 += ssid_unity_tips_value_24.charAt(i);
+			var len = SSIDTemp1.replace(/[^\x00-\xFF]/g, "xxx").length;//判断中文字节数
+			if(len <= (32-SSID_Suffix.length))
+			{
+				SSIDTemp2 += ssid_unity_tips_value_24.charAt(i);
+			}
+		}
+		ssid_unity_tips_value_5 = SSIDTemp2 + SSID_Suffix;//5G加上后缀
+	}
+	else
+	{
+		document.getElementById("uinity_statue").className = "checkbox_on";
+		document.getElementById("uinity_enable").checked=true;  
+
+		//合并后的SSID可以考虑在2.4GSSID中提取，并搜索“2.4G-”字样并去除
+		var ssid24_1 = wifiName_array_24[0];
+		ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		//如果仅含有2.4G-的字样，则设置为默认的
+		if(ssid24_1.toLowerCase() == SSID_UNITY_KEYWORD_UP_MINUS.toLowerCase() || ssid24_1.toLowerCase() == SSID_UNITY_KEYWORD_UP.toLowerCase())
+		{
+			ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_UP_MINUS) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_UP_MINUS, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_UP) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_UP, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_LOW_MINUS) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_LOW_MINUS, SSID_UNITY_REPLACE);
+		}
+		else if(ssid24_1.indexOf(SSID_UNITY_KEYWORD_LOW) >=0)
+		{
+			ssid_unity_tips_value_24 = ssid24_1.replace(SSID_UNITY_KEYWORD_LOW, SSID_UNITY_REPLACE);
+		}
+		else
+		{
+			ssid_unity_tips_value_24 = ssid24_1;
+		}
+		if(ssid_unity_tips_value_24 == "")
+		{
+			ssid_unity_tips_value_24 = SSID_UNITY_DEFAULT;
+		}
+		ssid_unity_tips_value_5 = ssid_unity_tips_value_24;
+	}
+	
+	$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML1();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});			
+}
+
+function SetXML1() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetBandSteering/wl(0)_bandsteering", document.getElementById("uinity_enable").checked==true?"1":"0");
+		result_xml.Set("SetBandSteering/wl(0).(0)_ssid", ssid_unity_tips_value_24);//2.4G
+		result_xml.Set("SetBandSteering/wl(1).(0)_ssid", ssid_unity_tips_value_5);//5G
+
+		HNAP.SetXMLAsync("SetBandSteering", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_2st = result_xml.Get("SetBandSteeringResponse/SetBandSteeringResult");
+	if (SetResult_2st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_2st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+</script>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"> 
+				<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content"  class="pull-left" style="display:none; ">
+					<table border="0"  class="tablemoreheader clearboth" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Wifi_Unity");</script><!-- 双频优选 --> </th>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div class="description">
+						<span class="inlineblock"><script>I18N("h","Wireless_Unity_Tips");</script></span>
+					</div>
+					<div>
+					 <table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;">
+					 	<tbody>
+						  <tr>
+							<th><script>I18N("h","Commom_Wifi_Unity");</script><!-- 双频优选 --></th>
+							<td class="tdcheckbox">
+								 <div id="uinity_statue" class="checkbox_off" onclick="ChangStatus()">
+                       				 <input type="checkbox" id="uinity_enable" name="uinity_enable">
+                      			</div>
+							</td>
+						  </tr>		
+					 </tbody>	
+					 </table>
+				</div>
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>  
+   </div>
+	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

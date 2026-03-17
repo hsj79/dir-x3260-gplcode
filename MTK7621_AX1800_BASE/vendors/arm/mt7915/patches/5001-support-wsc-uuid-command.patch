@@ -1,0 +1,50 @@
+Index: mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/ap/ap_cfg.c
++++ mt_wifi/mt_wifi/embedded/ap/ap_cfg.c
+@@ -673,10 +673,10 @@ INT Set_AP_WscMultiByteCheck_Proc(RTMP_A
+ 
+ INT	Set_WscVersion_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ 
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ INT	Set_WscUUID_STR_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ INT	Set_WscUUID_HEX_E_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ 
+ #ifdef WSC_V2_SUPPORT
+ INT	Set_WscV2Support_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+@@ -1549,12 +1549,12 @@ static struct {
+ 	{"WscSecurityMode",				Set_AP_WscSecurityMode_Proc},
+ 	{"WscMultiByteCheck",			Set_AP_WscMultiByteCheck_Proc},
+ 	{"WscVersion",					Set_WscVersion_Proc},
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ 	/* HEX : 32 Length */
+ 	{"WscUUID_E",					Set_WscUUID_HEX_E_Proc},
+ 	/* 37 Length */
+ 	{"WscUUID_Str",					Set_WscUUID_STR_Proc},
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ #ifdef WSC_V2_SUPPORT
+ 	{"WscV2Support",				Set_WscV2Support_Proc},
+ 	{"WscVersion2",				Set_WscVersion2_Proc},
+@@ -18541,7 +18541,7 @@ INT	Set_WscVersion_Proc(
+ 	return TRUE;
+ }
+ 
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ INT	Set_WscUUID_STR_Proc(
+ 	IN	PRTMP_ADAPTER	pAd,
+ 	IN	RTMP_STRING *arg)
+@@ -18590,7 +18590,7 @@ INT	Set_WscUUID_HEX_E_Proc(
+ 		return FALSE;
+ 	}
+ }
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ 
+ #ifdef WSC_V2_SUPPORT
+ INT	Set_WscFragment_Proc(

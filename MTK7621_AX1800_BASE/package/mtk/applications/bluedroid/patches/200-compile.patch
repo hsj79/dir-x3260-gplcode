@@ -1,0 +1,494 @@
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/common/src/BUILD.gn bluedroid/bt_others/bluetooth_mw/common/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/common/src/BUILD.gn	2020-08-14 15:54:38.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/common/src/BUILD.gn	2020-12-11 10:01:40.057379200 +0800
+@@ -32,13 +32,13 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/non_rpc_test/src/BUILD.gn bluedroid/bt_others/bluetooth_mw/non_rpc_test/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/non_rpc_test/src/BUILD.gn	2020-08-14 15:54:39.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/non_rpc_test/src/BUILD.gn	2020-12-11 11:14:30.627639392 +0800
+@@ -29,15 +29,14 @@
+ 
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lbt-mw",
+-    "-lbluetooth.default",
+-    "-laudio.a2dp.default",
+-    "-lz",
+-    "-lbt-common",
+-    libbt_uploader_link,
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "bt-mw",
++    "bluetooth.default",
++    "audio.a2dp.default",
++    "z",
++    "bt-common",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/non_rpc_test/src/main/BUILD.gn bluedroid/bt_others/bluetooth_mw/non_rpc_test/src/main/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/non_rpc_test/src/main/BUILD.gn	2020-08-14 15:54:39.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/non_rpc_test/src/main/BUILD.gn	2020-12-11 10:02:04.637654300 +0800
+@@ -65,17 +65,17 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lbt-mw",
+-    "-lbluetooth.default",
+-    "-laudio.a2dp.default",
+-    "-lz",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "bt-mw",
++    "bluetooth.default",
++    "audio.a2dp.default",
++    "z",
+   ]
+ }
+\ No newline at end of file
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/playback/ALSA/BUILD.gn bluedroid/bt_others/bluetooth_mw/playback/ALSA/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/playback/ALSA/BUILD.gn	2020-08-14 15:54:39.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/playback/ALSA/BUILD.gn	2020-12-11 11:14:04.577175226 +0800
+@@ -27,16 +27,15 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lasound",
+-    "-lbluetooth.default",
+-    ipcd_link,
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "asound",
++    "bluetooth.default",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/playback/STEREO/BUILD.gn bluedroid/bt_others/bluetooth_mw/playback/STEREO/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/playback/STEREO/BUILD.gn	2020-08-14 15:54:39.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/playback/STEREO/BUILD.gn	2020-12-11 11:14:19.711077904 +0800
+@@ -28,16 +28,16 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lasound",
+-    "-lbluetooth.default",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "asound",
++    "bluetooth.default",
+     libbt_stereo_link,
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/rpc/btservice/BUILD.gn bluedroid/bt_others/bluetooth_mw/rpc/btservice/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/rpc/btservice/BUILD.gn	2020-12-11 14:14:34.774913289 +0800
++++ bluedroid/bt_others/bluetooth_mw/rpc/btservice/BUILD.gn	2020-12-11 11:13:42.413116434 +0800
+@@ -35,18 +35,18 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-laudio.a2dp.default",
+-    "-lbluetooth.default",
+-    "-lbt-mw",
+-    "-lbt-common",
+-    "-lz",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "audio.a2dp.default",
++    "bluetooth.default",
++    "bt-mw",
++    "bt-common",
++    "z",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_client/BUILD.gn bluedroid/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_client/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_client/BUILD.gn	2020-08-14 15:54:40.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_client/BUILD.gn	2020-12-11 11:13:23.607744171 +0800
+@@ -13,7 +13,7 @@
+ #  See the License for the specific language governing permissions and
+ #  limitations under the License.
+ #
+-
++bt_c4a_ble_setup_flag = ""
+ shared_library("libmtk_bt_ipcrpc_struct") {
+   sources = [
+     "./src/gatt/mtk_bt_service_gatt_ipcrpc_struct.c",
+@@ -50,14 +50,14 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
+   ]
+ }
+ 
+@@ -104,13 +104,13 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_server/BUILD.gn bluedroid/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_server/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_server/BUILD.gn	2020-08-14 15:54:41.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/rpc/mtk_rpcipc_bt_service/mtk_bt_service_server/BUILD.gn	2020-12-11 11:13:30.574683152 +0800
+@@ -13,7 +13,7 @@
+ #  See the License for the specific language governing permissions and
+ #  limitations under the License.
+ #
+-
++bt_c4a_ble_setup_flag = ""
+ shared_library("libmtk_bt_service_server") {
+   sources = [
+     "rh_init_mtk_bt_service.c",
+@@ -83,15 +83,15 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lbt-mw",
+-    "-lbt-common",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "bt-mw",
++    "bt-common",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/rpc/rpc_ipc/src/BUILD.gn bluedroid/bt_others/bluetooth_mw/rpc/rpc_ipc/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/rpc/rpc_ipc/src/BUILD.gn	2020-08-14 15:54:41.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/rpc/rpc_ipc/src/BUILD.gn	2020-12-11 10:06:58.496593800 +0800
+@@ -35,13 +35,13 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/rpc_test/src/BUILD.gn bluedroid/bt_others/bluetooth_mw/rpc_test/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/rpc_test/src/BUILD.gn	2020-08-14 15:54:42.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/rpc_test/src/BUILD.gn	2020-12-11 10:07:09.850725400 +0800
+@@ -67,18 +67,18 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lmtk_bt_ipcrpc_struct",
+-    "-lmtk_bt_service_client",
+-    "-lipcrpc",
+-    "-laudio.a2dp.default",
+-    "-lbt-common",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "mtk_bt_ipcrpc_struct",
++    "mtk_bt_service_client",
++    "ipcrpc",
++    "audio.a2dp.default",
++    "bt-common",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_mw/sdk/src/BUILD.gn bluedroid/bt_others/bluetooth_mw/sdk/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_mw/sdk/src/BUILD.gn	2020-08-14 15:54:42.000000000 +0800
++++ bluedroid/bt_others/bluetooth_mw/sdk/src/BUILD.gn	2020-12-11 10:55:33.316093029 +0800
+@@ -80,26 +80,25 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+   deps += [
+     "//src/util:libbtmw_util",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-laudio.a2dp.default",
+-    "-lbluetooth.default",
+-    ipcd_link,
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "audio.a2dp.default",
++    "bluetooth.default",
+   ]
+-
++enable_ble_mesh = "0"
+   if (enable_ble_mesh == "1"){
+     libs += [
+-      "-lmesh",
+-      "-lmesh_adp"
++      "mesh",
++      "mesh_adp"
+     ]
+   }
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_tool/boots/BUILD.gn bluedroid/bt_others/bluetooth_tool/boots/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_tool/boots/BUILD.gn	2020-08-14 15:54:43.000000000 +0800
++++ bluedroid/bt_others/bluetooth_tool/boots/BUILD.gn	2020-12-11 10:08:30.085448100 +0800
+@@ -42,7 +42,7 @@
+   ]
+ 
+   libs = [
+-    "-lpthread"
++    "pthread"
+   ]
+ }
+ 
+@@ -72,6 +72,6 @@
+   ]
+ 
+   libs = [
+-    "-lpthread"
++    "pthread"
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_tool/btut/src/BUILD.gn bluedroid/bt_others/bluetooth_tool/btut/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_tool/btut/src/BUILD.gn	2020-08-14 15:54:43.000000000 +0800
++++ bluedroid/bt_others/bluetooth_tool/btut/src/BUILD.gn	2020-12-11 10:08:43.122934200 +0800
+@@ -41,10 +41,10 @@
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lbluetooth.default",
+-    "-laudio.a2dp.default",
+-    "-lz",
++    "dl",
++    "pthread",
++    "bluetooth.default",
++    "audio.a2dp.default",
++    "z",
+   ]
+ }
+\ No newline at end of file
+diff -Naur bluedroid_new/bt_others/bluetooth_tool/dbg/src/BUILD.gn bluedroid/bt_others/bluetooth_tool/dbg/src/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_tool/dbg/src/BUILD.gn	2020-08-14 15:54:43.000000000 +0800
++++ bluedroid/bt_others/bluetooth_tool/dbg/src/BUILD.gn	2020-12-11 10:08:59.206434300 +0800
+@@ -29,16 +29,16 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lmtk_bt_service_client",
+-    "-lmtk_bt_ipcrpc_struct",
+-    "-lipcrpc",
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "mtk_bt_service_client",
++    "mtk_bt_ipcrpc_struct",
++    "ipcrpc",
+   ]
+ }
+diff -Naur bluedroid_new/bt_others/bluetooth_tool/picus/BUILD.gn bluedroid/bt_others/bluetooth_tool/picus/BUILD.gn
+--- bluedroid_new/bt_others/bluetooth_tool/picus/BUILD.gn	2020-08-14 15:54:43.000000000 +0800
++++ bluedroid/bt_others/bluetooth_tool/picus/BUILD.gn	2020-12-11 10:09:08.104431900 +0800
+@@ -36,7 +36,7 @@
+   ]
+ 
+   libs = [
+-    "-lpthread",
++    "pthread",
+   ]
+ }
+ 
+diff -Naur bluedroid_new/bt_others/vendor_lib/BUILD.gn bluedroid/bt_others/vendor_lib/BUILD.gn
+--- bluedroid_new/bt_others/vendor_lib/BUILD.gn	2020-08-14 15:54:43.000000000 +0800
++++ bluedroid/bt_others/vendor_lib/BUILD.gn	2020-12-11 11:13:53.442995252 +0800
+@@ -13,7 +13,7 @@
+ 
+   cflags_c = [
+ #    "-Lobj/osi",
+-#    "-losi",
++#    "-Losi",
+     "-DHCI_PASS_TO_VENDOR_LIB=TRUE",
+     "-DPASS_OS_CALLOUTS_TO_VENDOR_LIB=TRUE",
+   ]
+diff -Naur bluedroid_new/bt_stack/bluedroid_turnkey/main/BUILD.gn bluedroid/bt_stack/bluedroid_turnkey/main/BUILD.gn
+--- bluedroid_new/bt_stack/bluedroid_turnkey/main/BUILD.gn	2020-08-14 15:54:46.000000000 +0800
++++ bluedroid/bt_stack/bluedroid_turnkey/main/BUILD.gn	2020-12-11 10:09:58.013234900 +0800
+@@ -74,14 +74,13 @@
+ 
+   cflags_c = [
+     "-Lobj/osi",
+-    "-losi",
++    "-Losi",
+   ]
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lresolv",
+-    "-lrt",
+-    "-lz",
+-    aac_link,
++    "dl",
++    "pthread",
++    "resolv",
++    "rt",
++    "z",
+   ]
+ }
+diff -Naur bluedroid_new/bt_stack/bluedroid_turnkey/service/BUILD.gn bluedroid/bt_stack/bluedroid_turnkey/service/BUILD.gn
+--- bluedroid_new/bt_stack/bluedroid_turnkey/service/BUILD.gn	2020-08-14 15:54:46.000000000 +0800
++++ bluedroid/bt_stack/bluedroid_turnkey/service/BUILD.gn	2020-12-11 10:10:07.736187000 +0800
+@@ -72,9 +72,9 @@
+   include_dirs = [ "//" ]
+ 
+   libs = [
+-    "-ldl",
+-    "-lpthread",
+-    "-lrt",
++    "dl",
++    "pthread",
++    "rt",
+   ]
+ }
+ 
+diff -Naur bluedroid_new/bt_stack/bluedroid_turnkey/test/suite/BUILD.gn bluedroid/bt_stack/bluedroid_turnkey/test/suite/BUILD.gn
+--- bluedroid_new/bt_stack/bluedroid_turnkey/test/suite/BUILD.gn	2020-08-14 15:54:48.000000000 +0800
++++ bluedroid/bt_stack/bluedroid_turnkey/test/suite/BUILD.gn	2020-12-11 10:10:17.151180300 +0800
+@@ -37,8 +37,8 @@
+   ]
+ 
+   libs = [
+-    "-lpthread",
+-    "-lrt",
+-    "-ldl",
++    "pthread",
++    "rt",
++    "dl",
+   ]
+ }

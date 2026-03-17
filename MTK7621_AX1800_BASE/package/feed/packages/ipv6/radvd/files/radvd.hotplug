@@ -1,0 +1,30 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+config_radvd()
+{
+        local cfg="$1"
+
+        local enabled
+        config_get_bool ignore "$cfg" ignore 1
+        [ $ignore -eq 1 ] && return 0
+
+        local server_interface
+        config_get server_interface "$cfg" interface
+
+        if [ "$INTERFACE" = "$server_interface" ] && [ "$ACTION" = "ifup" ]; then
+                /etc/init.d/radvd restart
+        fi
+        if [ "$INTERFACE" = "$server_interface" ] && [ "$ACTION" = "ifdown" ]; then
+                /etc/init.d/radvd stop
+        fi
+        if [ "$ACTION" = "ifupdate" ]; then
+			/etc/init.d/radvd restart
+		fi
+}
+
+config_load "radvd"
+
+config_foreach config_radvd interface
+

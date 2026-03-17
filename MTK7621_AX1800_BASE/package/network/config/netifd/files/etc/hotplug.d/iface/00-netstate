@@ -1,0 +1,23 @@
+#!/bin/sh
+# copyright (c) 2013 The Linux Foundation. All rights reserved.
+
+. /lib/functions.sh
+
+[ ifup = "$ACTION" ] && {
+	uci_toggle_state network "$INTERFACE" up 1
+	[ -n "$DEVICE" ] && {
+		uci_toggle_state network "$INTERFACE" device "$(uci -q get network.$INTERFACE.ifname)"
+		uci_toggle_state network "$INTERFACE" ifname "$DEVICE"
+	}
+}
+
+[ -f /var/set_confick ] && {
+	echo "ipconflict set_confick-----------------------exist." > /dev/console
+	rm -rf /var/set_confick
+	/etc/init.d/network reload
+	/etc/init.d/llmnr_nbnssrv restart
+	/etc/init.d/dnsmasq restart
+	/etc/init.d/mDNSRespondersrv restart
+	/etc/init.d/mydlinkinit restart
+	/etc/init.d/mtkhnat restart
+}

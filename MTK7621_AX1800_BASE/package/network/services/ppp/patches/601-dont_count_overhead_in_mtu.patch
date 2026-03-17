@@ -1,0 +1,15 @@
+--- a/pppd/plugins/rp-pppoe/plugin.c	2016-11-18 16:18:04.039176745 +0800
++++ b/pppd/plugins/rp-pppoe/plugin.c	2016-11-18 16:16:45.467173096 +0800
+@@ -158,10 +158,12 @@
+     }
+     close(s);
+ 
++#if 0
+     if (lcp_allowoptions[0].mru > ifr.ifr_mtu - TOTAL_OVERHEAD)
+ 	lcp_allowoptions[0].mru = ifr.ifr_mtu - TOTAL_OVERHEAD;
+     if (lcp_wantoptions[0].mru > ifr.ifr_mtu - TOTAL_OVERHEAD)
+ 	lcp_wantoptions[0].mru = ifr.ifr_mtu - TOTAL_OVERHEAD;
++#endif
+ 
+     conn->acName = acName;
+     conn->serviceName = pppd_pppoe_service;

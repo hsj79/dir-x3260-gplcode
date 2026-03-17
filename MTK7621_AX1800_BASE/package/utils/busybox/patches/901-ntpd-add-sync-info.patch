@@ -1,0 +1,10 @@
+--- a/networking/ntpd.c	2020-07-09 13:40:11.789704001 +0800
++++ b/networking/ntpd.c	2020-07-09 13:41:48.685703077 +0800
+@@ -1008,6 +1008,8 @@
+ 	tval = tvn.tv_sec;
+ 	strftime_YYYYMMDDHHMMSS(buf, sizeof(buf), &tval);
+ 	bb_error_msg("setting time to %s.%06u (offset %+fs)", buf, (unsigned)tvn.tv_usec, offset);
++	system("echo 1 > /var/ntpd_sync");
++	system("date -k");
+ 
+ 	/* Correct various fields which contain time-relative values: */

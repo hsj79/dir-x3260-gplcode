@@ -1,0 +1,30 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+config_load network
+config_get proto wan proto
+
+[ "$proto" = "dslite" ] && {
+	config_get dsconf wan dsconf
+	
+	[ "$dsconf" = "Dhcpv6Option" -a -n "$new_aftr_name" ] && {
+		remoteip6=$(resolveip -6 $new_aftr_name)
+		if [ -z "$remoteip6" ]; then
+			sleep 3
+			remoteip6=$(resolveip -6 $peeraddr)
+			if [ -z "$remoteip6" ]; then
+				echo "current peeraddr don't save to uci" >/dev/console
+			fi
+		fi
+		
+		uci_set network wan peeraddr "$remoteip6"
+		
+		uci_commit network
+	
+		ifdown wan
+	}
+	
+	ifup wan	
+}
+

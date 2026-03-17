@@ -1,0 +1,6 @@
+#!/bin/sh
+
+if [ "$INTERFACE" = "wan" -o "$INTERFACE" = "wan6" ] && [ "$ACTION" = "ifup" ]; then
+	/etc/init.d/omcproxy restart
+fi
+

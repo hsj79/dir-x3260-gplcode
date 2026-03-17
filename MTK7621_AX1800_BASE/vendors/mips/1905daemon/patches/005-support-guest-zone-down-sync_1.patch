@@ -1,0 +1,46 @@
+Index: 1905daemon/src/_1905_lib_io.c
+===================================================================
+--- 1905daemon.orig/src/_1905_lib_io.c	2021-02-27 17:38:23.455698544 +0800
++++ 1905daemon/src/_1905_lib_io.c	2021-03-24 11:47:11.907477680 +0800
+@@ -224,7 +224,7 @@
+ 	WSC_CONFIG *config = NULL;
+ 	struct _config_buf_ctrl *dst, *dst_n;
+ 	char itf_buff_exist = 0;
+-	int uci_flag = 0;
++	int uci_flag = 0, guest_flag = 0;
+ 	
+ 	os_memset(buf_io, 0, sizeof(buf_io));
+ 
+@@ -264,7 +264,8 @@
+ 		i++;
+ 		
+ 		uci_flag = tw_update_bss_config_to_uci(bss->ifname, config->Ssid, config->AuthMode, config->EncrypType, config->WPAKey, config->hidden_ssid);
+-
++		if(memcmp(bss->ifname, "ra1", strlen("ra1")) ==0 || memcmp(bss->ifname, "rax1", strlen("rax1")) == 0)
++			guest_flag = 1;
+ 		if (i >= auto_config_num)
+ 			break;
+ 	}
+@@ -283,6 +284,8 @@
+ 			debug(DEBUG_TRACE, "interface=%s priority=%d config_SSID=%s hidden_ssid=%d\n",
+ 				bss->ifname, bss->priority, config->Ssid, config->hidden_ssid);
+ 			uci_flag = tw_update_bss_config_to_uci(bss->ifname, config->Ssid, config->AuthMode, config->EncrypType, config->WPAKey, config->hidden_ssid);
++			if(memcmp(bss->ifname, "ra1", strlen("ra1")) ==0 || memcmp(bss->ifname, "rax1", strlen("rax1")) == 0)
++				guest_flag = 1;
+ 			if (j >= auto_config_num)
+ 				break;
+ 		}
+@@ -290,7 +293,13 @@
+ 	len = (int)(p - buf_io);
+ 
+ 	if(uci_flag)
++	{
++		if(guest_flag == 0){
++			system("ifconfig ra1 down");
++			system("ifconfig rax1 down");
++		}
+ 		system("uci commit wireless");
++	}
+ 	
+ 	if(ctx->is_renew_ongoing) {
+ 		dl_list_for_each_safe(dst, dst_n, &ctx->config_buffer.list, struct _config_buf_ctrl, list) {

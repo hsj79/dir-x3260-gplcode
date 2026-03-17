@@ -1,0 +1,204 @@
+--- wide-dhcpv6-tw.orig/dhcp6s.c	2018-10-15 20:17:33.354032936 +0800
++++ wide-dhcpv6-tw/dhcp6s.c	2018-10-15 20:09:40.110046946 +0800
+@@ -388,6 +388,7 @@
+ 		if (!TAILQ_EMPTY(&dnslist)) {
+ 			dprintf(LOG_INFO, FNAME, "do not specify DNS servers "
+ 			    "both by command line and by configuration file.");
++			unlink(pid_file);
+ 			exit(1);
+ 		}
+ 		dhcp6_move_list(&dnslist, &arg_dnslist);
+@@ -427,12 +428,14 @@
+ 	TAILQ_INIT(&dhcp6_binding_head);
+ 	if (lease_init() != 0) {
+ 		dprintf(LOG_ERR, FNAME, "failed to initialize the lease table");
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 
+ 	ifidx = if_nametoindex(device);
+ 	if (ifidx == 0) {
+ 		dprintf(LOG_ERR, FNAME, "invalid interface %s", device);
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 
+@@ -440,6 +443,7 @@
+ 	duid_type = 3; //use LL (tom, 20101223)
+ 	if (get_duid(DUID_FILE, &server_duid)) {
+ 		dprintf(LOG_ERR, FNAME, "failed to get a DUID");
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 
+@@ -470,24 +474,28 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	insock = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+ 	if (insock < 0) {
+ 		dprintf(LOG_ERR, FNAME, "socket(insock): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	if (setsockopt(insock, SOL_SOCKET, SO_REUSEPORT, &on,
+ 		       sizeof(on)) < 0) {
+ 		dprintf(LOG_ERR, FNAME, "setsockopt(insock, SO_REUSEPORT): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	if (setsockopt(insock, SOL_SOCKET, SO_REUSEADDR, &on,
+ 		       sizeof(on)) < 0) {
+ 		dprintf(LOG_ERR, FNAME, "setsockopt(insock, SO_REUSEADDR): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #ifdef IPV6_RECVPKTINFO
+@@ -496,6 +504,7 @@
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(inbound, IPV6_RECVPKTINFO): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #else
+@@ -504,6 +513,7 @@
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(inbound, IPV6_PKTINFO): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #endif
+@@ -512,11 +522,13 @@
+ 	    &on, sizeof(on)) < 0) {
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(inbound, IPV6_V6ONLY): %s", strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #endif
+ 	if (bind(insock, res->ai_addr, res->ai_addrlen) < 0) {
+ 		dprintf(LOG_ERR, FNAME, "bind(insock): %s", strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	freeaddrinfo(res);
+@@ -526,6 +538,7 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	memset(&mreq6, 0, sizeof(mreq6));
+@@ -538,6 +551,7 @@
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(insock, IPV6_JOIN_GROUP): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	freeaddrinfo(res2);
+@@ -548,6 +562,7 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	memset(&mreq6, 0, sizeof(mreq6));
+@@ -560,6 +575,7 @@
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(insock, IPV6_JOIN_GROUP): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	freeaddrinfo(res2);
+@@ -569,12 +585,14 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	outsock = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+ 	if (outsock < 0) {
+ 		dprintf(LOG_ERR, FNAME, "socket(outsock): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	/* set outgoing interface of multicast packets for DHCP reconfig */
+@@ -583,6 +601,7 @@
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "setsockopt(outsock, IPV6_MULTICAST_IF): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #if !defined(__linux__) && !defined(__sun__)
+@@ -590,6 +609,7 @@
+ 	if (shutdown(outsock, 0)) {
+ 		dprintf(LOG_ERR, FNAME, "shutdown(outbound, 0): %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ #endif
+@@ -603,6 +623,7 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	memcpy(&sa6_any_downstream_storage, res->ai_addr, res->ai_addrlen);
+@@ -618,6 +639,7 @@
+ 	if (error) {
+ 		dprintf(LOG_ERR, FNAME, "getaddrinfo: %s",
+ 		    gai_strerror(error));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	memcpy(&sa6_any_relay_storage, res->ai_addr, res->ai_addrlen);
+@@ -632,12 +654,14 @@
+ 	    DHCP6CTL_DEF_COMMANDQUEUELEN, &ctlsock)) {
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "failed to initialize control channel");
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 
+ 	if (signal(SIGTERM, server6_signal) == SIG_ERR) {
+ 		dprintf(LOG_WARNING, FNAME, "failed to set signal: %s",
+ 		    strerror(errno));
++		unlink(pid_file);
+ 		exit(1);
+ 	}
+ 	return;
+@@ -685,6 +709,7 @@
+ 			if (errno != EINTR) {
+ 				dprintf(LOG_ERR, FNAME, "select: %s",
+ 				    strerror(errno));
++				unlink(pid_file);
+ 				exit(1);
+ 			}
+ 			continue;
+@@ -903,7 +928,8 @@
+ 	/* Right now, we simply stop running */
+ 
+ 	dprintf(LOG_NOTICE, FNAME, "exiting");
+-
++	
++	unlink(pid_file);
+ 	exit (0);
+ }
+ 

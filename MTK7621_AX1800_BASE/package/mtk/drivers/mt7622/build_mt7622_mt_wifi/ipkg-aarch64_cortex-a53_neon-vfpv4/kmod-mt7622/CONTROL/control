@@ -1,0 +1,8 @@
+Package: kmod-mt7622
+Version: 4.4.198+TEST-1
+Depends: kernel (=4.4.198-1-1373785fe902bd1df9a4195bc1397edc), wifi-profile, kmod-mediatek_hnat
+Source: package/mtk/drivers/mt7622
+Section: kernel
+Architecture: aarch64_cortex-a53_neon-vfpv4
+Installed-Size: 1790285
+Description:  MTK wifi APSOC driver

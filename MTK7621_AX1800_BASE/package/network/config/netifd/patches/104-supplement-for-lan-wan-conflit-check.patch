@@ -1,0 +1,41 @@
+Index: netifd-2017-01-25-650758b1/scripts/netifd-proto.sh
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/scripts/netifd-proto.sh	2020-11-16 13:30:49.815115382 +0800
++++ netifd-2017-01-25-650758b1/scripts/netifd-proto.sh	2020-11-16 22:07:54.274196910 +0800
+@@ -171,22 +171,20 @@
+        
+        local  default_ip  change_ip1 change_ip2 comp_ip
+        
+-	local modelname
+-	modelname=$(uci get version.custom.modelname)
+-	
+-	if [ "$modelname" = "AN1801L" ];then
+-	default_ip="192.168.10.1"
+-	change_ip1="192.168.0.1"
+-	change_ip2="172.16.10.1"
+-	comp_ip="192.168.10."
+-	fi
+-	
+-  	if [ "$modelname" = "COVR-X1860" ];then
+-	default_ip="192.168.0.1"
+-	change_ip1="192.168.100.1"
+-	change_ip2="172.26.0.1"	
+-	comp_ip="192.168.0."	
+-	fi     
++	   local modelname
++	   modelname=$(uci get version.custom.modelname)
++		
++	   if [ "$modelname" = "AN1801L" ];then
++			default_ip="192.168.10.1"
++			change_ip1="192.168.0.1"
++			change_ip2="172.16.10.1"
++			comp_ip="192.168.10."
++	   else
++			default_ip="192.168.0.1"
++			change_ip1="192.168.100.1"
++			change_ip2="172.26.0.1"	
++			comp_ip="192.168.0."	
++	   fi     
+ 
+ 
+        local len_wanmask len_lanmask len_mask len_guestmask

@@ -1,0 +1,25 @@
+#!/bin/sh
+
+INVALID_set() {
+	iptables -t filter -D FORWARD -p tcp -m conntrack --ctstate INVALID -j DROP
+	iptables -t filter -I FORWARD -p tcp -m conntrack --ctstate INVALID -j DROP
+}
+
+VpnProto=`uci get network.vpn.proto 2>/dev/null`
+
+if [ "X$VpnProto" = "Xpptp" ] ; then
+	iptables -t filter -I zone_wan_input -p 47 -j ACCEPT
+fi
+
+if [ "X$VpnProto" = "Xl2tp" ] ; then
+	iptables -t filter -I zone_wan_input -p udp --dport 1701 -j ACCEPT
+fi
+
+countryCode=`nvram get config2 country_code_5g`
+vlanEnable=`uci get network.vlanset.vlanEnable 2>/dev/null`
+
+if [ "$vlanEnable" = "1" -a "$countryCode" = "EU" ] ; then
+iptables -t filter -I zone_wan_input -p udp --dport 520 -j ACCEPT
+fi
+
+INVALID_set

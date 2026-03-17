@@ -1,0 +1,70 @@
+Index: linux-4.4.198/drivers/net/ppp/ppp_generic.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/ppp/ppp_generic.c	2019-04-30 18:13:28.000000000 +0800
++++ linux-4.4.198/drivers/net/ppp/ppp_generic.c	2020-05-22 19:49:19.866291017 +0800
+@@ -1197,7 +1197,64 @@
+ 		skb_pull(skb, 2);
+ #else
+ 		/* for data packets, record the time */
+-		ppp->last_xmit = jiffies;
++		/*if not IP+ICMP+Destination unreachable,and not tcp RST or FIN, record the time
++		0x21-->ip
++		0x01-->icmp
++		0x03-->destination unreachable
++		0x05-->RST and FIN
++		0x06-->TCP
++		*/
++		#if 0
++		int tt =0;
++		printk("\n");
++		for(tt=0;tt<26;tt++)
++		{
++			if(!(tt%8)) printk("\n");
++				printk("%02x ",(skb)->data[tt]);
++		}
++		printk("\n");
++		#endif
++		 //ppp->last_xmit = jiffies;
++		 //if ip+icmp+destination unreachable
++		if((proto==0x21)&&((skb)->data[11]==0x01)&&((skb)->data[22]==0x03))
++		{
++			//printk("ip+icmp+destination unreachable\n");
++		}
++		//if ip+tcp+RST OR FIN
++		else if((proto==0x21)&&((skb)->data[11]==0x06)&&((skb)->data[35]&0x05))
++		{
++			//printk("ip+tcp+RST OR FIN\n");
++		}
++		//if ppp+udp+ntp(0x21+0x11+0x007b)
++		else if((proto==0x21)&&((skb)->data[11]==0x11)&&((skb)->data[24]==0x00)&&((skb)->data[25]==0x7b))
++		{
++			//printk("ppp-ntp\n");
++		}
++		//if ppp+udp+ssdp_dst(0x21+0x11+0x076c)
++		else if((proto==0x21)&&((skb)->data[11]==0x11)&&((skb)->data[24]==0x07)&&((skb)->data[25]==0x6c))
++		{
++			//printk("ppp-ntp\n");
++		}	
++		else if(proto==0x57)	
++		{
++			//printk("ipv6\n");
++		}
++		//IGMP
++		else if((proto==0x21)&&(((skb)->data[2]==0x45)||((skb)->data[2]==0x46))&&((skb)->data[11]==0x02))
++		{
++			//printk("IGMP Proto\n");
++		}
++		//if ppp+udp+dns(0x21+0x11+0x0035)
++		else if ((proto==0x21) && ((skb)->data[11]==0x11)
++			&& (((skb)->data[24]==0x0) && ((skb)->data[25]==0x35))
++		)
++		{
++			//printk("ppp udp dns\n");
++		}
++		else
++		{
++			ppp->last_xmit = jiffies;
++		}			
+ #endif /* CONFIG_PPP_FILTER */
+ 	}
+ 

@@ -1,0 +1,46 @@
+Index: wide-dhcpv6-tw/dhcp6c.c
+===================================================================
+--- wide-dhcpv6-tw.orig/dhcp6c.c	2017-09-08 10:32:56.000000000 +0800
++++ wide-dhcpv6-tw/dhcp6c.c	2017-11-06 18:06:11.742489301 +0800
+@@ -212,6 +212,32 @@
+ #define LOG_DHCP6C "dhcp6c"
+ #endif
+ 
++static void ra_detect() {
++	int ret = 0;
++	do {
++		ret = system("/lib/netifd/dhcp6c_conf.sh");
++		fprintf(stderr, "Get return %d", ret);
++		switch(ret) {
++			case 0:
++				break;
++		
++			case 1:
++				dprintf(LOG_WARNING, FNAME, "Dhcp6c not enabled, exiting...");
++				exit(0);
++			
++			case 2:
++				//detect again
++				dprintf(LOG_DEBUG, FNAME, "Detect failed, try later...");
++				sleep(1);
++				break;
++				
++			default:
++				dprintf(LOG_ERR, FNAME, "Unknown detect status %d ...", ret);
++				break;
++		}
++	} while(ret != 0);
++}
++
+ int
+ dhcp6c_main(argc, argv)
+ 	int argc;
+@@ -297,6 +323,8 @@
+ 		openlog(LOG_DHCP6C, LOG_NDELAY|LOG_PID, LOG_DAEMON);
+ 
+ 	setloglevel(debug);
++
++	ra_detect();
+ 	
+ 	argv_ifname = argv[0];//rbj
+ 	//fprintf(stderr,"[%s]argv_ifname: %s\n",__FUNCTION__,argv_ifname);//rbj

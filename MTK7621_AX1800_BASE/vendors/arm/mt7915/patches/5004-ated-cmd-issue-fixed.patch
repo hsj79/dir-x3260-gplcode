@@ -1,0 +1,92 @@
+Index: mt_wifi/mt_wifi/ate/ate_agent.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/ate/ate_agent.c
++++ mt_wifi/mt_wifi/ate/ate_agent.c
+@@ -1781,6 +1781,8 @@ INT32 SetATEIpg(RTMP_ADAPTER *pAd, RTMP_
+ 		if (!ret)
+ 			return TRUE;
+ 	}
++#else	
++	return TRUE;
+ #endif
+ err0:
+ 	return FALSE;
+@@ -5716,9 +5718,7 @@ INT32 SetATE(
+ 
+ #if defined(CONFIG_WLAN_SERVICE)
+ 	Ret = mt_agent_cli_act(Arg, &pAd->serv);
+-
+-	if (Ret)
+-		goto err1;
++	return Ret;
+ #else
+ 	{
+ 		struct _ATE_CTRL *ATECtrl = &(pAd->ATECtrl);
+@@ -6117,7 +6117,6 @@ INT32 SetATE(
+ 					  __func__, Arg, TESTMODE_GET_PARAM(pAd, TESTMODE_BAND0, op_mode)));
+ 		}
+ 	}
+-#endif	/* CONFIG_WLAN_SERVICE */
+ 
+ #ifdef SPECIAL_11B_OBW_FEATURE
+ 	if (wdev->channel >= 1 && wdev->channel <= 14) {
+@@ -6132,6 +6131,7 @@ err1:
+ 	MTWF_LOG(DBG_CAT_TEST, DBG_SUBCAT_ALL, DBG_LVL_ERROR,
+ 			 ("%s:- RF-test stop fail, ret:%d\n", __func__, Ret));
+ 	return FALSE;
++#endif	/* CONFIG_WLAN_SERVICE */
+ }
+ 
+ 
+Index: mt_wifi/wlan_service/agent/agent.c
+===================================================================
+--- mt_wifi.orig/wlan_service/agent/agent.c
++++ mt_wifi/wlan_service/agent/agent.c
+@@ -6918,7 +6918,10 @@ s_int32 mt_agent_cli_act(u_char *name, s
+ 				 ("%s: No support %s !\n", __func__, name));
+ 	}
+ 
+-	return ret;
++	if (!ret)
++		return TRUE;
++	else
++		return FALSE;
+ }
+ 
+ static struct agent_cli_set_w_handler cli_set_w_cmds[] = {
+@@ -6951,7 +6954,10 @@ s_int32 mt_agent_cli_set_w(u_char *name,
+ 	} else
+ 		ret = SERV_STATUS_AGENT_INVALID_PARAM;
+ 
+-	return ret;
++	if (!ret)
++		return TRUE;
++	else
++		return FALSE;
+ }
+ 
+ static struct agent_cli_set_dw_handler cli_set_dw_cmds[] = {
+@@ -6989,7 +6995,10 @@ s_int32 mt_agent_cli_set_dw(u_char *name
+ 	} else
+ 		ret = SERV_STATUS_AGENT_INVALID_PARAM;
+ 
+-	return ret;
++	if (!ret)
++		return TRUE;
++	else
++		return FALSE;
+ }
+ 
+ s_int32 mt_agent_set_bw(struct service_test *serv_test, u_char *arg)
+@@ -7378,7 +7387,10 @@ s_int32 mt_agent_cli_set_ext(u_char *nam
+ 		entry++;
+ 	}
+ 
+-	return ret;
++	if(!ret)
++		return TRUE;
++	else
++		return FALSE;
+ }
+ 
+ /*****************************************************************************

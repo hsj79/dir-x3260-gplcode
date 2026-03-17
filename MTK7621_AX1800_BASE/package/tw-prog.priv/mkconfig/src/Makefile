@@ -1,0 +1,7 @@
+
+all: 
+
+mkconfig: 
+clean:
+	
+

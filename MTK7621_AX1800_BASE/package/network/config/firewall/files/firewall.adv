@@ -1,0 +1,243 @@
+#!/bin/sh
+
+. /usr/share/libubox/jshn.sh
+
+DOSEnable=`uci get AdvFirewall.FirewallSettings.DosEnable`
+SPIIPv4Enable=`uci get AdvFirewall.FirewallSettings.SPIIPv4Enable`
+AntiSpoofEnable=`uci get AdvFirewall.FirewallSettings.AntiSpoofEnable`
+IPv6SimpleSecurityStatus=`uci get AdvFirewall.FirewallSettings.IPv6SimpleSecurityStatus`
+IPv6IngressFilteringStatus=`uci get AdvFirewall.FirewallSettings.IPv6IngressFilteringStatus`
+ALGPPTPEnable=`uci get AdvFirewall.FirewallSettings.ALGPPTPEnable`
+ALGIPSecEnable=`uci get AdvFirewall.FirewallSettings.ALGIPSecEnable`
+ALGRTSPEnable=`uci get AdvFirewall.FirewallSettings.ALGRTSPEnable`
+ALGSIPEnable=`uci get AdvFirewall.FirewallSettings.ALGSIPEnable`
+AntiByPassEnable=`uci get AdvFirewall.FirewallSettings.AntiByPassEnable`
+kernelVersion=`cat /proc/version | cut -d " " -f 3`
+
+
+json_init
+json_load "$(ubus -S call network.interface.wan status)"
+json_get_var wan_ifname l3_device 
+json_select ipv4-address
+json_select 1
+json_get_var wan_ipaddr address
+
+json_load "$(ubus -S call network.interface.lan status)"
+json_select ipv4-address
+json_select 1
+json_get_var lan_ipaddr address
+json_get_var lan_mask mask
+
+if [ $SPIIPv4Enable = '1' ]
+then
+	iptables -w -t filter -N spi_input
+	iptables -w -t filter -I input_wan_rule -j spi_input
+	iptables -w -t filter -A spi_input -m conntrack --ctstate INVALID -j DROP 2>/dev/null 1>&2
+	iptables -w -t filter -A spi_input -p tcp --tcp-flags SYN,ACK SYN,ACK -m conntrack --ctstate NEW -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags ACK ACK -m conntrack --ctstate NEW -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags ALL NONE -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags ALL URG,PSH,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags RST,SYN RST,SYN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags URG,ACK,PSH,RST,SYN,FIN URG,ACK,PSH,RST,SYN,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_input -p tcp --tcp-flags URG,ACK,PSH,RST,SYN,FIN URG,ACK,RST,SYN,FIN -j DROP 2>/dev/null 1>&2
+
+	iptables -w -t filter -N spi_forward
+	iptables -w -t filter -I forwarding_wan_rule -j spi_forward
+    iptables -w -t filter -A spi_forward -m conntrack --ctstate INVALID -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags SYN,ACK SYN,ACK -m conntrack --ctstate NEW -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags ACK ACK -m conntrack --ctstate NEW -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags ALL NONE -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags ALL URG,PSH,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags RST,SYN RST,SYN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags URG,ACK,PSH,RST,SYN,FIN URG,ACK,PSH,RST,SYN,FIN -j DROP 2>/dev/null 1>&2
+    iptables -w -t filter -A spi_forward -p tcp --tcp-flags URG,ACK,PSH,RST,SYN,FIN URG,ACK,RST,SYN,FIN -j DROP 2>/dev/null 1>&2
+fi
+
+if [ $AntiSpoofEnable = '1' ]
+then
+	iptables -w -t filter -N AntiSpoof_forward
+	iptables -w -t filter -I forwarding_rule -j AntiSpoof_forward
+	iptables -w -t filter -A AntiSpoof_forward -i $wan_ifname -s $lan_ipaddr/$lan_mask -d $lan_ipaddr/$lan_mask -j DROP 2>/dev/null 1>&2
+fi
+
+if [ $IPv6SimpleSecurityStatus = '1' ]
+then
+	echo '0' > /proc/hw_nat/ipv6_hw_nat 2>/dev/null
+
+	ip6tables -w -t filter -N IPv6SimpleSecurity_forward
+	ip6tables -w -t filter -I forwarding_rule -j IPv6SimpleSecurity_forward
+
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -m rt --rt-type 0 -j DROP 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -p ipv6-icmp -m conntrack --ctstate INVALID,NEW,UNTRACKED --icmpv6-type 1 -j DROP 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -p ipv6-icmp -m conntrack --ctstate INVALID,NEW,UNTRACKED --icmpv6-type 2 -j DROP 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -p ipv6-icmp -m conntrack --ctstate RELATED,ESTABLISHED --icmpv6-type 1 -j ACCEPT 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -p ipv6-icmp -m conntrack --ctstate RELATED,ESTABLISHED --icmpv6-type 2 -j ACCEPT 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -m conntrack --ctstate INVALID -j DROP 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -i br-lan -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -i lo -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null 1>&2
+    ip6tables -w -t filter -A IPv6SimpleSecurity_forward -j DROP 2>/dev/null 1>&2
+fi
+
+if [ $IPv6IngressFilteringStatus = '1' ]
+then
+	echo '0' > /proc/hw_nat/ipv6_hw_nat 2>/dev/null
+
+	local prefixs=$(uci get radvd.@prefix[0].prefix)
+	ip6tables -w -t filter -N IPv6IngressFiltering 2>/dev/null 1>&2
+	ip6tables -w -t filter -I forwarding_rule -j IPv6IngressFiltering 2>/dev/null 1>&2
+	for prefix in $prefixs; do
+		ip6tables -t filter -A IPv6IngressFiltering -o br-lan ! -d $prefix -j DROP 2>/dev/null 1>&2
+	done
+fi
+
+#create parent control main chain
+iptables -w -t filter -N alg_forward
+
+#insert parent control main chain to forwarding_rule chain
+iptables -w -t filter -I forwarding_rule -j alg_forward
+
+if [ $ALGPPTPEnable = '0' ]
+then
+	iptables -t filter -I alg_forward -p udp --dport  1723 -j DROP 2>/dev/null 1>&2
+    iptables -t filter -I alg_forward -p tcp --dport  1723 -j DROP 2>/dev/null 1>&2
+fi
+
+if [ $ALGIPSecEnable = '0' ]
+then
+	iptables -t filter -I alg_forward -p udp --dport  4500 -j DROP 2>/dev/null 1>&2
+    iptables -t filter -I alg_forward -p udp --dport  500 -j DROP 2>/dev/null 1>&2
+fi
+
+if [ $ALGRTSPEnable = '0' ]
+then
+	rmmod nf_nat_rtsp.ko 2>/dev/null 1>&2
+	rmmod nf_conntrack_rtsp.ko 2>/dev/null 1>&2
+	iptables -t filter -I alg_forward -p udp --dport 554 -j DROP 2>/dev/null 1>&2
+    iptables -t filter -I alg_forward -p tcp --dport 554 -j DROP 2>/dev/null 1>&2
+else
+	insmod /lib/modules/$kernelVersion/nf_conntrack_rtsp.ko 2>/dev/null 1>&2
+	insmod /lib/modules/$kernelVersion/nf_nat_rtsp.ko 2>/dev/null 1>&2
+fi
+
+if [ $ALGSIPEnable = '0' ]
+then
+	rmmod nf_nat_sip.ko 2>/dev/null 1>&2
+	rmmod nf_conntrack_sip.ko 2>/dev/null 1>&2
+else
+	insmod /lib/modules/$kernelVersion/nf_conntrack_sip.ko 2>/dev/null 1>&2
+	insmod /lib/modules/$kernelVersion/nf_nat_sip.ko 2>/dev/null 1>&2
+fi
+
+
+#DOS attack
+if [ $DOSEnable = '1' ]
+then
+	iptables -w -t filter -N input_dos
+	iptables -w -t filter -N input_wan_dos
+	iptables -w -t filter -N input_lan_dos
+	iptables -w -t filter -N input_guest_dos
+	iptables -w -t filter -N forward_dos
+	iptables -w -t filter -N forward_wan_dos
+	iptables -w -t filter -N forward_lan_dos
+	iptables -w -t filter -N forward_guest_dos
+
+	iptables -w -t filter -F input_dos
+        iptables -w -t filter -F input_wan_dos
+        iptables -w -t filter -F input_lan_dos
+        iptables -w -t filter -F input_guest_dos
+        iptables -w -t filter -F forward_dos
+        iptables -w -t filter -F forward_wan_dos
+        iptables -w -t filter -F forward_lan_dos
+        iptables -w -t filter -F forward_guest_dos
+
+
+	iptables -w -t filter -I INPUT -j input_dos
+	iptables -w -t filter -I FORWARD -j forward_dos
+        iptables -w -t filter -I input_dos -i br-lan -j input_lan_dos                              
+        iptables -w -t filter -I input_dos -i br-guest -j input_guest_dos                            
+	if [ ! "$wan_ifname" = "" ]
+	then
+        iptables -w -t filter -I input_dos -i $wan_ifname -j input_wan_dos                         
+	fi
+                                                                                  
+        iptables -w -t filter -I forward_dos -i br-lan -j forward_lan_dos            
+        iptables -w -t filter -I forward_dos -i br-guest -j forward_guest_dos          
+	if [ ! "$wan_ifname" = "" ]
+        then
+        iptables -w -t filter -I forward_dos -i $wan_ifname -j forward_wan_dos  
+	fi
+        #SYN FLOOD
+        iptables -w -A input_lan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_lan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A input_lan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_lan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A input_lan_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_lan_dos -j DROP -p icmp --icmp-type 8
+
+
+         #SYN FLOOD
+        iptables -w -A input_guest_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_guest_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A input_guest_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_guest_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A input_guest_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_guest_dos -j DROP -p icmp --icmp-type 8
+
+         #SYN FLOOD
+        iptables -w -A input_wan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_wan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A input_wan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_wan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A input_wan_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A input_wan_dos -j DROP -p icmp --icmp-type 8
+
+
+         #SYN FLOOD
+        iptables -w -A forward_lan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_lan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A forward_lan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_lan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A forward_lan_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_lan_dos -j DROP -p icmp --icmp-type 8
+
+         #SYN FLOOD
+        iptables -w -A forward_guest_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_guest_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A forward_guest_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_guest_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A forward_guest_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_guest_dos -j DROP -p icmp --icmp-type 8
+
+         #SYN FLOOD
+        iptables -w -A forward_wan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST SYN -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_wan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST SYN
+        #RST FLOOD
+        iptables -w -A forward_wan_dos -j RETURN -p tcp --tcp-flags SYN,FIN,ACK,RST RST -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_wan_dos -j DROP -p tcp --tcp-flags SYN,FIN,ACK,RST RST
+        #ICMP FLOOD
+        iptables -w -A forward_wan_dos -j RETURN -p icmp --icmp-type 8 -m limit --limit 25/second --limit-burst 50
+        iptables -w -A forward_wan_dos -j DROP -p icmp --icmp-type 8
+        
+        #UDP FLOOD
+        #iptables -A dos -j RETURN -p udp -m limit --limit 25/second --limit-burst 50
+        #iptables -A dos -j DROP -p udp
+fi
+
+#DOS attack
+if [ $AntiByPassEnable = '1' ]
+then
+	iptables -w -t filter -I input_wan_rule -p tcp -d $wan_ipaddr --tcp-flags SYN,FIN SYN,FIN -j DROP
+fi

@@ -1,0 +1,14 @@
+--- wide-dhcpv6-tw.orig/dhcp6c.c	2018-10-13 14:46:57.771490807 +0800
++++ wide-dhcpv6-tw/dhcp6c.c	2018-10-13 14:48:16.871488466 +0800
+@@ -669,9 +669,9 @@
+ 	if(sig_flags & SIGF_USR2)
+ 	{
+ 		//send DHCP release message
+-#ifndef DHCPV6_IOL
++//#ifndef DHCPV6_IOL
+ 		release_all_if();
+-#endif
++//#endif
+ 		system("event WAN.RESTART");//IOL test
+ 	}
+ #endif

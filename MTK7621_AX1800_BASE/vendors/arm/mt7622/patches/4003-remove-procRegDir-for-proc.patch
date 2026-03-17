@@ -1,0 +1,35 @@
+Index: mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/os/linux/rt_proc.c
++++ mt7622_mt_wifi/mt_wifi/os/linux/rt_proc.c
+@@ -61,8 +61,9 @@ int wl_proc_exit(void);
+ #endif /* PROCREG_DIR */
+ 
+ #if defined(CONFIG_PROC_FS) //&& defined(VIDEO_TURBINE_SUPPORT)
++#if defined(VIDEO_TURBINE_SUPPORT)
+ extern struct proc_dir_entry *procRegDir;
+-
++#endif
+ /*T&W 2013-12-20 start  linsd copy code from chenqi for associated status*/
+ static struct proc_dir_entry *wlconfig; // 2013-12-20 for associated status
+ extern int wlconfig_assoc_flag_2g_7622; // 20191014 for 2g associated status
+@@ -886,17 +887,16 @@ int wl_video_proc_exit(void)
+ 	return 0;
+ }
+ #endif
+-
+ int wl_proc_init(void)
+ {
++#ifdef VIDEO_TURBINE_SUPPORT
+ 	if (procRegDir == NULL)
+ 		procRegDir = proc_mkdir(PROCREG_DIR, NULL);
+ 
+ 	if (procRegDir) {
+-#ifdef VIDEO_TURBINE_SUPPORT
+ 		wl_video_proc_init();
+-#endif /* VIDEO_TURBINE_SUPPORT */
+ 	}
++#endif /* VIDEO_TURBINE_SUPPORT */
+ 
+ 	return 0;
+ }

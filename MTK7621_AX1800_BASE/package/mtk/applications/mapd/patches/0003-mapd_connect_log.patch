@@ -1,0 +1,12 @@
+Index: mapd/src/apSelection/apSelection.c
+===================================================================
+--- mapd.orig/src/apSelection/apSelection.c
++++ mapd/src/apSelection/apSelection.c
+@@ -1133,6 +1133,7 @@ unsigned char bss_profile_matches(
+ 			bss->Ssid, bss->SsidLen) &&
+ 			(ctx->bh_configs[i].EncrType & bss->EncrypType))
+ 		{
++			err("SSID ---->OK %s-->"MACSTR, bss->Ssid,MAC2STR(bss->Bssid));//guozhitest
+ 			if(ctx->bh_configs[i].AuthType & bss->AuthMode) {
+ 				if (bss->AuthMode & WSC_AUTHTYPE_SAE) {
+ 					ctx->bh_configs[i].AuthType = WSC_AUTHTYPE_SAE;

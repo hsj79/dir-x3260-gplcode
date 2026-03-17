@@ -1,0 +1,20 @@
+Index: 1905daemon/src/_1905_lib_io.c
+===================================================================
+--- 1905daemon.orig/src/_1905_lib_io.c	2021-02-05 16:03:15.301389633 +0800
++++ 1905daemon/src/_1905_lib_io.c	2021-02-24 19:49:10.605442516 +0800
+@@ -199,6 +199,15 @@
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.hidden=%d", ifname, hidden_ssid);
+ 	system(cmdBuf);
++
++	if(memcmp(ifname, "ra1", strlen("ra1")) ==0 || memcmp(ifname, "rax1", strlen("rax1")) == 0)
++	{
++		if(hidden_ssid == 1)
++			os_snprintf(cmdBuf, sizeof(cmdBuf), "ifconfig %s down", ifname);
++		else
++			os_snprintf(cmdBuf, sizeof(cmdBuf), "ifconfig %s up", ifname);
++		system(cmdBuf);
++	}
+ 	
+ 	return flag;
+ }

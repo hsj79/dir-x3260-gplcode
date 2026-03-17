@@ -1,0 +1,6 @@
+#!/bin/sh
+# Copyright (c) 2013 The Linux Foundation. All rights reserved.
+
+#set ppp status
+echo down > /var/ppp.status
+

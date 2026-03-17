@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<title></title>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+
+var DebugMode=1;
+var HNAP = new HNAP_XML();
+var alert_text = I18N("j","Dev_Mgt_Both_Eanble_Tips");
+function GetXML()
+{
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetRemoveHWnatSettings");
+		result_xml.Set("GetMultipleHNAPs/GetFixHWnatAgeTimeSettings");
+		result_xml.Set("GetMultipleHNAPs/GetLanVlanSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var remove_hwnat_enabled = result_xml.Get("GetMultipleHNAPsResponse/GetRemoveHWnatSettingsResponse/remove_hwnat_enabled");
+		if(remove_hwnat_enabled == "1")
+		{
+			document.getElementById("remove_hwnat_enable").checked = true;
+			document.getElementById("remove_hwnat_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("remove_hwnat_enable").checked=false;
+			document.getElementById("remove_hwnat_status").className = "checkbox_off";
+		}
+		var fix_hwnat_enabled = result_xml.Get("GetMultipleHNAPsResponse/GetFixHWnatAgeTimeSettingsResponse/fix_hwnat_enabled");
+		if(fix_hwnat_enabled == "1")
+		{
+			document.getElementById("fix_hwnat_enabled").checked=true;
+			document.getElementById("fix_hwnat_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("fix_hwnat_enabled").checked=false;
+			document.getElementById("fix_hwnat_status").className = "checkbox_off";
+		}
+		
+		var lan_vlan_enabled = result_xml.Get("GetMultipleHNAPsResponse/GetLanVlanSettingsResponse/lan_vlan_enabled");
+		if(lan_vlan_enabled == "1")
+		{
+			document.getElementById("lan_vlan_enable").checked = true;
+			document.getElementById("lan_vlan_statue").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("lan_vlan_enable").checked=false;
+			document.getElementById("lan_vlan_statue").className = "checkbox_off";
+		}
+		
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function SetXML()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetResult_1st();
+		},
+		error: function() {
+			alert(I18N("j","Dev_Mgt_Check_Network"));
+		}
+	});
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	
+	if (result_xml != null) {
+		if(document.getElementById("remove_hwnat_enable").checked)
+			result_xml.Set("SetRemoveHWnatSettings/remove_hwnat_enabled", "1");
+		else
+			result_xml.Set("SetRemoveHWnatSettings/remove_hwnat_enabled", "0");
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetRemoveHWnatSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_2nd = result_xml.Get("SetRemoveHWnatSettingsResponse/SetRemoveHWnatSettingsResult");
+	if (SetResult_2nd == "OK") {
+		window.location.reload();
+	}
+	if (SetResult_2nd == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+$(document).ready( function() {
+	GetXML();
+});
+
+function ChangRemoveHWnatStatus()
+{
+	var a = document.getElementById("remove_hwnat_enable").checked;
+	if(a)
+	{
+		document.getElementById("remove_hwnat_status").className = "checkbox_off";
+		document.getElementById("remove_hwnat_enable").checked = false;
+	}
+	else
+	{
+		if(document.getElementById("fix_hwnat_enabled").checked == true)
+		{
+			alert(alert_text);
+			return 1;
+		}
+		document.getElementById("remove_hwnat_status").className = "checkbox_on";
+		document.getElementById("remove_hwnat_enable").checked = true;
+	}
+	SetXML();
+}
+
+function SetFixHWnatXML()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetFixHwnatResult_1st();
+		},
+		error: function() {
+			alert(I18N("j","Dev_Mgt_Check_Network"));
+		}
+	});
+}
+
+function SetFixHwnatResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("fix_hwnat_enabled").checked)
+			result_xml.Set("SetFixHWnatAgeTimeSettings/fix_hwnat_enabled", "1");
+		else
+			result_xml.Set("SetFixHWnatAgeTimeSettings/fix_hwnat_enabled", "0");
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetFixHWnatAgeTimeSettings", result_xml, function(xml)	{	SetFixHwnatResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetFixHwnatResult_1st");
+		}
+	}
+}
+
+function SetFixHwnatResult_2nd(result_xml) {
+	var SetFixHwnatResult_2nd = result_xml.Get("SetFixHWnatAgeTimeSettingsResponse/SetFixHWnatAgeTimeSettingsResult");
+	if (SetFixHwnatResult_2nd == "OK") {
+		window.location.reload();
+	}
+	if (SetFixHwnatResult_2nd == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetFixHwnatResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function ChangFixHWnatEnableStatus()
+{
+	var a = document.getElementById("fix_hwnat_enabled").checked;
+	if(a)
+	{
+		document.getElementById("fix_hwnat_status").className = "checkbox_off";
+		document.getElementById("fix_hwnat_enabled").checked = false;
+	}
+	else
+	{
+		if(document.getElementById("remove_hwnat_enable").checked == true)
+		{
+			alert(alert_text);
+			return 1;
+		}
+		document.getElementById("fix_hwnat_status").className = "checkbox_on";
+		document.getElementById("fix_hwnat_enabled").checked = true;
+	}
+	SetFixHWnatXML();
+}
+
+function SetLanVlanXML()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetLanVlanResult_1st();
+		},
+		error: function() {
+			alert(I18N("j","Dev_Mgt_Check_Network"));
+		}
+	});
+}
+
+function SetLanVlanResult_1st() {
+	var result_xml = new StringDoc();
+	
+	if (result_xml != null) {
+		if(document.getElementById("lan_vlan_enable").checked)
+			result_xml.Set("SetLanVlanSettings/lan_vlan_enabled", "1");
+		else
+			result_xml.Set("SetLanVlanSettings/lan_vlan_enabled", "0");
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetLanVlanSettings", result_xml, function(xml)	{	SetLanVlanResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetLanVlanXML Error!!] Function: SetLanVlanResult_1st");
+		}
+	}
+}
+
+function SetLanVlanResult_2nd(result_xml) {
+	var SetLanVlanResult_2nd = result_xml.Get("SetLanVlanSettingsResponse/SetLanVlanSettingsResult");
+	if (SetLanVlanResult_2nd == "OK") {
+		window.location.reload();
+	}
+	if (SetLanVlanResult_2nd == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetLanVlanXML Error!!] Function: SetLanVlanResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function ChangLanVlanStatus()
+{
+	var a = document.getElementById("lan_vlan_enable").checked;
+	if(a)
+	{
+		document.getElementById("lan_vlan_statue").className = "checkbox_off";
+		document.getElementById("lan_vlan_enable").checked = false;
+	}
+	else
+	{
+		document.getElementById("lan_vlan_statue").className = "checkbox_on";
+		document.getElementById("lan_vlan_enable").checked = true;
+	}
+	SetLanVlanXML();
+}
+</script>
+</head>
+
+<body>
+<div class="wrapper">  
+	<div class="clearboth" align="center" id="content">
+		<div class="basiccontainer" align="center" id="basiccontent">
+			<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="padding-top:48px;padding-left:168px;">
+				<tr>
+					<th>Fix Hwnat Age time</th>
+					<td class="tdcheckbox">
+						<div id="fix_hwnat_status" class="checkbox_off" onclick="ChangFixHWnatEnableStatus();">
+							<input type="checkbox" id="fix_hwnat_enabled" name="fix_hwnat_enabled" checked />
+						</div>
+					</td>
+				</tr>
+				<tr class="space"></tr>
+				<tr>
+					<th>Remove Hwnat</th>
+					<td class="tdcheckbox">
+						<div id="remove_hwnat_status" class="checkbox_off" onclick="ChangRemoveHWnatStatus();">
+							<input type="checkbox" id="remove_hwnat_enable" name="remove_hwnat_enable" checked />
+						</div>
+					</td>
+				</tr>
+				<tr class="space"></tr>
+				<tr>
+					<th>Enable Lan Vlan</th>
+					<td class="tdcheckbox">
+						 <div id="lan_vlan_statue" class="checkbox_off" onclick="ChangLanVlanStatus();">
+							<input type="checkbox" id="lan_vlan_enable" name="lan_vlan_enable" checked />
+						</div>
+					</td>
+				</tr>
+			</table>
+		</div>
+	</div>
+</div>
+</body>
+</html>

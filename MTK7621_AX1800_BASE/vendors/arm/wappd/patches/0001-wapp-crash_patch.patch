@@ -1,0 +1,13 @@
+Index: wappd/map/map_1905.c
+===================================================================
+--- wappd.orig/map/map_1905.c
++++ wappd/map/map_1905.c
+@@ -4632,6 +4632,8 @@ u8 mapd_get_channel_scan_capab_from_driv
+ 			continue;
+ 		}
+ 		wdev = wapp_dev_list_lookup_by_band_and_type(wapp, *wapp->radio[i].radio_band, WAPP_DEV_TYPE_AP);
++		if(wdev == NULL)
++			continue;
+ 		ap = (struct ap_dev *)wdev->p_dev;
+ 		op_class = &ap->op_class;
+ 		scan_radio_capab = &scan_capab->radio_scan_params[scan_radio_num];

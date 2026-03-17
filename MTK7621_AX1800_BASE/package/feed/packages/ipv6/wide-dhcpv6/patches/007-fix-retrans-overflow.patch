@@ -1,0 +1,50 @@
+diff -aurN org/common.c modify/common.c
+--- org/common.c	2018-10-10 20:20:58.831488234 +0800
++++ modify/common.c	2018-10-10 20:14:24.607499905 +0800
+@@ -3271,7 +3271,7 @@
+ 		}
+ 	#else		
+ 		if (ev->state == DHCP6S_SOLICIT && ev->timeouts == 0) {
+-			dlog(" max_retrans_time= %ld \n", __func__, __LINE__, ev->max_retrans_time); 
++			dlog("%s %d max_retrans_time= %ld \n", __func__, __LINE__, ev->max_retrans_time); 
+ 					
+ 			/*
+ 			 * The first RT MUST be selected to be strictly
+@@ -3284,7 +3284,7 @@
+ 		}
+ 		else
+ 		{
+-			dlog(" max_retrans_time= %ld \n", __func__, __LINE__, ev->max_retrans_time); 					
++			dlog("%s %d max_retrans_time= %ld \n", __func__, __LINE__, ev->max_retrans_time); 					
+ 			r = (double)((random() % 2000) - 1000) / 10000;
+ 
+ 			if (ev->timeouts == 0) {
+@@ -3301,8 +3301,10 @@
+ 		break;
+ 	}
+ 
+-	interval.tv_sec = (ev->retrans * 1000) / 1000000;
+-	interval.tv_usec = (ev->retrans * 1000) % 1000000;
++	//interval.tv_sec = (ev->retrans * 1000) / 1000000;
++	interval.tv_sec = (((long long)ev->retrans) * 1000) / 1000000;	
++	//interval.tv_usec = (ev->retrans * 1000) % 1000000;
++	interval.tv_usec = (((long long)ev->retrans) * 1000) % 1000000;
+ 	dhcp6_set_timer(&interval, ev->timer);
+ 
+ 	statestr = dhcp6_event_statestr(ev);
+diff -aurN org/dhcp6c.c modify/dhcp6c.c
+--- org/dhcp6c.c	2018-10-10 20:21:05.591488034 +0800
++++ modify/dhcp6c.c	2018-10-10 20:14:38.915499481 +0800
+@@ -1928,8 +1928,10 @@
+ 		 *      calculation here.
+ 		 */
+ 		rest = dhcp6_timer_rest(ev->timer);
+-		tv_rt.tv_sec = (ev->retrans * 1000) / 1000000;
+-		tv_rt.tv_usec = (ev->retrans * 1000) % 1000000;
++		//tv_rt.tv_sec = (ev->retrans * 1000) / 1000000;
++		//tv_rt.tv_usec = (ev->retrans * 1000) % 1000000;
++		tv_rt.tv_sec = (((long long)ev->retrans) * 1000) / 1000000;
++		tv_rt.tv_usec = (((long long)ev->retrans) * 1000) % 1000000;		
+ 		tv_irt.tv_sec = (ev->init_retrans * 1000) / 1000000;
+ 		tv_irt.tv_usec = (ev->init_retrans * 1000) % 1000000;
+ 		timeval_sub(&tv_rt, rest, &elapsed);

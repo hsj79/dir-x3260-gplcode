@@ -1,0 +1,18 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/common/map.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/common/map.c
++++ mt7622_mt_wifi/mt_wifi/embedded/common/map.c
+@@ -572,11 +572,11 @@ BOOLEAN map_ts_tx_process(RTMP_ADAPTER *
+ 	pSrcBuf = GET_OS_PKT_DATAPTR(pkt);
+ 
+ 	pkt_type = (pSrcBuf[12] << 8) | pSrcBuf[13];
+-	MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_TRACE,
++	/*MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_TRACE,
+ 		("%s() on %s, DevPeerRole=%02x, profile=%02x, vlan_tagged:%d, DA:%pM, SA:%pM, pkt_type0x%x pkt_vid(%d) conf_vid(%d)\n",
+ 		__func__, wdev->if_dev->name, peer_entry->DevPeerRole, peer_entry->profile, vlan_tagged,
+ 		pSrcBuf, (pSrcBuf+6), pkt_type, pkt_vid, conf_vid));
+-
++	*/
+ 	/*pass through all vlan tagged packet with transparent vlan id*/
+ 	if (vlan_tagged && is_vid_configed(pkt_vid, wdev->MAPCfg.bitmap_trans_vlan))
+ 		goto suc;

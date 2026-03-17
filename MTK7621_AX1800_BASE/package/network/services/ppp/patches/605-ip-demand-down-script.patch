@@ -1,0 +1,61 @@
+--- ppp-2.4.7/pppd/pathnames.h
++++ ppp-2.4.7/pppd/pathnames.h
+@@ -25,6 +25,7 @@
+ #define _PATH_IPUP	 _ROOT_PATH "/etc/ppp/ip-up"
+ #define _PATH_IPDOWN	 _ROOT_PATH "/etc/ppp/ip-down"
+ #define _PATH_IPPREUP	 _ROOT_PATH "/etc/ppp/ip-pre-up"
++#define _PATH_IPDOWN_DEMAND	 _ROOT_PATH "/etc/ppp/ip-demand-down"
+ #define _PATH_AUTHUP	 _ROOT_PATH "/etc/ppp/auth-up"
+ #define _PATH_AUTHDOWN	 _ROOT_PATH "/etc/ppp/auth-down"
+ #define _PATH_TTYOPT	 _ROOT_PATH "/etc/ppp/options."
+
+--- ppp-2.4.7/pppd/auth.c
++++ ppp-2.4.7/pppd/auth.c
+@@ -261,6 +261,7 @@ static int  scan_authfile __P((FILE *, c
+ static void free_wordlist __P((struct wordlist *));
+ static void auth_script __P((char *));
+ static void auth_script_done __P((void *));
++static void demand_script __P((char *));
+ static void set_allowed_addrs __P((int, struct wordlist *, struct wordlist *));
+ static int  some_ip_ok __P((struct wordlist *));
+ static int  setupapfile __P((char **));
+@@ -1197,6 +1198,8 @@ check_idle(arg)
+ 	status = EXIT_IDLE_TIMEOUT;
+ 	lcp_close(0, "Link inactive");
+ 	need_holdoff = 0;
++	/* run demand down */
++	demand_script(_PATH_IPDOWN_DEMAND);
+     } else {
+ 	TIMEOUT(check_idle, NULL, tlim);
+     }
+@@ -2359,3 +2362,30 @@ auth_script(script)
+ 
+     auth_script_pid = run_program(script, argv, 0, auth_script_done, NULL, 0);
+ }
++
++/*
++ * demand_script - Execute a script with arguments
++ * interface-name tty-name speed local-IP remote-IP.
++ */
++static void
++demand_script(script)
++    char *script;
++{
++    char strspeed[32], strlocal[32], strremote[32];
++    char *argv[8];
++
++    slprintf(strspeed, sizeof(strspeed), "%d", baud_rate);
++    slprintf(strlocal, sizeof(strlocal), "%I", ipcp_gotoptions[0].ouraddr);
++    slprintf(strremote, sizeof(strremote), "%I", ipcp_hisoptions[0].hisaddr);
++
++    argv[0] = script;
++    argv[1] = ifname;
++    argv[2] = devnam;
++    argv[3] = strspeed;
++    argv[4] = strlocal;
++    argv[5] = strremote;
++    argv[6] = ipparam;
++    argv[7] = NULL;
++	run_program(script, argv, 0, NULL, NULL, 1);
++}
++

@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+
+<style type="text/css">
+.details_clicked
+{
+    background:url("image/icon_shouqi.png") repeat scroll 0 0;
+    height:16px;
+	width:16px;
+	float:left;
+	margin-left:15px;
+	margin-top:1px;
+	cursor:pointer;
+}
+
+.details_unclicked
+{
+    background:url("image/icon_xiala.png") repeat scroll 0 0;
+    height:16px;
+	width:16px;
+	float:left;
+	margin-left:15px;
+	margin-top:1px;
+	cursor:pointer;
+}
+
+.sbOptions
+{
+	max-height:160px !important;
+}
+
+.timeminute
+{
+	margin-left:20px;
+	color:#3a4046;
+	font-size:14px;
+}
+</style>
+
+<script type="text/javascript">
+
+var HNAP = new HNAP_XML();
+var file_name="";
+var minsize = 3*1024*1024;//3M
+var maxsize = 16*1024*1024;//16M
+var GetPollingTimer1=null;
+var timer = 120;
+var isVersionBtnClick=false;
+var isUploadFileBtnClick=false;
+var DebugMode = 0;
+var isOnlineUpdateCancel=false;//判断是否为手动取消在线升级
+var G_start_time = 3;
+var G_stop_time = 5;
+var G_system_timmer=null;//定时获取系统时间同步状态
+var Time_step=2;//时间间隔
+var isOpenAutoUpdate=false;//是否打开了自动升级功能
+var G_time_immdiate_hour = 3;
+var G_time_immdiate_minute = 0;
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	checkTimeout();
+	GetCurrentFirmwareVersion_1st();
+	//GetAutoUpdateStatus();
+	document.getElementById("right_content").style.display="";
+	document.getElementById("CreateOnloadMessage").style.display="none";
+	
+	document.getElementById("btn_check_new_version").value = I18N("j","FirmwareUpdate_Check_Version");//检测新版本
+	document.getElementById("btn_update_immediate").value = I18N("j","FirmwareUpdate_Update_Now");//立即更新
+	document.getElementById("btn_begin_upload").value = I18N("j","FirmwareUpdate_Begin_Upload");//开始导入
+	document.getElementById("btn_upload_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_upload_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_fail_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_donwload_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_set_time_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_set_time_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_show_time_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_show_time_cancel").value = I18N("j","Commom_Cancel");//取消
+	//创建时间下拉列表
+	CreateTimeSelect("begin_hour");
+	CreateTimeSelect("begin_immediate_hour");
+	CreateTimeSelectMinute("begin_immediate_minute");
+});
+
+function ShowChooseFileName()
+{
+	isVersionBtnClick=false;
+	$("#error_version").hide();
+	$("#error_choosefile").hide();
+	Getis_upgrading_1st();
+}
+
+function BeginUploadFile()//上传文件
+{
+	var file_type=file_name.substring(file_name.lastIndexOf(".")+1).toLowerCase();
+	if("bin"!=file_type && "img"!=file_type)//文件类型判断
+	{
+		$("#filename_display").hide();
+		showErr("error_update","errorinfo_update",I18N("j","Err_FirmwareUpdate_fileType"));
+		return false;
+	} 
+	try
+	{
+		var file_size=$("#uploadConfigFile")[0].files[0].size;
+		if(file_size<minsize)
+		{
+			$("#filename_display").hide();
+			showErr("error_update","errorinfo_update",I18N("j","Err_FirmwareUpdate_fileMinSize"));
+			return false;
+		}
+		else if(file_size>maxsize)
+		{
+			$("#filename_display").hide();
+			showErr("error_update","errorinfo_update",I18N("j","Err_FirmwareUpdate_fileMaxSize"));
+			return false;
+		}
+	}
+	catch(e)
+	{
+		//return false;
+		//alert(e.message);
+	}
+	document.getElementById("createPop_UploadFile").style.display = "";
+}
+function UploadFileCancle()//上传文件取消
+{
+	document.getElementById("createPop_UploadFile").style.display = "none";
+	document.getElementById("filename_display").innerHTML="";
+	document.getElementById("begin_upload").style.display = "none";
+	document.getElementById("clear_config_table").style.display = "none";
+	document.getElementById("config_status").className = "box_checkbox_off";
+	document.getElementById("clear_config_enable").checked=false;
+	$("#uploadConfigFile").replaceWith('<input type="file" name="uploadConfigFile" id="uploadConfigFile" class="uploadConfigFile" onfocus="this.blur()" onchange="ShowChooseFileName()"/>');
+}
+
+function UploadFileConfirm()
+{
+	document.forms["upload_form"].submit();
+	document.getElementById("btn_upload_confirm").disabled=true;
+	document.getElementById("btn_upload_cancel").disabled=true;
+}
+
+function Body_Onload()
+{
+	if (COMM_GetURLParameter("UpdateResult") != "")
+	{
+		switch(COMM_GetURLParameter("UpdateResult"))
+		{
+			case "SUCCESS":
+				document.getElementById("createPop_UpdateState").style.display = "inline";
+				setTimeout("Start_FirmwareUpgrade()", 1000);
+				clearSNTPTimmer();//清除获取时间同步状态的定时器
+				break;
+			default:
+				document.getElementById("createPop_UpdateFail").style.display = "inline";
+				break;
+		}
+	}
+}
+/*
+function redirectPage()
+{
+	window.location.href = "Index.html";
+}
+*/
+function Start_FirmwareUpgrade()
+{
+	timer--;
+	//document.getElementById("remaining_time").innerHTML = timer + "秒";//多语言
+	document.getElementById("remaining_time").innerHTML = timer + I18N("j","Backup_Second");
+	if(timer <= 0)
+	{
+		document.getElementById("FirmwareUpdateDone").style.display = "";
+		document.getElementById("FirmwareUpdating").style.display = "none";
+		setTimeout("redirectDomainPage()", 3000);
+		return false;
+	}
+	setTimeout("Start_FirmwareUpgrade()", 1000);
+}
+
+function upload_firmware_fail()
+{
+	document.getElementById("createPop_UpdateFail").style.display = "none";
+	window.location.href = "FirmwareUpdate.html";
+}
+function checkFirmwareVersion()
+{
+	isVersionBtnClick=true;
+	document.getElementById("latest_version").style.display="none";
+	//document.getElementById("dialog_msg_black2").innerHTML = "正在检测新版本，请稍候...";//多语言
+	document.getElementById("dialog_msg_black2").innerHTML = I18N("j","FirmwareUpdate_Checking");
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	$("#error_version").hide();
+	$("#error_choosefile").hide();
+	Getis_upgrading_1st();
+}
+function UpdateImmediately()
+{
+	StartDownloadingFirmware();
+}
+
+function FirmwareDownloadCancel()
+{
+	isOnlineUpdateCancel=true;
+	DowloadUpgradFirmwareFail();
+}
+
+function countUp(param){
+    var obj = {
+        total : param.total || 10,
+        complete : param.complete || function(){},
+        step : param.step || 1000,
+        elem : param.elem
+    };
+    var start = 0, step = 100/obj.total;
+    var loop = function(){
+        setTimeout(function(){
+            start++;
+            if (start > obj.total) {
+                obj.complete();
+            } else {
+                $(obj.elem).width((step*start)+'%');
+                loop();
+            }
+        }, 1000);
+    };
+    loop();
+}
+function changeDetails()
+{
+	var a = document.getElementById("details_checkbox").checked;
+	if(a)
+	{
+		document.getElementById("div_details_enable").className = "details_unclicked";
+		document.getElementById("details_checkbox").checked=false;
+		$("#details_show").fadeOut("slow");
+	}
+	else
+	{
+		document.getElementById("div_details_enable").className = "details_clicked";
+		document.getElementById("details_checkbox").checked=true;
+		$("#details_show").fadeIn("slow");
+	}
+}
+
+//检测是否有程序在升级
+function Getis_upgrading_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetIfUpgrading");
+		HNAP.SetXMLAsync("GetIfUpgrading", result_xml, function(xml)	{	Getis_upgrading_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: Getis_upgrading_1st");	}	}
+}
+function Getis_upgrading_2nd(result_xml)
+{
+	var Getis_upgrading_2nd = result_xml.Get("GetIfUpgradingResponse/GetIfUpgradingResult");
+	if (Getis_upgrading_2nd == "OK")
+	{
+		var is_upgrading = result_xml.Get("GetIfUpgradingResponse/is_upgrading");
+		if(isVersionBtnClick == true)
+		{
+			if(is_upgrading == "1")
+			{
+				document.getElementById("CreatePopAlertMessage").style.display = "none";
+				showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_isUpgrading"));
+				return false;
+			}
+			else
+			{
+				GetNewFirmwareInfo_1st();
+			}
+		}
+		else
+		{
+			if(is_upgrading == "1")
+			{
+				showErr("error_choosefile","errorinfo_choosefile",I18N("j","Err_FirmwareUpdate_isUpgrading"));
+				return false;
+			}
+			else
+			{
+				$("#error_update").hide();
+				var choose_obj=document.getElementById('uploadConfigFile');
+				file_name=choose_obj.value.substr(choose_obj.value.lastIndexOf('\\') + 1);
+				if(""==file_name)
+				{
+					document.getElementById("filename_display").innerHTML = "";
+					document.getElementById("filename_display").style.display = "none";
+					document.getElementById("begin_upload").style.display = "none";
+					document.getElementById("clear_config_table").style.display = "none";
+					document.getElementById("config_status").className = "box_checkbox_off";
+					document.getElementById("clear_config_enable").checked=false;
+					$("#uploadConfigFile").replaceWith('<input type="file" name="uploadConfigFile" id="uploadConfigFile" class="uploadConfigFile" onfocus="this.blur()" onchange="ShowChooseFileName()"/>');
+				}
+				else
+				{
+					document.getElementById("filename_display").innerHTML = "<span class='inlineblock'>"+ file_name +"</span>";
+					document.getElementById("filename_display").style.display = "";
+					document.getElementById("begin_upload").style.display = "";
+					document.getElementById("clear_config_table").style.display = "";
+				}
+				
+			}
+		}
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: Getis_upgrading_2nd");	}	}
+}
+
+
+//检测是否存在新版本和版本号
+function GetNewFirmwareInfo_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetNewFirmwareInfo");
+		HNAP.SetXMLAsync("GetNewFirmwareInfo", result_xml, function(xml)	{	GetNewFirmwareInfo_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetNewFirmwareInfo_1st");	}	}
+}
+function GetNewFirmwareInfo_2nd(result_xml)
+{
+	$("#error_version").hide();
+	var GetNewFirmwareInfo_2nd = result_xml.Get("GetNewFirmwareInfoResponse/GetNewFirmwareInfoResult");
+	if (GetNewFirmwareInfo_2nd == "OK")
+	{
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		var new_firmware_version = result_xml.Get("GetNewFirmwareInfoResponse/new_firmware_version");
+		if(new_firmware_version == "")
+		{
+			document.getElementById("latest_version").style.display="";
+			document.getElementById("release_note_show").style.display="none";
+		}
+		else
+		{
+			var new_firmware_release_note = result_xml.Get("GetNewFirmwareInfoResponse/new_firmware_release_note");
+			var release_note_obj = eval('(' + new_firmware_release_note + ')');
+			document.getElementById("latest_version").style.display="none";
+			document.getElementById("release_note_show").style.display="";
+			document.getElementById("details_checkbox").checked=true;
+			document.getElementById("latest_version_number").innerHTML=new_firmware_version;
+			var release_note_substr=release_note_obj.cn.split("\n");
+			
+			if(G_Language == "en-us")//增加语言判断
+			{
+				release_note_substr=release_note_obj.en.split("\n");
+			}
+			if(release_note_substr.length > 0)
+			{	
+				var optimization_html="";
+				for(var i=0;i<release_note_substr.length;i++)
+				{
+					var	div_obj = document.createElement("div");
+					div_obj.innerHTML = "<span class='inlineblock'>"+ release_note_substr[i] +"</span>";
+					document.getElementById("optimization").appendChild(div_obj);
+				}
+				document.getElementById("optimization").style.display="";
+			}
+			document.getElementById("div_immediately_update").style.display="";
+			document.getElementById("div_check_newversion").style.display="none";
+		}
+	}
+	else if(GetNewFirmwareInfo_2nd == "SERVER_ERROR")
+	{
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		document.getElementById("release_note_show").style.display="none";
+		document.getElementById("div_immediately_update").style.display="none";
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetNewFirmwareInfo_2nd");	}
+}
+
+
+//返回当前软件版本
+function GetCurrentFirmwareVersion_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetCurrentFirmwareVersion");
+		HNAP.SetXMLAsync("GetCurrentFirmwareVersion", result_xml, function(xml)	{	GetCurrentFirmwareVersion_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetCurrentFirmwareVersion_1st");	}	}
+}
+function GetCurrentFirmwareVersion_2nd(result_xml)
+{
+	var GetCurrentFirmwareVersion_2nd = result_xml.Get("GetCurrentFirmwareVersionResponse/GetCurrentFirmwareVersionResult");
+	if (GetCurrentFirmwareVersion_2nd == "OK")
+	{
+		var current_firmware_version = result_xml.Get("GetCurrentFirmwareVersionResponse/current_firmware_version");
+		document.getElementById("current_version").innerHTML = current_firmware_version;
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetCurrentFirmwareVersion_2nd");	}
+}
+
+
+//点击立即更新按钮，下发开始下载请求
+function StartDownloadingFirmware()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetStartDownloadFirmwareCmd_1st();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetStartDownloadFirmwareCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetStartDownloadFirmwareCmd");
+		HNAP.SetXMLAsync("SetStartDownloadFirmwareCmd", result_xml, function(xml)	{	SetStartDownloadFirmwareCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetStartDownloadFirmwareCmd_1st");	}	}
+}
+function SetStartDownloadFirmwareCmd_2nd(result_xml)
+{
+	var SetStartDownloadFirmwareCmd_2nd = result_xml.Get("SetStartDownloadFirmwareCmdResponse/SetStartDownloadFirmwareCmdResult");
+	if (SetStartDownloadFirmwareCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="";
+		document.getElementById("firmware_downloading").style.display="";
+		GetPollingFirmwareDownload_1st();
+		GetPollingTimer1 = setInterval("GetPollingFirmwareDownload_1st()",5000);
+	}
+	else if(SetStartDownloadFirmwareCmd_2nd == "SERVER_ERROR")
+	{
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetStartDownloadFirmwareCmd_2nd");	}
+}
+
+
+//获取当前固件下载的状态，5S查询一次
+function GetPollingFirmwareDownload_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetPollingFirmwareDownload");
+		HNAP.SetXMLAsync("GetPollingFirmwareDownload", result_xml, function(xml)	{	GetPollingFirmwareDownload_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetPollingFirmwareDownload_1st");	}	}
+}
+function GetPollingFirmwareDownload_2nd(result_xml)
+{
+	var GetPollingFirmwareDownload_2nd = result_xml.Get("GetPollingFirmwareDownloadResponse/GetPollingFirmwareDownloadResult");
+	if (GetPollingFirmwareDownload_2nd == "OK")
+	{
+		var ota_status = result_xml.Get("GetPollingFirmwareDownloadResponse/ota_status");
+		if(ota_status == "downloading")
+		{	
+			var download_progress = result_xml.Get("GetPollingFirmwareDownloadResponse/download_progress");
+			$("#firmwareDownloadCount").width((download_progress)+'%');
+		}
+		else if(ota_status == "download_fail" || ota_status == "upgrade_fail")
+		{
+			DowloadUpgradFirmwareFail();
+		}
+		else if(ota_status == "download_success")
+		{
+			StartUpgradingFirmware();
+		}
+		/*
+		else if(ota_status == "upgrade_success")
+		{
+			clearInterval(GetPollingTimer1);
+			Device_Reboot();
+		}
+		*/
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetPollingFirmwareDownload_2nd");	}
+}
+
+//清除获取状态的定时器
+function StopGetUpgradingStatus()
+{
+	if(GetPollingTimer1!=null)
+	{
+		clearInterval(GetPollingTimer1);
+		GetPollingTimer1=null;
+	}
+}
+
+//检测到下载成功之后下发开始升级
+function StartUpgradingFirmware()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetStartUpgradeFirmwareCmd_1st();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetStartUpgradeFirmwareCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetStartUpgradeFirmwareCmd");
+		HNAP.SetXMLAsync("SetStartUpgradeFirmwareCmd", result_xml, function(xml)	{	SetStartUpgradeFirmwareCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetStartUpgradeFirmwareCmd_1st");	}	}
+}
+function SetStartUpgradeFirmwareCmd_2nd(result_xml)
+{
+	$("#error_version").hide();
+	var SetStartUpgradeFirmwareCmd_2nd = result_xml.Get("SetStartUpgradeFirmwareCmdResponse/SetStartUpgradeFirmwareCmdResult");
+	if (SetStartUpgradeFirmwareCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="";
+		document.getElementById("firmware_downloading").style.display="none";
+		document.getElementById("firmware_installing").style.display="";
+		setTimeout("StopGetUpgradingStatus()",40*1000);//40s后清除查询状态的定时器
+		var count = 120;
+		countUp({
+				total : count,
+				complete : function(){
+					returnToHome();
+				},
+				elem : '#firmwareInstallCount'
+		});
+	}
+	else if(SetStartUpgradeFirmwareCmd_2nd == "SERVER_ERROR")
+	{
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetStartUpgradeFirmwareCmd_2nd");	}
+}
+
+
+//检测到download_fail或upgrade_fail
+function DowloadUpgradFirmwareFail()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetDownloadUpgradeFailCmd_1st();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetDownloadUpgradeFailCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetDownloadUpgradeFailCmd");
+		HNAP.SetXMLAsync("SetDownloadUpgradeFailCmd", result_xml, function(xml)	{	SetDownloadUpgradeFailCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetDownloadUpgradeFailCmd_1st");	}	}
+}
+function SetDownloadUpgradeFailCmd_2nd(result_xml)
+{
+	var SetDownloadUpgradeFailCmd_2nd = result_xml.Get("SetDownloadUpgradeFailCmdResponse/SetDownloadUpgradeFailCmdResult");
+	if (SetDownloadUpgradeFailCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="none";
+		StopGetUpgradingStatus();
+		if(isOnlineUpdateCancel == true)
+		{
+			window.location.href="FirmwareUpdate.html";
+		}
+		else
+		{
+			document.getElementById("createPop_UpdateFail").style.display = "";
+		}
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetDownloadUpgradeFailCmd_2nd");	}
+}
+
+
+//升级完成后重启
+function Device_Reboot()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		HNAP.SetXMLAsync("SetRebootSettings", result_xml, function(xml)	{;});
+	}
+	setTimeout("returnToHome()", 90000);
+}
+function returnToHome()	{	window.location.href="Index.html";	}
+
+//是否清除配置选项
+function clearRouterConfig()
+{
+	var a= document.getElementById("clear_config_enable").checked;
+	if (a) 
+	{
+		document.getElementById("config_status").className = "box_checkbox_off";
+		document.getElementById("clear_config_enable").checked=false;
+	} 
+	else 
+	{
+		document.getElementById("config_status").className = "box_checkbox_on";
+		document.getElementById("clear_config_enable").checked=true;			
+	}
+}
+
+//获取域名并开始升级
+function GetDomainName_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetDeviceDomainName");
+		HNAP.SetXMLAsync("GetDeviceDomainName", result_xml, function(xml)	{	GetDomainName_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+function GetDomainName_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetDeviceDomainNameResponse/GetDeviceDomainNameResult");
+	if (GetResult_2nd == "OK"){
+		var domain_temp = result_xml.Get("GetDeviceDomainNameResponse/device_domain_name");
+		$.cookie('sys_domain', domain_temp , { path: '/' });
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetDomainName_1st");	}	}
+	UploadFileConfirm();
+}
+
+//根据之前获得的域名，跳转到页面去
+function redirectDomainPage()
+{
+	var domain_name = $.cookie('sys_domain');
+	if (typeof(domain_name) != "undefined" && domain_name != "")
+	{
+		$.removeCookie('sys_domain');
+		window.location.href = "http://" + domain_name;
+	}
+	else
+	{	
+		window.location.href = "Index.html";
+	}
+	
+}
+
+//动态创建时间选择下拉列表
+function CreateTimeSelect(id)
+{
+	var u=document.getElementById(id);
+	for(var i=0;i<24;i++)
+	{
+		var value=i;
+		var textvlue=i;
+		if(i<10)
+		{
+		  value="0"+i.toString();
+		  textvlue="0"+i.toString();
+		}
+		u.options.add(new Option(value,textvlue));
+	}
+}
+
+//获取自动升级的状态及时间段
+function GetAutoUpdateStatus()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetAutoUpgrade");
+		HNAP.SetXMLAsync("GetAutoUpgrade", result_xml, function(xml)	{	GetAutoUpdateStatus_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetAutoUpdateStatus");	}	}
+}
+function GetAutoUpdateStatus_2nd(result_xml)
+{
+	GetSNTPStatus();
+	var GetResult_2nd = result_xml.Get("GetAutoUpgradeResponse/GetAutoUpgradeResult");
+	if (GetResult_2nd == "OK")
+	{
+		//自动升级开关及时间段
+		if(result_xml.Get("GetAutoUpgradeResponse/enabled") == "1")
+		{
+			document.getElementById("auto_update_statue").className = "checkbox_on";
+			document.getElementById("auto_update_enable").checked=true;
+			if(result_xml.Get("GetAutoUpgradeResponse/auto_reboot_mode") == "minute")
+			{
+				document.getElementById("div_update_time").style.display="none";
+				document.getElementById("div_reboot_time_immediate").style.display="";
+				AutoRebootRadio(1, 0);
+			}
+			else
+			{
+				document.getElementById("div_update_time").style.display="";
+				document.getElementById("div_reboot_time_immediate").style.display="none";
+				AutoRebootRadio(0, 0);
+			}
+			document.getElementById("reboot_mode_content").style.display="";
+			isOpenAutoUpdate = true;
+		}
+		else
+		{
+			if(result_xml.Get("GetAutoUpgradeResponse/auto_reboot_mode") == "minute")
+			{
+				AutoRebootRadio(1, 0);
+			}
+			else
+			{
+				AutoRebootRadio(0, 0);
+			}
+			document.getElementById("auto_update_statue").className = "checkbox_off";
+			document.getElementById("auto_update_enable").checked = false;
+			document.getElementById("div_update_time").style.display = "none";
+			document.getElementById("reboot_mode_content").style.display="none";
+			document.getElementById("div_reboot_time_immediate").style.display="none";
+			isOpenAutoUpdate = false;
+		}
+		G_start_time = (result_xml.Get("GetAutoUpgradeResponse/start_time"))/60;//开始时间
+		G_stop_time = (result_xml.Get("GetAutoUpgradeResponse/stop_time"))/60;//结束时间
+		document.getElementById("update_time_show").innerHTML = "（"+ changeToSelectString(G_start_time) +":00 — "+ changeToSelectString(G_stop_time) +":00）";
+		
+		//定点升级
+		if(result_xml.Get("GetAutoUpgradeResponse/immediate_time_hour") != "")
+		{
+			G_time_immdiate_hour = result_xml.Get("GetAutoUpgradeResponse/immediate_time_hour");//定点重启小时
+		}
+		if(result_xml.Get("GetAutoUpgradeResponse/immediate_time_minute") != "")
+		{
+			G_time_immdiate_minute = result_xml.Get("GetAutoUpgradeResponse/immediate_time_minute");//定点重启分钟
+		}
+		document.getElementById("reboot_time_show_immediate").innerHTML = changeToSelectString(G_time_immdiate_hour) + " : " + changeToSelectString(G_time_immdiate_minute);
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetAutoUpdateStatus_2nd");	}	}
+}
+
+//系统时间步状态
+function GetSNTPStatus()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetNTPServerSettings");
+		HNAP.SetXMLAsync("GetNTPServerSettings", result_xml, function(xml)	{	GetSNTPStatus_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetSNTPStatus");	}	}
+}
+function GetSNTPStatus_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetNTPServerSettingsResponse/GetNTPServerSettingsResult");
+	if (GetResult_2nd == "OK")
+	{	
+		//系统时间步状态
+		clearSNTPTimmer();
+		if(isOpenAutoUpdate == true)
+		{
+			if(result_xml.Get("GetNTPServerSettingsResponse/system_time_status") == "1")
+			{
+				document.getElementById("error_sntp").style.display = "none";
+			}
+			else
+			{
+				document.getElementById("error_sntp").style.display = "";
+				G_system_timmer = setTimeout("GetSNTPStatus()", 5*1000);
+			}
+		}
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetSNTPStatus_2nd");	}	}
+	
+	document.getElementById("right_content").style.display="";
+	document.getElementById("CreateOnloadMessage").style.display="none";
+}
+
+//清除获取时间同步状态的定时器
+function clearSNTPTimmer()
+{
+	if(G_system_timmer !=null)
+	{
+		clearTimeout(G_system_timmer);
+		G_system_timmer = null;
+	}
+}
+
+//自动升级开关按钮切换
+function ChangeAutoUpdateStatus()
+{
+	var aa = document.getElementById("auto_update_enable").checked;
+	if(aa)
+	{
+		document.getElementById("auto_update_statue").className = "checkbox_off";
+		document.getElementById("auto_update_enable").checked=false;
+	}
+	else
+	{
+		document.getElementById("auto_update_statue").className = "checkbox_on";
+		document.getElementById("auto_update_enable").checked=true;
+	}
+	
+	SaveAutoUpdate();
+}
+
+//初始化下拉列表
+function InitialSelectBox()
+{
+	$("#begin_hour").selectbox("detach");
+	$("#begin_hour").selectbox({width:120,float:"left"});
+}
+
+//将整形转换成字符串(小于10的字符串前面加"0")
+function changeToSelectString(value)
+{
+	if(value<10)
+	{
+		value = "0" + value.toString();
+	}
+	else
+	{
+		value = value.toString();
+	}
+	return value;
+}
+
+//点击自动升级空闲时间段
+function ChooseAutoUpdateTime()
+{
+	$("#begin_hour").val(changeToSelectString(G_start_time));
+	InitialSelectBox();
+	
+	document.getElementById("createPop_Update_Auto").style.display="";
+}
+
+//设置空闲时间段 取消
+function SetFreeTimeCancel()
+{
+	document.getElementById("createPop_Update_Auto").style.display="none";
+}
+
+//设置空闲时间段 确定
+function SetFreeTimeConfirm()
+{
+	var start_time = $("#begin_hour").val();
+	var stop_time = (parseInt(start_time,10) + Time_step) % 24;
+
+	document.getElementById("same_reboot_time").innerHTML = start_time +":00 — "+ changeToSelectString(stop_time) +":00";
+	document.getElementById("createPop_Update_Auto").style.display="none";
+	document.getElementById("createPop_Update_Auto_Time").style.display="";
+}
+
+//显示自动升级时间段 取消
+function ShowFreeTimeCancel()
+{
+	document.getElementById("createPop_Update_Auto_Time").style.display="none";
+}
+
+//显示空闲时间段 确定
+function ShowFreeTimeConfirm()
+{
+	G_start_time = parseInt($("#begin_hour").val(),10);
+	G_stop_time = (G_start_time + Time_step) % 24;
+	SaveAutoUpdate();
+}
+
+//保存自动升级时间参数
+function SaveAutoUpdate()
+{
+	document.getElementById("createPop_Update_Auto").style.display = "none";
+	document.getElementById("createPop_Update_Auto_Time").style.display = "none";
+	document.getElementById("dialog_msg_black2").innerHTML = I18N("j","Commom_Save_Config");
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("createPop_FirmwareUpdate_Auto_Immediate").style.display = "none";
+	document.getElementById("createPop_FirmwareUpdate_Auto_Time_Immediate").style.display = "none";
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SaveAutoUpdateXML_1st();
+		},
+		error: function() {
+			document.getElementById("CreatePopAlertMessage").style.display = "none";
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SaveAutoUpdateXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		if(document.getElementById("auto_update_enable").checked == true)
+		{
+			result_xml.Set("SetAutoUpgrade/enabled","1");
+		}
+		else
+		{
+			result_xml.Set("SetAutoUpgrade/enabled","0");
+		}
+		result_xml.Set("SetAutoUpgrade/start_time",(G_start_time*60).toString());
+		result_xml.Set("SetAutoUpgrade/stop_time",(G_stop_time*60).toString());
+		
+		if(document.getElementById("reboot_radio_immediate").checked == true)
+		{
+			result_xml.Set("SetAutoUpgrade/auto_reboot_mode", "minute");
+			result_xml.Set("SetAutoUpgrade/immediate_time_hour", G_time_immdiate_hour.toString());
+			result_xml.Set("SetAutoUpgrade/immediate_time_minute", G_time_immdiate_minute.toString());
+		}
+		else
+		{
+			result_xml.Set("SetAutoUpgrade/auto_reboot_mode", "hour");
+		}
+		
+		HNAP.SetXMLAsync("SetAutoUpgrade", result_xml, function(xml)	{	SaveAutoUpdateXML_2nd(xml);	});
+	}
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SaveAutoUpdateXML_1st");	}	}
+}
+function SaveAutoUpdateXML_2nd(result_xml)
+{
+	var SaveAutoUpdateResult = result_xml.Get("SetAutoUpgradeResponse/SetAutoUpgradeResult");
+	if (SaveAutoUpdateResult == "OK")
+	{
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	else {	if (DebugMode == 1) {	alert("[!!SetXML Error!!] Function: SaveAutoUpdateXML_2nd");	}	}
+}
+
+function waitSettingFinished()
+{
+	window.location.reload();
+}
+
+//点击切换自动重启模式
+function AutoRebootRadio(tag, isclick)
+{
+	if(tag == 0)
+	{
+		document.getElementById("fortimehour").className = "ic-radio-press";
+		document.getElementById("fortimeminute").className = "ic-radio";
+		document.getElementById("reboot_radio_byhour").checked = true;
+		document.getElementById("reboot_radio_immediate").checked = false;
+	}
+	else if(tag == 1)
+	{
+		document.getElementById("fortimehour").className = "ic-radio";
+		document.getElementById("fortimeminute").className = "ic-radio-press";
+		document.getElementById("reboot_radio_byhour").checked = false;
+		document.getElementById("reboot_radio_immediate").checked = true;
+	}
+	if(isclick == 1)//如果是点击了模式切换
+	{
+		SaveAutoUpdate();
+	}
+}
+
+//动态创建时间选择下拉列表
+function CreateTimeSelectMinute(id)
+{
+	var u=document.getElementById(id);
+	for(var i=0;i<60;i++)
+	{
+		var value=i;
+		var textvlue=i;
+		if(i<10)
+		{
+		  value="0"+i.toString();
+		  textvlue="0"+i.toString();
+		}
+		u.options.add(new Option(value,textvlue));
+	}
+}
+
+//初始化下拉列表
+function InitialSelectBoxImmediate()
+{
+	$("#begin_immediate_hour").selectbox("detach");
+	$("#begin_immediate_hour").selectbox({width:120,float:"left"});
+	$("#begin_immediate_minute").selectbox("detach");
+	$("#begin_immediate_minute").selectbox({width:120,float:"left"});
+}
+
+//点击自动升级空闲时间段
+function ChooseAutoRebootTimeImmediate()
+{
+	$("#begin_immediate_hour").val(changeToSelectString(G_time_immdiate_hour));
+	$("#begin_immediate_minute").val(changeToSelectString(G_time_immdiate_minute));
+	InitialSelectBoxImmediate();
+	
+	document.getElementById("createPop_FirmwareUpdate_Auto_Immediate").style.display="";
+}
+
+//设置空闲时间段 取消
+function SetFreeTimeImmediateCancel()
+{
+	document.getElementById("createPop_FirmwareUpdate_Auto_Immediate").style.display="none";
+}
+
+//设置空闲时间段 确定
+function SetFreeTimeImmediateConfirm()
+{
+	var time_hour = $("#begin_immediate_hour").val();
+	var time_minute = $("#begin_immediate_minute").val();
+
+	document.getElementById("same_update_time_immediate").innerHTML = time_hour + " : " + time_minute;
+	document.getElementById("createPop_FirmwareUpdate_Auto_Immediate").style.display="none";
+	document.getElementById("createPop_FirmwareUpdate_Auto_Time_Immediate").style.display="";
+}
+
+//显示自动升级时间段 取消
+function ShowFreeTimeImmediateCancel()
+{
+	document.getElementById("createPop_FirmwareUpdate_Auto_Time_Immediate").style.display="none";
+}
+
+//显示空闲时间段 确定
+function ShowFreeTimeImmediateConfirm()
+{
+	G_time_immdiate_hour = parseInt($("#begin_immediate_hour").val(),10);
+	G_time_immdiate_minute = parseInt($("#begin_immediate_minute").val(),10);
+	SaveAutoUpdate();
+}
+</script>
+</head>
+
+<body onload="Body_Onload()">
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"><script>initialLeftMenu();</script> </div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" align="left" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0">
+						<tr>
+							<th><script>I18N("h","Commom_Firmware_Update");</script><!-- 固件升级 --></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div class="description"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Description");</script><!-- 定期升级路由器的软件版本，不仅将使您获得更好的体验，还有机会发现路由器的新功能！</br>温馨提示：路由器会自动检测新版本并提醒您升级。当然，您也可以在此页面检测是否有新版本发布。 --></span>
+					</div>
+					<div class="description" style="display:none;padding-top:0;margin-left:0px;"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Description_AutoUpdate");</script></span></div>
+					<div class="clearboth headerline2" align="left" style="padding-top:64px;margin-bottom:12px;display:none;">
+						<span class="inlineblock"><script>I18N("h","FirmwareUpdate_Update_Auto");</script></span>
+					</div>
+					<div style="display:none;" class="moreline1"></div>
+					<div style="display:none;" class="description"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Update_Auto_Description");</script></span></div>
+					<div style="display:none;" align="left" style="margin-top:24px;max-height:166px;">
+						<table border="0" class="block" cellpadding="0" cellspacing="0" align="left">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","FirmwareUpdate_Update_Auto");</script></th>
+									<td class="tdcheckbox">
+										<div id="auto_update_statue" class="checkbox_off" onclick="ChangeAutoUpdateStatus()">
+											<input type="checkbox" id="auto_update_enable" name="auto_update_enable">
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<table id="reboot_mode_content" border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left">
+							<tbody>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","FirmwareUpdate_Auto_Mode");</script></th>
+									<td>
+										<div class="pull-left radio_time_hour">
+											<input style="display:none;" id="reboot_radio_byhour" checked="checked" type="radio" />
+											<div class="ic-radio-press" onClick="AutoRebootRadio(0,1);" id="fortimehour"></div>
+										</div>
+										<div class="pull-left words2" style="cursor:default;"><script>I18N("h","FirmwareUpdate_Auto_Time_Hour");</script></div>
+										<div class="pull-left radio_time_immediate">
+											<input style="display:none;" id="reboot_radio_immediate" type="radio" />
+											<div class="ic-radio" onClick="AutoRebootRadio(1,1);" id="fortimeminute"></div>
+										</div>
+										<div class="pull-left words2" style="cursor:default;"><script>I18N("h","FirmwareUpdate_Auto_Time_Immediate");</script></div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<div id="div_update_time" class="clearboth description" style="padding-top:18px;display:none;color:#399de3">
+							<span style="color:#3a4046;"><script>I18N("h","FirmwareUpdate_Update_AutoCheck1");</script></span>
+							<span id="update_time_show" style="cursor:pointer;color:#399de3" onClick="ChooseAutoUpdateTime();">3:00-5:00</span>
+							<span style="color:#3a4046;"><script>I18N("h","FirmwareUpdate_Update_AutoCheck2");</script></span>
+						</div>
+						<div id="div_reboot_time_immediate" class="clearboth description" style="padding-top:18px;display:none;">
+							<span style="color:#3a4046;"><script>I18N("h","FirmwareUpdate_Auto_Time_Immediate_Show");</script></span>
+							<span id="reboot_time_show_immediate" style="cursor:pointer;color:#399de3" onClick="ChooseAutoRebootTimeImmediate();">3:00-5:00</span>
+							<span style="color:#3a4046;"><script>I18N("h","FirmwareUpdate_Update_AutoCheck2");</script></span>
+						</div>
+						<div id="error_sntp" align="left" class="clearboth description" style="display:none;">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic" style="padding:0"></div></td>
+										<td id="errorinfo_sntp"><script>I18N("h","FirmwareUpdate_Update_SNTP");</script></td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<div class="clearboth headerline2" align="left" style="display:none;padding-top:64px;margin-bottom:12px;">
+						<span class="inlineblock"><script>I18N("h","FirmwareUpdate_Online");</script><!-- 在线升级 --></span>
+					</div>
+					<div style="display:none;" class="moreline1"></div>
+					<div class="clearboth description" style="display:none;color:#3a4046;"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Current_Version");</script><!-- 当前软件版本： --></span><span id="current_version" class="inlineblock"></span></div>
+					<div class="clearboth description" id="latest_version" style="display:none;color:#3a4046;font-weight:bold;"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Newest_Version");</script><!-- 当前已是最新版本 --></span></div>
+					<div id="release_note_show" class="clearboth description" style="display:none;">
+						<table>
+							<tbody>
+								<tr style="color:#3a4046;font-weight:bold;">
+									<td>
+										<div><script>I18N("h","FirmwareUpdate_Newest_Description");</script><!-- 最新软件版本： --><span id="latest_version_number"></span></div>
+									</td>
+									<td>
+										<div id="div_details_enable" class="details_clicked" onClick="changeDetails()">
+											<input id="details_checkbox" type="checkbox" checked="checked" style="display:none"/>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<div id="details_show">
+							<div id="addFunction" style="display:none"><div><script>I18N("h","FirmwareUpdate_Add_Function");</script><!-- 新增功能： --></div></div>
+							<div id="optimization" style="display:none"><div><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Optimization");</script><!-- 优化改进： --></span></div></div>
+						</div>
+					</div>
+					<div align="left" id="error_version" class="description" style="display:none;">
+						<table>
+							<tbody>
+								<tr>
+									<td>
+										<div class="ic-sign ic" style="padding:0"></div>
+									</td>
+									<td id="errorinfo_version"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div id="div_check_newversion" align="left" class="clearboth" style="display:none;margin-top:18px;">
+						<!-- <input type="button" value="检测新版本" class="styled_button_s" onClick="checkFirmwareVersion();"> -->
+						<input type="button" id="btn_check_new_version" value="" class="styled_button_s" onClick="checkFirmwareVersion();">
+					</div>
+					<div id="div_immediately_update" align="left" class="clearboth" style="margin-top:18px; display:none">
+						<!-- <input type="button" value="立即更新" class="styled_button_s" onClick="UpdateImmediately();"> -->
+						<input type="button" id="btn_update_immediate" value="" class="styled_button_s" onClick="UpdateImmediately();">
+					</div>
+					<div  class="clearboth headerline2" align="left" style="padding-top:64px;margin-bottom:12px;">
+						<span class="inlineblock"><script>I18N("h","FirmwareUpdate_Local");</script><!-- 本地升级 --></span>
+					</div>
+					<div class="moreline1"></div>
+					<div class="clearboth description"><span class="inlineblock"><script>I18N("h","FirmwareUpdate_Local_Description");</script><!-- 请选择升级软件，然后点击软件升级按钮进行升级 --></span></div>
+					<div align="left" id="error_choosefile" class="description" style="display:none;">
+						<table>
+							<tbody>
+								<tr>
+									<td>
+										<div class="ic-sign ic" style="padding:0"></div>
+									</td>
+									<td id="errorinfo_choosefile"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div align="left" style="margin-top:24px;">
+						<form class="clearboth" style="position:relative" action="/HNAP1/prog.fcgi?method=/cgi-bin/upload_firmware.cgi" method="post" id="upload_form" enctype="multipart/form-data">
+							<table id="clear_config_table" style="position:absolute;top:125px;margin-bottom:10px;display:none;" align="left">
+								<tr>
+									<td>
+										<div id="config_status" class="box_checkbox_off" onclick="clearRouterConfig()">
+											<input type="checkbox" id="clear_config_enable" name="clear_config_enable">
+										</div>
+									</td>
+									<td>
+										<div style="padding-left:5px;padding-bottom:2px;color:#3a4046;font-size:14px;"><label><script>I18N("h","FirmwareUpdate_Clear_Config");</script><!-- 清除当前配置 --></label></div>
+									</td>
+								</tr>
+							</table>
+							<div class="clearboth">
+								<label for="uploadConfigFile" class="styled_button_s" style="padding-top:8px;width:278px;height:30px;z-index:10"><script>I18N("h","FirmwareUpdate_Choose_File");</script><!-- 选择文件 --></label>
+							</div>
+							<div style="width:280px;overflow:hidden;position:relative;">
+								<input type="file" name="uploadConfigFile" id="uploadConfigFile" class="uploadConfigFile" onfocus="this.blur()" onchange="ShowChooseFileName()"/>
+							</div>
+						</form>
+					</div>
+					<div align="left" id="error_update" style="margin-top:36px;display:none;">
+						<table>
+							<tbody>
+								<tr>
+									<td>
+										<div class="ic-sign ic" style="padding:0"></div>
+									</td>
+									<td id="errorinfo_update" class="clearboth description" style="padding:0"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div id="filename_display" class="clearboth description" align="left" style="padding-top:36px;display:none;"></div>
+					<div align="left" id="begin_upload" style="margin-top:60px;display:none;">
+						<!-- <input type="button" value="开始导入" class="styled_button_s" onClick="BeginUploadFile();"> -->
+						<input type="button" value="" id="btn_begin_upload" class="styled_button_s" onClick="BeginUploadFile();">
+					</div>				 
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>  
+	</div>
+	
+	<div style=" display:none;" id="createPop_UploadFile" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","FirmwareUpdate_Confirm");</script><!-- 升级固件确认 --></span>
+			</div>
+			<div class="descriptionBackup"><span><script>I18N("h","FirmwareUpdate_Inquiry");</script><!-- 您确认要升级固件吗？ --></span></div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<!-- <input type="button" value="确认" id="btn_upload_confirm" class="styled_button_ss" style="margin-left:45px;" onClick="GetDomainName_1st();">
+				<input type="button" value="取消" id="btn_upload_cancel" class="styled_button_ss" style="margin-left:18px;margin-right:45px;" onClick="UploadFileCancle();"> -->
+				<input type="button" value="" id="btn_upload_cancel" class="styled_button_ss" style="margin-left:45px;" onClick="UploadFileCancle();">
+				<input type="button" value="" id="btn_upload_confirm" class="styled_button_ss" style="margin-left:18px;margin-right:45px;" onClick="GetDomainName_1st();">
+			</div>
+		</div>
+	</div> 
+	
+	<div style=" display:none;" id="createPop_UpdateFail" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","FirmwareUpdate_Pop_Title");</script><!-- 升级固件 --></span>
+			</div>
+			<div align="center" style="margin-bottom:34px;margin-top:36px">
+				<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+				<div class="descriptionBackup" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","FirmwareUpdate_Fail");</script><!-- 固件升级失败 --></div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+			<div align="center" style="margin-top:26px;">
+				<!-- <input type="button" value="确认" style="width:280px" class="styled_button_ss" onClick="upload_firmware_fail();"> -->
+				<input type="button" value="" id="btn_fail_confirm" style="width:280px" class="styled_button_ss" onClick="upload_firmware_fail();">
+			</div>
+		</div>
+	</div>
+	
+	<div style=" display:none;" id="createPop_UpdateState" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div id="FirmwareUpdating" align="center">
+				<div class="advance_rowBackup">
+					<span><script>I18N("h","FirmwareUpdate_Pop_Title");</script><!-- 升级固件 --></span>
+				</div>
+				<div style="margin-top:50px;">
+				<img src="image/submit.gif" style="height:58px;width:58px;"/>
+				<div class="remaining_time" id="remaining_time">120<script>I18N("h","Backup_Second");</script><!-- 秒 --></div>
+				<div class="descriptionBackup" style="margin:26px 0px;"><script>I18N("h","FirmwareUpdate_Marching");</script><!-- 请勿断电，正在为您升级固件，请稍候··· --></div>
+				</div>
+			</div>
+			<div id="FirmwareUpdateDone" align="center" style="margin-top:108px;display:none">
+				<img src="image/icon_peizhi_cg.png" class="Backup_img"/>
+				<div class="descriptionBackup" style="margin:28px 0px;"><script>I18N("h","FirmwareUpdate_Success");</script><!-- 固件升级成功 --></div>
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none;" id="createPop_UpdateOnline" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="height:340px" align="center">
+			<div class="advance_rowBackup" style="font-size:20px;padding-bottom:21px;">
+				<span><script>I18N("h","FirmwareUpdate_Online");</script><!-- 在线升级 --></span>
+			</div>
+			<div id="firmware_downloading" style="display:none;">
+				<div class="descriptionBackup" style="margin-top:48px;margin-bottom:28px;"><script>I18N("h","FirmwareUpdate_Downloading");</script><!-- 正在为您下载最新固件，在更新过程中请不要让路由器断电。 --></div>
+				<div style="background-color:#e9ecf1;width:360px;height:12px;margin-bottom:48px;border-radius:12px;" class="upgline_back">
+					<div style="width:0;height:12px;" class="upgline pull-left" id="firmwareDownloadCount">&nbsp;</div>
+				</div>
+				<div class="advance_rowBackup" style="padding-bottom:0px;margin:0;"></div>
+				<div align="center" style="margin-top:24px;">
+					<!-- <input type="button" value="取消" style="width:280px" class="styled_button_ss" onClick="FirmwareDownloadCancel();"> -->
+					<input type="button" value="" id="btn_donwload_cancel" style="width:280px" class="styled_button_ss" onClick="FirmwareDownloadCancel();">
+				</div>
+			</div>
+			<div id="firmware_installing" style="display:none;">
+				<div class="descriptionBackup" style="margin-top:95px;margin-bottom:28px;"><script>I18N("h","FirmwareUpdate_Installing");</script><!-- 正在安装最新固件，在更新过程中请不要让路由器断电。 --></div>
+				<div style="background-color:#e9ecf1;width:360px;height:12px;border-radius:12px;" class="upgline_back">
+					<div style="width:0;height:12px;" class="upgline pull-left" id="firmwareInstallCount">&nbsp;</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<!-- 自动升级时间段选择 -->
+	<div style="display:none;" id="createPop_Update_Auto" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:580px;height:auto;">
+			<div class="advance_rowBackup" style="padding-bottom:26px;margin-top:26px;">
+				<span><script>I18N("h","FirmwareUpdate_Update_AutoTime");</script></span>
+			</div>
+			<div align="center" class="errorinfo" style="margin-top:12px;">
+				<table>
+					<tbody>
+						<tr>
+							<td><div class="ic-sign ic"></div></td>
+							<td style="font-size:14px;color:#82878d;width:450px;"><script>I18N("h","FirmwareUpdate_Update_Tips");</script></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div align="center" style="margin-top:54px;">
+				<table cellspacing="0" border="0" align="center" style="width:363px;">
+					<tbody>
+						<tr>
+							<td>
+								<div style="text-align:center;float:left;padding-top:8px;">
+									<span class="timeminute" style="margin-right:10px;margin-left:0px;"><script>I18N("h","FirmwareUpdate_Update_Start");</script></span>
+								</div>
+								<div style="float:left;">
+									<select name="begin_hour" id="begin_hour"></select>
+								</div>
+								<div style="text-align:center;float:left;padding-top:8px">
+									<span class="timeminute">:</span>
+									<span class="timeminute" style="margin-left:12px;">00</span>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:56px;margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<input type="button" value="" id="btn_set_time_cancel" class="styled_button_ss" style="" onClick="SetFreeTimeCancel();">
+				<input type="button" value="" id="btn_set_time_confirm" class="styled_button_ss" style="margin-left:20px;" onClick="SetFreeTimeConfirm();">
+			</div>
+		</div>
+	</div>
+	
+	<!-- 自动升级时间段提示-->
+	<div style="display:none;" id="createPop_Update_Auto_Time" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:580px;height:auto;">
+			<div class="advance_rowBackup" style="padding-bottom:26px;margin-top:26px;">
+				<span><script>I18N("h","FirmwareUpdate_Update_AutoTime");</script></span>
+			</div>
+			<div style="margin:0 auto;width:395px;">
+				<div align="center" style="height:129px;margin-top:38px">
+					<img src="image/icon_peizhi_sb-.png" style="height:55px;width:55px;">
+					<div style="text-align:left;font-size:14px;color:#82878d;margin-top:30px;height:40px;">
+						<span><script>I18N("h","FirmwareUpdate_Update_Same_Reboot1");</script></span>
+						<span id="same_reboot_time">03:00-05:00</span>
+						<span><script>I18N("h","FirmwareUpdate_Update_Same_Reboot2");</script></span>
+					</div>
+				</div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:39px;margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<input type="button" value="" id="btn_show_time_cancel" class="styled_button_ss" style="" onClick="ShowFreeTimeCancel();">
+				<input type="button" value="" id="btn_show_time_confirm" class="styled_button_ss" style="margin-left:20px;" onClick="ShowFreeTimeConfirm();">
+			</div>
+		</div>
+	</div>
+	
+	<!-- 定点重启时间段选择 -->
+	<div style="display:none;" id="createPop_FirmwareUpdate_Auto_Immediate" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:580px;height:auto;">
+			<div class="advance_rowBackup" style="padding-bottom:26px;margin-top:26px;">
+				<span><script>I18N("h","FirmwareUpdate_Auto_Time_Set_Immediate");</script></span>
+			</div>
+			<div align="center" class="errorinfo" style="margin-top:12px;">
+				<table>
+					<tbody>
+						<tr>
+							<td><div class="ic-sign ic"></div></td>
+							<td style="font-size:14px;color:#82878d;width:450px;"><script>I18N("h","FirmwareUpdate_Auto_Tips_Immediate");</script></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div align="center" style="margin-top:54px;">
+				<table cellspacing="0" border="0" align="center" style="width:467px;">
+					<tbody>
+						<tr>
+							<td>
+								<div style="text-align:center;float:left;padding-top:8px;">
+									<span class="timeminute" style="margin-right:10px;margin-left:0px;"><script>I18N("h","FirmwareUpdate_Auto_Start_Time_Immediate");</script></span>
+								</div>
+								<div style="float:left;">
+									<select name="begin_immediate_hour" id="begin_immediate_hour"></select>
+								</div>
+								<div style="width:40px;text-align:center;float:left;padding-top:8px;">:</div>
+								<div style="float:left;">
+									<select name="begin_immediate_minute" id="begin_immediate_minute"></select>
+								</div>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:56px;margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<input type="button" value="取消" class="styled_button_ss" onClick="SetFreeTimeImmediateCancel();">
+				<input type="button" value="确认" class="styled_button_ss" style="margin-left:20px;" onClick="SetFreeTimeImmediateConfirm();">
+			</div>
+		</div>
+	</div>
+	
+	<!-- 定点重启时间段提示-->
+	<div style="display:none;" id="createPop_FirmwareUpdate_Auto_Time_Immediate" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="width:580px;height:auto;">
+			<div class="advance_rowBackup" style="padding-bottom:26px;margin-top:26px;">
+				<span><script>I18N("h","FirmwareUpdate_Auto_Time_Set_Immediate");</script></span>
+			</div>
+			<div style="margin:0 auto;width:395px;">
+				<div align="center" style="height:129px;margin-top:38px">
+					<img src="image/icon_peizhi_sb-.png" style="height:55px;width:55px;">
+					<div style="text-align:left;font-size:14px;color:#82878d;margin-top:30px;height:40px;">
+						<span><script>I18N("h","FirmwareUpdate_Auto_Same_Update1_Immediate");</script></span>
+						<span id="same_update_time_immediate">03:00 — 05:00</span>
+						<span><script>I18N("h","FirmwareUpdate_Auto_Same_Update2_Immediate");</script></span>
+					</div>
+				</div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:39px;margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<input type="button" value="取消" class="styled_button_ss" onClick="ShowFreeTimeImmediateCancel();">
+				<input type="button" value="确认" class="styled_button_ss" style="margin-left:20px;" onClick="ShowFreeTimeImmediateConfirm();">
+			</div>
+		</div>
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;">
+		<div class="OnLoadPopRect"></div>
+	</div>	
+</body>
+<script type="text/javascript">
+Initial();
+</script>
+</html>

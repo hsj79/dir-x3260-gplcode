@@ -1,0 +1,133 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2009-2011 OpenWrt.org
+
+START=80
+STOP=80
+
+SERVICE_USE_PID=1
+HasNewFW=false
+Mydlink=false
+
+. /lib/version.conf
+
+CheckNewFW()
+{
+	local CurrentFWVer=$1
+	local LastFWVerMajor=$2
+	local LastFWVerMinor=$3
+	CurrentVerMin=$(echo $CurrentFWVer | awk -F'.' '{print $2}' 2>/dev/null)
+	CurrentVerMaj=$(echo $CurrentFWVer | awk -F'.' '{print $1}' 2>/dev/null)
+	if [ ${LastFWVerMajor} -gt ${CurrentVerMaj} ]; then
+		HasNewFW=true
+	else 
+		if [ ${LastFWVerMajor} -eq ${CurrentVerMaj} ]; then
+			[ ${LastFWVerMinor} -gt ${CurrentVerMin} ] && HasNewFW=true
+		fi
+	fi
+
+	if [ "$HasNewFW" == "true" ]; then
+		Enforced=`uci get fota.fota.fota_enforced_version_exist 2>/dev/null`
+		if [ "x$Enforced" == "x1" ]; then
+			 HasNewFW=forced
+		fi
+	fi
+}
+
+start() {
+	isFactoryMode=`uci get system.@system[0].factory_mode 2>/dev/null`
+	if [ "$isFactoryMode" = "1" ]; then
+		echo "script[S80mDNSRespondersrv] current mode is Factory Mode , So exti. "  >/dev/console
+		return 1;
+	fi
+	if [ -f /tmp/WizardUpgrade ]; then
+		dctStr="100;302;500"
+	else
+		dctStr="100;302"
+	fi
+	domain=`uci get system.@system[0].presenturl`
+	hostname=`uci get system.@system[0].hostname`
+	isdefault=`uci get system.@system[0].isdefault`
+	NewFWVerMajor=`uci get fota.fota.fota_manual_fw_version_major 2>/dev/null`
+	NewFWVerMinor=`uci get fota.fota.fota_manual_fw_version_minor 2>/dev/null`
+	CurrentFWVer=`uci get version.custom.software_version 2>/dev/null`
+	model_name=`uci get version.custom.modelname 2>/dev/null`
+	bundle_number=`uci get system.@system[0].bundle_number 2>/dev/null`
+	lan_mac=`ifconfig br-lan | grep HWaddr | tr -s ' ' | cut -d' ' -f5`
+	wlan0_ssid=`uci get wireless.$INTERFACE_2G_HOST.ssid 2>/dev/null`
+	wlan1_ssid=`uci get wireless.$INTERFACE_5G_HOST.ssid 2>/dev/null`
+	IsDefaultLogin=`uci get system.@system[0].isdefault`
+	wizard_upgrade_flag=`uci get system.@system[0].wizard_upgrade`
+	wlan0_diabled=`uci get wireless.$INTERFACE_2G_HOST.disabled`
+	wlan1_diabled=`uci get wireless.$INTERFACE_5G_HOST.disabled`
+	tmpmac=`ifconfig eth0|grep HWaddr|awk '{print $5}'|awk -F: '{print $5$6}'`
+	mode=`uci get hnapagent.agent.mode 2>/dev/null`
+	echo "D-Link $model_name Configuration Utility" > /etc/mDNSResponder.conf
+	echo "_http._tcp. local." >> /etc/mDNSResponder.conf
+	echo "80" >> /etc/mDNSResponder.conf
+	echo "">> /etc/mDNSResponder.conf
+	echo "D-Link HNAP Service" >> /etc/mDNSResponder.conf
+	echo "_dhnap._tcp. local." >> /etc/mDNSResponder.conf
+	echo "80" >> /etc/mDNSResponder.conf
+	echo "model_number=$model_name" >> /etc/mDNSResponder.conf
+	echo "bundle_number=${bundle_number}" >> /etc/mDNSResponder.conf
+	echo "mac=$lan_mac" >> /etc/mDNSResponder.conf
+	if [ "$wlan0_diabled" = "0" ]; then
+		echo "wlan0_ssid=$wlan0_ssid" >> /etc/mDNSResponder.conf
+	fi
+	if [ "$wlan1_diabled" = "0" ] ; then
+		echo "wlan1_ssid=$wlan1_ssid" >> /etc/mDNSResponder.conf
+	fi
+	echo "version=0208" >> /etc/mDNSResponder.conf
+	if [ "$mode" = "RE" ] ; then
+		REdefault=`uci get system.@system[0].isdefault`
+		if [ "${REdefault}" = "true" ]; then
+			echo "dcs="$wizard_upgrade_flag >> /etc/mDNSResponder.conf
+		else
+			echo "dcs=May4th" >> /etc/mDNSResponder.conf
+		fi
+	else
+		Routerdefault=`uci get system.@system[0].isdefault`
+		if [ "${Routerdefault}" = "true" ]; then
+			echo "dcs="$wizard_upgrade_flag >> /etc/mDNSResponder.conf
+		else
+			echo "dcs=Medeleine" >> /etc/mDNSResponder.conf
+		fi
+	fi
+	echo "mydlink=false" >> /etc/mDNSResponder.conf
+	
+
+	[ -n $NewFWVerMajor ] && CheckNewFW $CurrentFWVer $NewFWVerMajor $NewFWVerMinor
+	echo "hnf=$HasNewFW" >> /etc/mDNSResponder.conf
+	
+	if [ "$CONFIG_EASYMESH_SUPPORT" = "y" ];then
+		echo "mve=DZM00" >> /etc/mDNSResponder.conf	
+	fi
+	
+	device_hw=`uci get version.custom.hardware_version  2>/dev/null`
+	echo "hw_version=$device_hw" >> /etc/mDNSResponder.conf
+	
+	fw_variant=`uci get fota.fota.fota_fw_variant`
+	if [ -n "$fw_variant" ] ; then
+    	echo fw_variant=$fw_variant >> /etc/mDNSResponder.conf  
+ 	else
+    	echo fw_variant=Default >> /etc/mDNSResponder.conf  
+ 	fi
+ 	
+	if [ "$mode" = "RE" ] ; then
+		#24601状态
+		if [ "$isdefault" = "true" ] ; then	
+			echo "dct="$dctStr >> /etc/mDNSResponder.conf
+			/sbin/mDNSResponder -b -f /etc/mDNSResponder.conf -e covr  -e $hostname  -i br-lan 
+		else
+			echo "dct="$dctStr >> /etc/mDNSResponder.conf
+			/sbin/mDNSResponder -b -f /etc/mDNSResponder.conf -e dlinkap$tmpmac -i br-lan 
+		fi
+	else
+		echo "dct="$dctStr >> /etc/mDNSResponder.conf
+		/sbin/mDNSResponder -b -f /etc/mDNSResponder.conf  -e covr -e $hostname -e $domain -i br-lan 
+	fi
+}
+
+stop() {
+	killall -9 mDNSResponder
+}

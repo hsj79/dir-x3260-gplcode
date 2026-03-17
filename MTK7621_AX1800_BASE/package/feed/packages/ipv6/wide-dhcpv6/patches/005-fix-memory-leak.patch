@@ -1,0 +1,36 @@
+Index: wide-dhcpv6-tw/common.c
+===================================================================
+--- wide-dhcpv6-tw.orig/common.c	2017-11-14 11:37:52.056643288 +0800
++++ wide-dhcpv6-tw/common.c	2017-11-14 11:37:52.100643287 +0800
+@@ -2692,7 +2692,8 @@
+ 			valp += (dhcp6_count_list(&optinfo->reqopt_list));	// add 1 for add new option: DH6OPT_SOL_MAX_RT.
+ 			*valp = htons((u_int16_t)DH6OPT_SOL_MAX_RT); 						
+ 			optlen += sizeof(u_int16_t);			
+-			
++		
++			if (tmpbuf) free(tmpbuf);	
+ 			tmpbuf = tmpbuf_sol;		
+ #else
+ 			//+++ rbj, Add DH6OPT_RECONF_ACCEPT.
+Index: wide-dhcpv6-tw/dhcp6c_ia.c
+===================================================================
+--- wide-dhcpv6-tw.orig/dhcp6c_ia.c	2017-08-23 17:32:28.000000000 +0800
++++ wide-dhcpv6-tw/dhcp6c_ia.c	2017-11-14 11:40:38.864638794 +0800
+@@ -1141,8 +1141,6 @@
+ 	if (ia->authparam != NULL)
+ 		free(ia->authparam);
+ 
+-	free(ia);
+-
+ 	if(ia->conf->type==0) //rebind
+ 		//system("event WAN-4.DOWN");//IOL test
+ 	{
+@@ -1151,6 +1149,8 @@
+ 		system(tmp);
+ 	}
+ 
++	free(ia);
++
+ 	(void)client6_start(ifp);
+ }
+ 

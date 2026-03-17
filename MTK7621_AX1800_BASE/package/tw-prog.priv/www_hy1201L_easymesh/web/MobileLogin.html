@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html id="html">
+
+<head>
+<title></title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel="stylesheet" type="text/css" href="/css/style_mobile.css" media="all" />
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/Login.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<style>
+#loginPassword1:disabled{
+background-color:#dddddd;
+}
+#loginPassword2:disabled{
+background-color:#dddddd;
+}
+.loginpasswd{
+	height:44px;
+	line-height:44px;
+	width:93.33%;
+	margin:10px auto 0;
+	border:1px solid #bbbbbb;
+	border-radius:3px;
+}
+.login_text
+{
+	background-color:#dddddd;
+	color:#bbbfc4;
+	height:44px;
+	line-height:44px;
+	width:93.33%;
+	margin:10px auto 0;
+	border:none;
+}
+
+.leftth {
+	color:#3a4046;
+    font-weight: normal;
+    text-align: left;
+	padding-left:14px;
+	width:80px;
+	float:left;
+	font-size:1.6em;
+}
+.leftth-disabled {
+	color:#bbbfc4;
+    font-weight: normal;
+    text-align: left;
+	padding-left:14px;
+	width:80px;
+	float:left;
+	font-size:1.6em;
+}
+.input-center{
+    color: #3a4046;
+    border:0;
+    font-size: 1.4em;
+    height: 32px;
+    width: 100%;
+}
+.input-center-disabled{
+    color: #bbbfc4;
+    border:0;
+    font-size: 1.4em;
+    height: 32px;
+    width: 100%;
+}
+.Login_button {
+    background-color:#ffffff;
+    border: 1px solid #3e4954;
+    color: #3e4954;
+    display: inline-block;
+    font-size: 1.6em;
+    text-align: center;
+    text-decoration: none;
+	width:93.33%;
+	margin-top:33px;
+	height:44px;
+	line-height: 44px;
+	border-radius: 3px;
+}
+.Login_button:active{
+    background-color:#2bbdd4;
+    border: 1px solid #2bbdd4;
+    color: #ffffff;
+    display: inline-block;
+    font-size: 1.6em;
+    text-align: center;
+    text-decoration: none;
+	width:93.33%;
+	margin-top:33px;
+	height:44px;
+	line-height: 44px;
+	border-radius: 3px;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+$(document).ready( function() {
+	document.getElementById("loginPassword1").placeholder = I18N("j","MobileLogin_Password_Input");
+	document.getElementById("loginPassword2").placeholder = I18N("j","MobileLogin_Password_Input");
+	document.getElementById("login_account").placeholder = I18N("j","MobileLogin_Username_Input");
+	document.getElementById("savebutton").value = I18N("j","Login_Btn");
+	
+	GetLanguage();
+});
+
+function passwordType()
+{
+	if(document.getElementById("offline_ppp_eye_img").className == "imgrighteye_hide" )
+	{
+		document.getElementById("offline_ppp_eye_img").src="/image/mobile/icon_xianshi.png";
+		document.getElementById("loginPassword1").style.display="none";
+		document.getElementById('loginPassword2').style.display="";
+		document.getElementById("offline_ppp_eye_img").className = "imgrighteye_show";
+	}
+	else
+	{
+		document.getElementById("offline_ppp_eye_img").src="/image/mobile/icon_yingcang.png";
+		document.getElementById("loginPassword1").style.display="";
+		document.getElementById('loginPassword2').style.display="none";
+		document.getElementById("offline_ppp_eye_img").className = "imgrighteye_hide";
+	}
+	
+}
+
+function GetLanguage()
+{
+	if(G_Language == "en-us")
+	{
+		$(".logo_img").hide();
+	}
+}
+
+function OnClickLogin()
+{
+	document.getElementById("error_1").style.display = "none";
+	var Login_Password = document.getElementById("loginPassword1").value;
+	var Login_Username = document.getElementById("login_account").value;
+	if(Login_Username == "")
+	{
+		if(G_Language == "en-us")
+		{
+			showErr("error_1","errorinfo_1","please input username" + " (default: " + DEFAULT_LOGIN_USERNAME + ")");
+		}
+		else
+		{
+			showErr("error_1","errorinfo_1","请输入登录帐号" + "（默认为" + DEFAULT_LOGIN_USERNAME + "）");
+		}
+		document.getElementById("login_account").focus();
+		return;
+	}
+	if(Login_Password == "")
+	{
+		if(G_Language == "en-us")
+		{
+			showErr("error_1","errorinfo_1","Please enter the login password.");
+		}
+		else
+		{
+			showErr("error_1","errorinfo_1","请输入登录密码。");
+		}
+		if(document.getElementById("loginPassword2").style.display == "none")
+		{
+			document.getElementById("loginPassword1").focus();
+		}
+		else
+		{
+			document.getElementById("loginPassword2").focus();
+		}
+		return;
+	}
+	var Login_Captcha = "";
+	$("#login_text").removeClass("loginpasswd");
+	$("#login_text").addClass("login_text");
+	$("#leftth").removeClass("leftth");
+	$("#leftth").addClass("leftth-disabled");
+	$("#loginPassword1").removeClass("input-center");
+	$("#loginPassword1").addClass("input-center-disabled");
+	$("#loginPassword2").removeClass("input-center");
+	$("#loginPassword2").addClass("input-center-disabled");
+	document.getElementById("loginPassword1").disabled = true;
+	document.getElementById("loginPassword2").disabled = true;
+	document.getElementById("savebutton").disabled = true;
+		$.cookie('the_cookie', 'the_value', { path: '/' }); 
+		var aaa=$.cookie('the_cookie');
+	doLogin(Login_Password,Login_Captcha,Login_Username)
+	.done(function(){
+		var problem_goto_page = $.cookie('problem_page');
+		if (typeof(problem_goto_page) != "undefined") {
+			$.removeCookie('problem_page');
+			window.location.href = problem_goto_page;
+			return;
+		}
+         var redirect_url = $.cookie("RedirectUrl");
+		if((redirect_url == null) || (redirect_url.indexOf("Login.html") > 0) || (redirect_url.indexOf("html") < 0))
+		{
+			$.cookie("current_account", Login_Username, {path : "/"});
+			window.location.href = "/MobileIndex.html";	
+		}
+		else								
+		{	
+			window.location.href = redirect_url;		
+		}
+	})
+	.fail(function(LoginResult){
+		
+		loginFail(LoginResult);
+		
+	});		
+}
+function loginFail(LoginResult)
+{
+	$("#login_text").removeClass("login_text");
+	$("#login_text").addClass("loginpasswd");
+	$("#leftth").removeClass("leftth-disabled");
+	$("#leftth").addClass("leftth");
+	$("#loginPassword1").removeClass("input-center-disabled");
+	$("#loginPassword1").addClass("input-center");
+	$("#loginPassword2").removeClass("input-center-disabled");
+	$("#loginPassword2").addClass("input-center");
+	document.getElementById("loginPassword1").disabled = false;
+	document.getElementById("loginPassword2").disabled = false;
+	document.getElementById("savebutton").disabled = false;
+
+	if(document.getElementById("loginPassword2").style.display == "none")
+	{
+		document.getElementById("loginPassword1").focus();
+	}
+	else
+	{
+		document.getElementById("loginPassword2").focus();
+	}
+	document.getElementById("loginPassword1").value = "";
+	document.getElementById("loginPassword2").value = "";
+	if(typeof(LoginResult) != "undefined" && LoginResult== "FAILED_TIMES")
+	{
+		if(G_Language == "en-us")
+		{
+			showErr("error_1","errorinfo_1","Login failed 3 times. Please wait 2 minutes and try.");
+		}
+		else
+		{
+			showErr("error_1","errorinfo_1","您已经登录失败3次，请等待2分钟后重试。");
+		}
+		return;
+	}
+	if(G_Language == "en-us")
+	{
+		showErr("error_1","errorinfo_1","The password is wrong, please enter again.");
+	}
+	else
+	{
+		showErr("error_1","errorinfo_1","登录名或密码错误，请重新输入。");
+	}
+}
+function detect_KeyValue(e)
+{
+	var key = window.event ? e.keyCode : e.which;
+	if (key == 13)	
+	{	
+		if($("#loginPassword1").is(":hidden"))
+			document.getElementById("loginPassword1").value=document.getElementById("loginPassword2").value;
+		else
+			document.getElementById("loginPassword2").value=document.getElementById("loginPassword1").value;
+		document.getElementById("savebutton").click();
+	}
+}
+
+function detectWorkMode_Login()
+{
+	var HNAP = new HNAP_XML();
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetNetworkModeSettings");
+		result_xml.Set("GetMultipleHNAPs/GetSysLang");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetLangResult_Login(xml);	});
+	}
+}
+function GetLangResult_Login(result_xml)
+{
+	var GetLangResult = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetLangResult == "OK")
+	{
+		var work_mode = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkModeSettingsResponse/global_network_mode");
+		if(work_mode == "")
+		{
+			work_mode = "bridge";
+		}
+		$.cookie('work_mode', work_mode, { path: '/' });
+		if(work_mode == "bridge")
+		{
+			document.getElementById("span_work_mode").innerHTML = I18N("j","Wizard_Bridge_Mode");
+		}
+		else if(work_mode == "repeater")
+		{
+			document.getElementById("span_work_mode").innerHTML = I18N("j", "Mode_Repeater");
+		}
+		else
+		{
+			document.getElementById("span_work_mode").innerHTML = I18N("j", "Wizard_Router_Mode");
+		}
+		var username = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkModeSettingsResponse/username_normal");
+		document.getElementById("login_account").value = username;
+		
+		var lang = result_xml.Get("GetMultipleHNAPsResponse/GetSysLangResponse/language");
+		G_Language = lang;
+		$.cookie('language', lang, { path: '/' });
+		
+		var role = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkModeSettingsResponse/easymeshcurrole");
+		if(role == "1")
+			document.getElementById("current_easymesh_role").innerHTML = I18N("j","EasyMesh_Radio_Role_Controller");
+		else if(role == "2")
+			document.getElementById("current_easymesh_role").innerHTML = I18N("j","EasyMesh_Radio_Role_Agent");
+		else
+			document.getElementById("current_easymesh_role").innerHTML = I18N("j","EasyMesh_Radio_Role_Undefined");
+	}
+}	
+</script>
+</head>
+
+<body>
+<div align="center" class="content">
+	<div class="mobile_div_logo">
+		<div align="center" style="padding-top:15%">
+			<img class="logo_img" src="/image/mobile/logo_denglu.png" style="width:60%;">
+		</div>
+		<div align="center">
+			<img src="/image/qrcode_hejiaqin.png" style="width:25%;">
+		</div>
+		<div align="center" style="padding-top:10px;padding-bottom:15%;font-size:1.4em;line-height:14px;color:#ffffff"><!-- <script>I18N("h","Login_Router_Name");</script> -->
+		</div>
+	</div>
+	<div align="center" class="clearboth" style="display:none;margin-top:25px;width:93.33%">
+		<div style="text-align:left;font-size:1.1em;line-height:1.5em;color:#82878d;">
+			<span><script>I18N("h","MobileLogin_Current_WorkMode");</script></span><span id="span_work_mode"></span>
+		</div>
+	</div>
+	<div align="center" class="clearboth" style="margin-top:25px;width:93.33%">
+		<div style="text-align:left;font-size:1.1em;line-height:1.5em;color:#82878d;">
+			<span><script>I18N("h","EasyMesh_Current_Role");</script></span><span id="current_easymesh_role"></span>
+		</div>
+	</div>
+	<div id="name_text" class="loginpasswd">
+		<div class="leftth"><script>I18N("h","MobileLogin_Login_Username");</script></div>
+		<div style="float:left;width:55%" align="left">
+			<input type="text" id="login_account" size="30" maxlength="64" name="login_account" class="input-center" placeholder="" />
+		</div>
+	</div>
+	<div id="login_text" class="loginpasswd" style="">
+		<div id="leftth" class="leftth"><script>I18N("h","MobileLogin_Login_Password");</script>
+		</div>
+		<div style="float:left;width:55%" align="left">
+		<input type="password" id="loginPassword1" size="30" maxlength="63" name="loginPassword1" class="input-center"  placeholder="" onblur="loginPassword2.value=this.value;" onkeydown="detect_KeyValue(event)">
+		<input type="text" id="loginPassword2" size="30" maxlength="63" name="loginPassword2" class="input-center"  placeholder="" onblur="loginPassword1.value=this.value;" onkeydown="detect_KeyValue(event)" style="display:none; ">
+		</div>
+		<div onClick="passwordType();" style="float:right;padding-right:14px;">
+			<div style="vertical-align:middle;">
+			<img id="offline_ppp_eye_img" src="/image/mobile/icon_yingcang.png" class="imgrighteye_hide">
+			</div>
+		</div>
+	</div>
+	<div id="error_1" class="errordiv">
+		<div class="errorimg">
+			<img src="/image/mobile/icon_jingshi.png" class="ic-sign" >
+		</div>
+		<div id="errorinfo_1" class="errorinfo">
+		</div>
+	</div>
+	<div align="center">
+		<input type="button" value="登录" id="savebutton" class="Login_button" onClick="OnClickLogin();">
+	</div>
+</div>
+<script type="text/javascript">
+	detectWorkMode_Login();
+</script>
+</body>
+</html>

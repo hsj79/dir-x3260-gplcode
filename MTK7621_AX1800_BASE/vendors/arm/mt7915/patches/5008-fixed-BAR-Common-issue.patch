@@ -1,0 +1,12 @@
+Index: mt_wifi/mt_wifi/embedded/ap/ap_data.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/ap/ap_data.c
++++ mt_wifi/mt_wifi/embedded/ap/ap_data.c
+@@ -1850,6 +1850,7 @@ INT ap_mlme_dataq_tx(RTMP_ADAPTER *pAd,
+ 			mac_info.hdr_len = 16;
+ 			mac_info.SpeEn = 0;
+ 			mac_info.TID = pBar->BarControl.TID;
++			mac_info.q_idx = WMM_UP2AC_MAP[pBar->BarControl.TID];
+ 			if (
+ 				(wdev->channel > 14)
+ #ifdef GN_MIXMODE_SUPPORT

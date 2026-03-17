@@ -1,0 +1,70 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=99
+STOP=99
+
+. $IPKG_INSTROOT/lib/functions.sh
+
+mac_filter_rule_add() {
+	local type device
+	config_get type $1 type
+	
+	#get mode
+	mode=`uci get MacFilter.globals.mode`
+	echo "macfilter-----mode is [$mode]-----" > /dev/console
+
+	[ "$type" != "$mode" ] && return
+
+	#get src_mac
+	config_get device $1 device
+	[ -z "$device" ] && return
+	
+	#drop all packeges from br-lan in whitelist firstly
+	[ "$mode" == "allow" ] && iptables -w -t filter -A macfilter_control_forward -j DROP
+
+	for dev_mac in $device
+	do
+		echo "macfilter-----dev_mac=[$dev_mac]-----" > /dev/console
+
+		if [ $mode = "deny" ]
+		then
+			iptables -w -t filter -A macfilter_control_forward -m mac --mac-source $dev_mac -j DROP
+		else
+			iptables -w -t filter -I macfilter_control_forward 1 -m mac --mac-source $dev_mac -j ACCEPT
+		fi
+	done
+}
+
+clear_rules() {
+	iptables -w -t filter -D forwarding_rule -i br-lan -j macfilter_control_forward
+	iptables -w -t filter -F macfilter_control_forward
+	iptables -w -t filter -X macfilter_control_forward
+}
+
+start() {
+	local enabled
+	enabled=`uci get MacFilter.globals.enabled`
+	
+	[ -z "$enabled" ] && return
+	[ "$enabled" = "0" ] && return
+	
+	#clear all macfilter rules
+	clear_rules
+
+	#create macfilter main chain
+	iptables -w -t filter -N macfilter_control_forward
+
+	#insert macfilter main chain to forwarding_rule chain
+	iptables -w -t filter -I forwarding_rule -i br-lan -j macfilter_control_forward
+
+	#load macfilter config
+	config_load MacFilter
+
+	#foreach macfilter and add rules
+	config_foreach mac_filter_rule_add macfilter
+}
+
+stop(){
+	clear_rules
+}

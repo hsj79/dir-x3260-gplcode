@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style type="text/css">
+.block
+{
+	margin-top:48px;
+}
+.headerline2
+{
+	padding-top:30px;
+	margin-bottom:12px;
+}
+.prefix_text
+{
+	position:absolute;
+	float:left;
+	font-size:14px;
+	color:#3a4046;
+	right:-42px;
+	top:0;
+}
+.nav-bar
+{
+	display:none;
+}
+.readonly_virtual
+{
+	background-color:#f5f6f9;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var G_start_time = 3;
+var G_stop_time = 5;
+var G_time_immdiate_hour = 2;
+var G_time_immdiate_minute = 0;
+var G_system_timmer = null;//定时获取系统时间同步状态
+var MAX_FLOW_THRESHOLD_INPUT = 102400;//100Mbps
+var MAX_RANDOM_TIME_INPUT = 1440;//24h
+
+function Load_HTML()
+{
+	GetXML();
+}
+
+function GetXML()
+{
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetAutoReboot");
+		result_xml.Set("GetMultipleHNAPs/GetNTPServerSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	//创建时间下拉列表
+	CreateTimeSelect("begin_immediate_hour");
+	CreateTimeSelectMinute("begin_immediate_minute");
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		//自动升级开关及时间段
+		if(result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/auto_reboot_enabled") == "1")
+		{
+			document.getElementById("auto_reboot_statue").className = "checkbox_on";
+			document.getElementById("auto_reboot_enable").checked = true;
+		}
+		else
+		{
+			document.getElementById("auto_reboot_statue").className = "checkbox_off";
+			document.getElementById("auto_reboot_enable").checked = false;
+		}
+		
+		//上次重启时间
+		if(result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/last_time") == "")
+		{
+			document.getElementById("reboot_last_time").innerHTML = I18N("j","Reboot_Last_Time_Empty");
+		}
+		else
+		{
+			document.getElementById("reboot_last_time").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/last_time");
+		}
+		
+		//自动重启时间
+		var reboot_time = result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/reboot_time");
+		G_time_immdiate_hour = parseInt(reboot_time.split(":")[0], 10);//定时重启小时
+		G_time_immdiate_minute = parseInt(reboot_time.split(":")[1], 10);//定时重启分钟
+		$("#begin_immediate_hour").val(changeToSelectString(G_time_immdiate_hour));
+		$("#begin_immediate_minute").val(changeToSelectString(G_time_immdiate_minute));
+		InitialSelectBoxImmediate();
+		
+		//流量检测阈值
+		document.getElementById("reboot_flow_threshold").value = result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/reboot_maxflow");
+		
+		//随机延后时间
+		document.getElementById("reboot_random_time").value = result_xml.Get("GetMultipleHNAPsResponse/GetAutoRebootResponse/reboot_random");
+		
+		//时间同步状态
+		if(result_xml.Get("GetMultipleHNAPsResponse/GetNTPServerSettingsResponse/system_time_status") == "1")
+		{
+			document.getElementById("error_sntp").style.display = "none";
+		}
+		else
+		{
+			document.getElementById("error_sntp").style.display = "";
+			setTimeout("GetSNTPStatus()", 5*1000);
+		}
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+//系统时间步状态
+function GetSNTPStatus()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetNTPServerSettings");
+		HNAP.SetXMLAsync("GetNTPServerSettings", result_xml, function(xml)	{	GetSNTPStatus_2nd(xml);	});
+	}
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetSNTPStatus");	}	}
+}
+
+function GetSNTPStatus_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetNTPServerSettingsResponse/GetNTPServerSettingsResult");
+	if (GetResult_2nd == "OK")
+	{
+		//系统时间步状态
+		clearSNTPTimmer();
+		if(document.getElementById("auto_reboot_enable").checked == true)
+		{
+			if(result_xml.Get("GetNTPServerSettingsResponse/system_time_status") == "1")
+			{
+				document.getElementById("error_sntp").style.display = "none";
+			}
+			else
+			{
+				document.getElementById("error_sntp").style.display = "";
+				G_system_timmer = setTimeout("GetSNTPStatus()", 5*1000);
+			}
+		}
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetSNTPStatus_2nd");	}	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	checkTimeout();
+
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+	if(G_Language == "en-us")
+	{
+		$("#div_minute_text").css("right", "-66px");
+	}
+});
+
+//清除获取时间同步状态的定时器
+function clearSNTPTimmer()
+{
+	if(G_system_timmer !=null)
+	{
+		clearTimeout(G_system_timmer);
+		G_system_timmer = null;
+	}
+}
+
+//动态创建时间选择下拉列表
+function CreateTimeSelect(id)
+{
+	var u=document.getElementById(id);
+	for(var i=0;i<24;i++)
+	{
+		var value=i;
+		var textvlue=i;
+		if(i<10)
+		{
+		  value="0"+i.toString();
+		  textvlue="0"+i.toString();
+		}
+		u.options.add(new Option(value,textvlue));
+	}
+}
+
+//动态创建时间选择下拉列表
+function CreateTimeSelectMinute(id)
+{
+	var u=document.getElementById(id);
+	for(var i=0;i<60;i++)
+	{
+		var value=i;
+		var textvlue=i;
+		if(i<10)
+		{
+		  value="0"+i.toString();
+		  textvlue="0"+i.toString();
+		}
+		u.options.add(new Option(value,textvlue));
+	}
+}
+
+//将整形转换成字符串(小于10的字符串前面加"0")
+function changeToSelectString(value)
+{
+	if(value<10)
+	{
+		value = "0" + value.toString();
+	}
+	else
+	{
+		value = value.toString();
+	}
+	return value;
+}
+
+//初始化下拉列表
+function InitialSelectBoxImmediate()
+{
+	$("#begin_immediate_hour").selectbox("detach");
+	$("#begin_immediate_hour").selectbox({width:120,float:"left"});
+	$("#begin_immediate_minute").selectbox("detach");
+	$("#begin_immediate_minute").selectbox({width:120,float:"left"});
+}
+
+function changecheckbox(id)
+{
+	var checkbox_id = id + "_enable";
+	var checkbox_on_off_id = id + "_statue";
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else//开启
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+}
+
+function ChangeAutoRebootStatus()
+{
+	changecheckbox("auto_reboot");
+}
+
+function verifyInputData()
+{
+	$("#error_1").hide();
+	$("#error_2").hide();
+	
+	//流量检测阈值
+	var reboot_flow_threshold = document.getElementById("reboot_flow_threshold").value;
+	if(reboot_flow_threshold == "")
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_Reboot_Threshold_Empty"));
+		return false;
+	}
+	else if(checkInputStr(reboot_flow_threshold) != CORRECT)//不含有空格
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_Reboot_Threshold_Space"));
+		return false;
+	}
+	else if(verifyQosInput(reboot_flow_threshold, 1, MAX_FLOW_THRESHOLD_INPUT) != CORRECT)
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_Reboot_Threshold_Invalid"));
+		return false;
+	}
+	
+	//随机延后时间
+	var reboot_random_time = $("#reboot_random_time").val();
+	if("" == reboot_random_time)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Reboot_Random_Time_Empty"));
+		return false;
+	}
+	else if(checkInputStr(reboot_random_time) != CORRECT)//不含有空格
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Reboot_Random_Time_Space"));
+		return false;
+	}
+	else if(verifyQosInput(reboot_random_time, 0, MAX_RANDOM_TIME_INPUT) != CORRECT)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Reboot_Random_Time_Invalid"));
+		return false;
+	}
+	
+	return true;
+}
+
+function SaveData()
+{
+	var ret = verifyInputData();
+	if(ret)
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});
+	}
+}
+
+function SetXML()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetXML_1st();
+}
+function SetXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		//自动重启开关
+		if(document.getElementById("auto_reboot_enable").checked == true)
+		{
+			result_xml.Set("SetAutoReboot/auto_reboot_enabled","1");
+		}
+		else
+		{
+			result_xml.Set("SetAutoReboot/auto_reboot_enabled","0");
+		}
+		
+		//兼容以前的cgi
+		result_xml.Set("SetAutoReboot/start_time",(G_start_time*60).toString());
+		result_xml.Set("SetAutoReboot/stop_time",(G_stop_time*60).toString());
+		result_xml.Set("SetAutoReboot/auto_reboot_mode", "hour");
+		
+		//自动重启时间
+		var reboot_time_string = parseInt($("#begin_immediate_hour").val(),10) + ":" + parseInt($("#begin_immediate_minute").val(),10);
+		result_xml.Set("SetAutoReboot/reboot_time", reboot_time_string);
+		
+		//流量检测阈值
+		result_xml.Set("SetAutoReboot/reboot_maxflow", document.getElementById("reboot_flow_threshold").value);
+		
+		//随机延后时间
+		result_xml.Set("SetAutoReboot/reboot_random", document.getElementById("reboot_random_time").value);
+		
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetAutoReboot", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+function SetResult_2nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get("SetAutoRebootResponse/SetAutoRebootResult");
+	if (SetResult_1st == "OK")
+	{
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR")
+	{
+		if (DebugMode == 1) { alert("[!!SetXML Error!!] Function: SetResult_2nd");	}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished()
+{
+	window.location.reload();
+}
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+				<div id="right_content" class="pull-left" style="display:none;width:auto;">
+					<div class="clearboth headerline2" align="left"><span class="inlineblock"><script>I18N("h","Reboot_Auto");</script></span></div>
+					<div class="moreline1"></div>
+					<div class="description clearboth" style="text-align:justify;"><span class="inlineblock"><script>I18N("h","Reboot_Description");</script></span></div>
+					<div align="left">
+						<div id="error_sntp" align="left" class="clearboth description" style="display:none;">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic" style="padding:0"></div></td>
+										<td id="errorinfo_sntp"><script>I18N("h","Reboot_Auto_SNTP");</script></td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<table border="0" class="block" cellpadding="0" cellspacing="0" align="left">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","Reboot_Enable");</script></th>
+									<td class="tdcheckbox">
+										<div id="auto_reboot_statue" class="checkbox_off" onclick="ChangeAutoRebootStatus()">
+											<input type="checkbox" id="auto_reboot_enable" name="auto_reboot_enable">
+										</div>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Reboot_Last_Time");</script></th>
+									<td class="networkstatue" id="reboot_last_time"></td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Reboot_Setting_Time");</script></th>
+									<td>
+										<div style="float:left;">
+											<select name="begin_immediate_hour" id="begin_immediate_hour"></select>
+										</div>
+										<div style="width:40px;text-align:center;float:left;">:</div>
+										<div style="float:left;">
+											<select name="begin_immediate_minute" id="begin_immediate_minute"></select>
+										</div>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Reboot_Threshold");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="reboot_flow_threshold" size="30" maxlength="6" name="reboot_flow_threshold" class="styled-text">
+											<div class="prefix_text">KB/s</div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_1" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_1"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Reboot_Random_Time");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="reboot_random_time" size="30" maxlength="4" name="reboot_flow_threshold" class="styled-text">
+											<div class="prefix_text" id="div_minute_text"><script>I18N("h","Home_Minute");</script></div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_2" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_2"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="clearboth"></div>
+					<div style="margin-left:163px; margin-top:36px;margin-bottom:120px;" align="left">
+						<input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveData();">
+					</div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

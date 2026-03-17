@@ -1,0 +1,141 @@
+Index: 1905daemon/src/_1905_lib_io.c
+===================================================================
+--- 1905daemon.orig/src/_1905_lib_io.c	2020-08-14 15:54:19.000000000 +0800
++++ 1905daemon/src/_1905_lib_io.c	2020-09-08 16:15:20.234453967 +0800
+@@ -52,6 +52,30 @@
+ #define IEEE1901_GROUP    0x0200
+ #define MOCA_GROUP        0x0300
+ 
++#define AUTHMODE_OPEN					1
++#define AUTHMODE_WPAPSK					2
++#define AUTHMODE_WPA2PSK				32
++#define AUTHMODE_WPA3PSK				64
++#define AUTHMODE_WPAPSKWPA2PSK			34
++#define AUTHMODE_WPA2PSKWPA3PSK			96
++
++#define ENCRYPTTYPE_NONE				1
++#define ENCRYPTTYPE_WEP					2
++#define ENCRYPTTYPE_TKIP				4
++#define ENCRYPTTYPE_AES					8
++#define ENCRYPTTYPE_TKIPAES				12
++
++#define UCI_ENCRYPTTYPE_NONE            "none"
++#define UCI_ENCRYPTTYPE_WPAPSK          "psk"
++#define UCI_ENCRYPTTYPE_WPA2PSK         "psk2"
++#define UCI_ENCRYPTTYPE_WPA3PSK         "psk3"
++#define UCI_ENCRYPTTYPE_WPAPSKWPA2PSK   "psk+psk2"
++#define UCI_ENCRYPTTYPE_WPA2PSKWPA3PSK  "psk2+psk3"
++
++#define UCI_CIPHER_TKIP					"tkip"
++#define UCI_CIPHER_AES					"ccmp"
++#define UCI_CIPHER_TKIPAES				"tkip+ccmp"
++
+ extern int _1905_interface_send(struct p1905_managerd_ctx *ctx, unsigned char* buf, size_t buf_len, char *dst_dameon);
+ extern int _1905_interface_recv(struct p1905_managerd_ctx *ctx, unsigned char* buf, int buf_len);
+ extern void _1905_interface_receive_process(int sock, void *eloop_ctx,
+@@ -60,6 +84,36 @@
+ 
+ unsigned char buf_io[15360];
+ 
++const char *GetEncryption(unsigned short AuthMode)
++{
++    if(AuthMode == AUTHMODE_OPEN)
++		return UCI_ENCRYPTTYPE_NONE;
++	else if(AuthMode == AUTHMODE_WPAPSK)
++		return UCI_ENCRYPTTYPE_WPAPSK;
++	else if(AuthMode == AUTHMODE_WPA2PSK)
++		return UCI_ENCRYPTTYPE_WPA2PSK;
++	else if(AuthMode == AUTHMODE_WPA3PSK)
++		return UCI_ENCRYPTTYPE_WPA3PSK;
++	else if(AuthMode == AUTHMODE_WPAPSKWPA2PSK)
++		return UCI_ENCRYPTTYPE_WPAPSKWPA2PSK;
++	else if(AuthMode == AUTHMODE_WPA2PSKWPA3PSK)
++		return UCI_ENCRYPTTYPE_WPA2PSKWPA3PSK;
++	else
++		return UCI_ENCRYPTTYPE_WPAPSKWPA2PSK;
++}
++
++const char *GetCipher(unsigned short EncrypType)
++{
++    if(EncrypType == ENCRYPTTYPE_TKIP)
++		return UCI_CIPHER_TKIP;
++	else if(EncrypType == ENCRYPTTYPE_AES)
++		return UCI_CIPHER_AES;
++	else if(EncrypType == ENCRYPTTYPE_TKIPAES)
++		return UCI_CIPHER_TKIPAES;
++	else 
++		return "";
++}
++
+ /*get the bss with same priority or the bss with least priority which is larger that priority(argument 2)*/
+ struct config_bss_info *get_config_bss_by_priority(struct radio_info *rinfo, unsigned char priority)
+ {
+@@ -123,6 +177,32 @@
+ 	return p;
+ }
+ 
++int tw_update_bss_config_to_uci(unsigned char *ifname, unsigned char *Ssid, unsigned short AuthMode, unsigned short EncrypType, unsigned char *WPAKey, unsigned char hidden_ssid)
++{
++	char cmdBuf[256] = {0};
++	const char *pEncryption;
++	const char *pCipher;
++	int flag = 1;
++	
++	debug(DEBUG_OFF, "[zqh]ifname=%s Ssid=%s AuthMode=%u EncrypType=%u WPAKey=%s hidden_ssid=%d\n",
++				ifname, Ssid, AuthMode, EncrypType, WPAKey, hidden_ssid);
++
++	pEncryption = GetEncryption(AuthMode);
++	pCipher = GetCipher(EncrypType);	
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.ssid=%s", ifname, Ssid);
++	system(cmdBuf);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.encryption=%s", ifname, pEncryption);
++	system(cmdBuf);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.cipher=%s", ifname, pCipher);
++	system(cmdBuf);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.key=%s", ifname, WPAKey);
++	system(cmdBuf);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.hidden=%d", ifname, hidden_ssid);
++	system(cmdBuf);
++	
++	return flag;
++}
++
+ int _1905_set_wireless_setting(struct p1905_managerd_ctx* ctx)
+ {
+ 	unsigned char i = 0, j = 0;
+@@ -135,7 +215,8 @@
+ 	WSC_CONFIG *config = NULL;
+ 	struct _config_buf_ctrl *dst, *dst_n;
+ 	char itf_buff_exist = 0;
+-
++	int uci_flag = 0;
++	
+ 	os_memset(buf_io, 0, sizeof(buf_io));
+ 
+ 	if (ctx->current_autoconfig_info.radio_index != -1) {
+@@ -172,6 +253,8 @@
+ 		debug(DEBUG_OFF, "interface=%s priority=%d config_SSID=%s hidden_ssid=%d\n",
+ 			bss->ifname, bss->priority, config->Ssid, config->hidden_ssid);
+ 		i++;
++		
++		uci_flag = tw_update_bss_config_to_uci(bss->ifname, config->Ssid, config->AuthMode, config->EncrypType, config->WPAKey, config->hidden_ssid);
+ 
+ 		if (i >= auto_config_num)
+ 			break;
+@@ -190,12 +273,16 @@
+ 			p = fill_bss_config(p, config, bss);
+ 			debug(DEBUG_TRACE, "interface=%s priority=%d config_SSID=%s hidden_ssid=%d\n",
+ 				bss->ifname, bss->priority, config->Ssid, config->hidden_ssid);
++			uci_flag = tw_update_bss_config_to_uci(bss->ifname, config->Ssid, config->AuthMode, config->EncrypType, config->WPAKey, config->hidden_ssid);
+ 			if (j >= auto_config_num)
+ 				break;
+ 		}
+ 	}
+ 	len = (int)(p - buf_io);
+ 
++	if(uci_flag)
++		system("uci commit wireless");
++	
+ 	if(ctx->is_renew_ongoing) {
+ 		dl_list_for_each_safe(dst, dst_n, &ctx->config_buffer.list, struct _config_buf_ctrl, list) {
+ 			if(!memcmp(bss->ifname, dst->itf_name, strlen((char *)dst->itf_name))) {

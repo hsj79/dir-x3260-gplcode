@@ -1,0 +1,32 @@
+Index: mt_wifi/mt_wifi/embedded/hw_ctrl/hw_ctrl_ops_v2.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/hw_ctrl/hw_ctrl_ops_v2.c
++++ mt_wifi/mt_wifi/embedded/hw_ctrl/hw_ctrl_ops_v2.c
+@@ -279,7 +279,7 @@ static NTSTATUS hw_ctrl_flow_v2_peer_upd
+ #ifdef RACTRL_FW_OFFLOAD_SUPPORT
+ 	UINT32 featues = 0;
+ 
+-	MTWF_LOG(DBG_CAT_AP, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("%s: wdev_idx=%d\n", __func__, wsys->wdev->wdev_idx));
++	//MTWF_LOG(DBG_CAT_AP, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("%s: wdev_idx=%d\n", __func__, wsys->wdev->wdev_idx));
+ 	/*update ra rate*/
+ 	if ((sta_rec->EnableFeature & STA_REC_RA_UPDATE_FEATURE) && wsys->priv) {
+ 		AsicRaParamStaRecUpdate(ad,
+Index: linux-mediatek_mt7622/mt_wifi/mt_wifi/embedded/mgmt/be_ht.c
+===================================================================
+--- mt_wifi.orig/mt_wifi/embedded/mgmt/be_ht.c
++++ mt_wifi/mt_wifi/embedded/mgmt/be_ht.c
+@@ -312,12 +312,14 @@ INT32 wlan_operate_set_ht_bw(struct wifi
+ 		return ret;
+ 
+ 	if (ht_bw > cap_ht_bw) {
++		#if 0
+ 		MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_ERROR,
+ 				 ("%s(): new ht_bw:%d > cap_ht_bw: %d, correct to cap_ht_bw\n",
+ 				  __func__,
+ 				  ht_bw,
+ 				  cap_ht_bw
+ 				 ));
++		#endif
+ 		ht_bw = cap_ht_bw;
+ 		ret = WLAN_OPER_FAIL;
+ 	}

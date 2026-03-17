@@ -1,0 +1,13 @@
+--- linux-3.10.108.orig/net/netfilter/xt_mac.c	2019-09-21 11:06:17.315842177 +0800
++++ linux-3.10.108/net/netfilter/xt_mac.c	2019-09-21 11:12:56.967775689 +0800
+@@ -47,8 +47,10 @@
+ 	.family    = NFPROTO_UNSPEC,
+ 	.match     = mac_mt,
+ 	.matchsize = sizeof(struct xt_mac_info),
++/*
+ 	.hooks     = (1 << NF_INET_PRE_ROUTING) | (1 << NF_INET_LOCAL_IN) |
+ 	             (1 << NF_INET_FORWARD),
++*/
+ 	.me        = THIS_MODULE,
+ };
+ 

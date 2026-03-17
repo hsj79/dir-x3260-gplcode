@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<!-- <title>网线没插</title> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+
+$(document).ready( function() {
+	document.title=I18N("j","Problem_Cable");//标题 网线没插
+	document.getElementById("btn_retry").value = I18N("j","Commom_Retry");//重试
+	document.getElementById("btn_set_router").value = I18N("j","Problem_Set_Router");//设置路由器
+});
+
+function getWanStatus()
+{
+	GetResult_1st();
+}
+
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetWanplugInfo");
+		HNAP.SetXMLAsync("GetWanplugInfo", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetWanplugInfoResponse/GetWanplugInfoResult");
+	if (GetResult_2nd == "OK"){
+		//0->正常; 1->没有获取到地址; 2->网线没插; 3->lan/wan ip冲突
+		var wan_status = result_xml.Get("GetWanplugInfoResponse/wan_status");
+		if(wan_status == "0")
+			window.location.href = "Problem_success.html";
+		else if(wan_status == "1")
+			window.location.href = "Problem_WAN.html";
+		else if(wan_status == "3")
+			window.location.href = "Problem_Conflict.html";
+		else
+			window.location.href = "Problem_Cable.html";
+	}
+}
+function SetRouter()
+{
+	window.location.href = "Network.html";
+}
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white;">
+<!-------------------- Logo menu------------------------->
+	<div align="center">  
+		<div class="problemcontent">
+		
+		<div style="position:absolute; top:0px;left:0px;">
+		  <img width="162" height="134" src="image/tu_hulianwang.png">
+		  <div style="margin-top:18px; color:#82878d; font-size:14px;"><script>I18N("h","Home_Internet");</script><!-- 互联网 --></div>
+		</div>
+		
+		<div style="position:absolute;top:60px;left:196px; z-index:1;">
+			<img width="178" height="1" src="/image/xuxian_shouye.png">
+		</div>
+		
+		<div style="position:absolute; z-index:2; top:45px; left:260px;">
+			<img width="58" height="58" src="/image/mobile/icon_lianjie_dk-.png">
+		</div>
+		<div style="position:absolute; top:0; left:408px; ">
+			<img width="194" height="134" src="/image/mobile/tu_luyouqi_02.png">
+			 <div style="margin-top:18px; color:#82878d; font-size:14px;"><script>I18N("h","Login_Router_Name");</script></div>
+		</div>
+					
+  	</div>
+	
+	<div class="problemwarn"><script>I18N("h","Problem_not_Plugged");</script><!-- WAN口网线没有插好，请插入网线后重新尝试。 --></div>
+  	<!-- <div align="center" style="margin-top:48px; "><input type="button" value="重试" class="styled_button_s" onclick="getWanStatus();"></div> -->
+  	<div align="center" style="margin-top:48px; "><input type="button" id="btn_retry" value="" class="styled_button_s" onclick="getWanStatus();"></div>
+	
+	<!-- <div align="center" style="margin-top:48px; "><input type="button" value="设置路由器" class="styled_button_s" onclick="SetRouter();"></div> -->
+	<div align="center" style="margin-top:48px; "><input type="button" id="btn_set_router" value="" class="styled_button_s" onclick="SetRouter();"></div>
+  
+   </div>
+
+</body>
+</html>

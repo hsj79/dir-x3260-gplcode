@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006-2011 OpenWrt.org
+
+START=99
+
+SERVICE_USE_PID=1
+
+start ()
+{
+	MeshagentMode=$(uci -q get meshagent.meshagent.mode)
+	if [ "$MeshagentMode" != "Router" ];then
+		echo "Starting TW agent..."
+		agent &
+	fi
+}
+
+stop()
+{
+	echo "Stopping TW agent..."
+    killall -9 agent
+    killall -9 EasyMeshDaemon
+    killall -9 mosquitto
+}

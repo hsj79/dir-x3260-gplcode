@@ -1,0 +1,105 @@
+Index: netifd-2017-01-25-650758b1/scripts/netifd-proto.sh
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/scripts/netifd-proto.sh	2020-07-22 17:32:32.326965150 +0800
++++ netifd-2017-01-25-650758b1/scripts/netifd-proto.sh	2020-07-24 15:43:31.609551162 +0800
+@@ -163,6 +163,91 @@
+ 		append PROTO_PREFIX6 "$prefix,$valid,$preferred"
+ 	fi
+ }
++ipconflict(){
++       local lan_ip lan_mask guest_ip guest_mask
++       local wan_ip=$1
++       local wan_mask=$2 mask
++       local tmpipaddr="" 
++       
++       local  default_ip  change_ip1 change_ip2 comp_ip
++       
++	local modelname
++	modelname=$(uci get version.custom.modelname)
++	
++	if [ "$modelname" = "AN1801L" ];then
++	default_ip="192.168.10.1"
++	change_ip1="192.168.0.1"
++	change_ip2="172.16.10.1"
++	comp_ip="192.168.10."
++	fi
++	
++  	if [ "$modelname" = "COVR-X1860" ];then
++	default_ip="192.168.0.1"
++	change_ip1="192.168.100.1"
++	change_ip2="172.26.0.1"	
++	comp_ip="192.168.0."	
++	fi     
++
++
++       local len_wanmask len_lanmask len_mask len_guestmask
++       lan_ip=$(uci get network.lan.ipaddr)
++       lan_mask=$(uci get network.lan.netmask)
++       guest_ip=$(uci get network.guest.ipaddr)
++       guest_mask=$(uci get network.guest.netmask)
++
++       #uci show network >/dev/console    
++       
++       len_wanmask=`echo $wan_mask|awk '{print length($0)}'`
++       len_lanmask=`echo $lan_mask|awk '{print length($0)}'`
++       [ $len_lanmask -lt 3 ] &&  [ $len_wanmask -lt 3 ] && [ $lan_mask -ge $wan_mask ] && mask=$wan_mask || mask=$lan_mask
++       [ $len_lanmask -lt 3 ] &&  [ $len_wanmask -ge 3 ] && [ $lan_mask -ge $len_wanmask ] && mask=$wan_mask || mask=$lan_mask
++       [ $len_lanmask -ge 3 ] &&  [ $len_wanmask -lt 3 ] && [ $len_lanmask -ge $wanmask ] && mask=$wan_mask || mask=$lan_mask
++       [ $len_lanmask -ge 3 ] &&  [ $len_wanmask -ge 3 ] && [ $len_lanmask -ge $len_wanmask ] && mask=$wan_mask || mask=$lan_mask
++       len_mask=`echo $mask|awk '{print length($0)}'`
++       local xxx=`ipcalc -n $lan_ip $mask`
++       local yyy=`ipcalc -n $wan_ip $mask`          
++       [ $len_mask -lt 3 ] && [ "$(ipcalc -n $lan_ip/$mask|grep NETWORK)" == "$(ipcalc -n $wan_ip/$mask|grep NETWORK)" ] && {
++               [ $len_mask -ge 24 ] && [ "x$(echo $lan_ip |grep "$comp_ip")" != "x" ] && tmpipaddr="$change_ip" || tmpipaddr="$default_ip"
++               [ $len_mask -lt 24 ] && [ $len_mask -ge 16 ] && [ "x$(echo $lan_ip |grep "192.168.")" != "x" ] && tmpipaddr="$change_ip2" || tmpipaddr="$default_ip"
++               [ $len_mask -lt 16 ] && [ $len_mask -ge 8 ] && [ "x$(echo $lan_ip |grep "192.")" != "x" ] && tmpipaddr="$change_ip2" || tmpipaddr="$default_ip"
++               [ "x$tmpipaddr" != "x" ] && {
++               #echo tmpipaddr=$tmpipaddr ========== > /dev/console
++                       echo $tmpipaddr > /var/set_confick
++                       uci_set network lan ipaddr "$tmpipaddr"
++                       uci_set network lan netmask "255.255.255.0"
++                       uci_commit network
++                       echo 0 >/tmp/DisConnectAllSta
++               }        
++               }
++               [ $len_mask -ge 3 ] && [ "$(ipcalc -n $lan_ip $mask|grep NETWORK)" == "$(ipcalc -n $wan_ip $mask|grep NETWORK)" ] && {
++                       mask24=`echo $mask | awk -F "." '{print $3}'`
++
++                       if [ $len_mask -ge 13 -a "$mask24" = "255" ]; then
++                               if [ "x$(echo $lan_ip |grep "$comp_ip")" != "x" ]; then
++                                       tmpipaddr="$change_ip1" 
++                               else
++                                       tmpipaddr="$default_ip"
++                               fi
++                       else 
++                               if [ "x$(echo $lan_ip |grep "192.168.")" != "x" ]; then 
++                                       tmpipaddr="$change_ip2" 
++                               else
++                                       tmpipaddr="$default_ip"
++                               fi
++                       fi
++
++
++                       [ "x$tmpipaddr" != "x" ] && {
++                               echo $tmpipaddr > /var/set_confick
++                               uci_set network lan ipaddr "$tmpipaddr"
++                               uci_set network lan netmask "255.255.255.0"
++                               uci_commit network
++                               echo 0 >/tmp/DisConnectAllSta
++                               }    
++               }
++      #echo exit------------- > /dev/console
++}
++
+ 
+ _proto_push_ipv4_addr() {
+ 	local str="$1"
+@@ -176,6 +261,8 @@
+ 	str="${str#*/}"
+ 	ptp="$str"
+ 
++	[ -n "$address" ] && [ -n "$mask" ] && [ "$interface" == "wan" ] && ipconflict "$address" "$mask" 
++	#echo xxxxxxxxxxxxxx  > /dev/console
+ 	json_add_object ""
+ 	json_add_string ipaddr "$address"
+ 	[ -n "$mask" ] && json_add_string mask "$mask"

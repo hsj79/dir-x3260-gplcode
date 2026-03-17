@@ -1,0 +1,14 @@
+#!/bin/sh
+# copyright (c) 2013 The Linux Foundation. All rights reserved.
+
+. /lib/functions.sh
+. /lib/functions/network.sh
+
+[ ${INTERFACE} = "wan6" ] || exit 0 
+
+case "$ACTION" in
+        ifdown)
+                echo "---start-stop-daemon -K -n dhcp6c -s SIGKILL 2>/dev/null----" > /dev/console
+                start-stop-daemon -K -n dhcp6c -s SIGKILL 2>/dev/null
+        ;;
+esac

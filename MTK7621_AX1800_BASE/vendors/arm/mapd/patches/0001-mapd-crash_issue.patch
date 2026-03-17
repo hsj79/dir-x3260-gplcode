@@ -1,0 +1,39 @@
+Index: mapd/src/dot11_if/wapp_if.c
+===================================================================
+--- mapd.orig/src/dot11_if/wapp_if.c
++++ mapd/src/dot11_if/wapp_if.c
+@@ -29,6 +29,7 @@
+ #ifdef CENT_STR
+ #include "ap_cent_str.h"
+ #endif
++#include "chan_mon.h" 
+ 
+ #ifdef MAP_R2
+ #define MAX_PKT_LEN 8192
+@@ -1058,6 +1059,10 @@ void wlanif_handle_op_chan_info(void *el
+ 					tlv_msg->length + TLV_BUFFER_OFFSET);
+ 	mapd_printf(MSG_INFO, "%s: ENTERED Num of ch in rep=%d", __func__,
+ 					chan_rpt->ch_rep_num);
++	if(chan_rpt->info->op_class==0)
++    	{
++        	chan_rpt->info->op_class = chan_mon_get_op_class_frm_channel(chan_rpt->info->channel, BW_20);
++    	}
+ #ifdef SUPPORT_MULTI_AP
+ 	topo_srv_parse_wapp_operating_channel_info(global, chan_rpt);
+ #endif
+Index: mapd/src/topologySrv/topologySrv.c
+===================================================================
+--- mapd.orig/src/topologySrv/topologySrv.c
++++ mapd/src/topologySrv/topologySrv.c
+@@ -8688,6 +8688,11 @@ void handle_cac_start_from_agent(struct
+ 	struct radio_info_db *radio = NULL;
+ 
+ 	radio = topo_srv_get_radio_by_band(p1905_device, cac_tlv->cac_start.cac_channel);
++	if(!radio)  
++	{  
++		err("radio = NULL");  
++		return; 
++	}
+ 	radio->cac_channel = cac_tlv->cac_start.cac_channel;
+ 	radio->cac_enable = cac_tlv->cac_start.cac_enable;
+ 	radio->cac_timer = cac_tlv->cac_start.cac_timer;

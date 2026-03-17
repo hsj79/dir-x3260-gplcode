@@ -1,0 +1,46 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2014 OpenWrt.org
+
+START=59
+STOP=59
+
+SERVICE_USE_PID=1
+HOST_FILE=/etc/hosts
+. /lib/version.conf
+
+start() {
+	domain=`uci get system.@system[0].presenturl`
+	network_mode=`uci get network.globals.network_mode`
+	ipaddr=`ifconfig br-lan | grep "inet addr:" | awk -F" " '{print $2}' | awk -F":" '{print $2}'`
+	local up_flag=1
+	
+	if [ -z $ipaddr ]; then
+		up_flag=0
+		ipaddr=`uci get network.lan.ipaddr`
+	fi
+	
+	if [ -n $ipaddr ]; then
+		echo "$ipaddr $domain.local." > $HOST_FILE
+		
+		if [ "$network_mode" = "router" ]; then
+			echo "$ipaddr $HOSTNAME_PRE.local." >> $HOST_FILE
+		fi
+		
+		echo "127.0.0.1 localhost" >> $HOST_FILE
+	else
+		echo "127.0.0.1 localhost" > $HOST_FILE
+	fi
+	
+	#[ $up_flag = 1 ] && {
+		if [ "$network_mode" = "router" ]; then
+			/sbin/llmnr_nbns -i br-lan -s $domain -s $domain.local -s $HOSTNAME_PRE -s $HOSTNAME_PRE.local &
+		else
+			/sbin/llmnr_nbns -i br-lan -s $domain -s $domain.local &
+		fi
+	#}
+}
+
+stop() {
+	killall -9 llmnr_nbns
+}
+

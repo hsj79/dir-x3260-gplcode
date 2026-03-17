@@ -1,0 +1,12 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_radar.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_radar.c	2020-08-14 15:51:13.000000000 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_radar.c	2020-12-04 14:39:34.922490395 +0800
+@@ -699,6 +699,7 @@
+ 				 ("%s(): Detach wdev=%d_Dot11_H!\n", __func__, wdev->wdev_idx));
+ 		wdev->pDot11_H = NULL;
+ 		wdev->csa_count = 0;
++		wdev->OmacIdx = 0xff;
+ 	}
+ }
+ 

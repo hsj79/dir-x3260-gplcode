@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style type="text/css">
+.block
+{
+	margin-top:16px;
+}
+.block th
+{
+	width:170px;
+}
+.headerline2
+{
+	padding-top:30px;
+	margin-bottom:12px;
+}
+.prefix_text
+{
+	position:absolute;
+	float:left;
+	font-size:14px;
+	color:#3a4046;
+	right:-42px;
+	top:0;
+}
+.nav-bar
+{
+	display:none;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+function Load_HTML()
+{
+	GetXML();
+}
+
+function GetXML()
+{
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetHidepageAndlinkStatus");
+		HNAP.SetXMLAsync("GetHidepageAndlinkStatus", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetHidepageAndlinkStatusResponse/GetHidepageAndlinkStatusResult");
+	if (GetResult_2nd == "OK"){
+		//启用Andlink
+		var andlink_enable = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_enable");
+		if(andlink_enable == "1")
+		{
+			document.getElementById("andlink_switch_enable").checked = true;
+			document.getElementById("andlink_switch_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("andlink_switch_enable").checked = false;
+			document.getElementById("andlink_switch_status").className = "checkbox_off";
+		}
+		
+		//省一级管理平台地址
+		var andlink_serverip = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_serverip");
+		document.getElementById("server_ip").value = andlink_serverip;
+		
+		//UDP端口
+		var andlink_udpserverport = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_udpserverport");
+		document.getElementById("udp_server_port").value = andlink_udpserverport;
+		
+		//TCP端口
+		var andlink_tcpserverport = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_tcpserverport");
+		document.getElementById("tcp_server_port").value = andlink_tcpserverport;
+		
+		//服务器线上地址
+		var andlink_cgw_serverurl = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_cgw_serverurl");
+		document.getElementById("if5_get_cloud_gw_addr").value = andlink_cgw_serverurl;
+		
+		//区域码
+		var andlink_area_code = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_area_code");
+		document.getElementById("input_andlink_area_code").value = andlink_area_code;
+		
+		//andlink默认流程
+		var andlink_default_flow = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_default_flow");
+		document.getElementById("input_andlink_default_flow").value = andlink_default_flow;
+		
+		//WiFi参数同步
+		var andlink_wifi_sync_enable = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_wifi_sync_enable");
+		document.getElementById("input_andlink_wifisync_enable").value = andlink_wifi_sync_enable;
+		
+		//默认工作模式
+		var andlink_default_workmode = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_default_workmode");
+		document.getElementById("input_andlink_default_workmode").value = andlink_default_workmode;
+		
+		//自动配网
+		var andlink_apconfigsync = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_apconfigsync");
+		if(andlink_apconfigsync == "1")
+		{
+			document.getElementById("apconfig_sync_enable").checked = true;
+			document.getElementById("apconfig_sync_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("apconfig_sync_enable").checked = false;
+			document.getElementById("apconfig_sync_status").className = "checkbox_off";
+		}
+		
+		//漫游设置
+		var andlink_roamingenable = result_xml.Get("GetHidepageAndlinkStatusResponse/andlink_roamingenable");
+		if(andlink_roamingenable == "1")
+		{
+			document.getElementById("roaming_enable").checked = true;
+			document.getElementById("roaming_status").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("roaming_enable").checked = false;
+			document.getElementById("roaming_status").className = "checkbox_off";
+		}
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	checkTimeout();
+	
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+});
+
+function changecheckbox(id)
+{
+	var checkbox_id = id + "_enable";
+	var checkbox_on_off_id = id + "_status";
+	var a = document.getElementById(checkbox_id).checked;
+	
+	if(a)//关闭
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_off";
+		document.getElementById(checkbox_id).checked = false;
+	}
+	else//开启
+	{
+		document.getElementById(checkbox_on_off_id).className = "checkbox_on";
+		document.getElementById(checkbox_id).checked = true;
+	}
+}
+
+function ChangeAndlinkEnableStatus()
+{
+	changecheckbox("andlink_switch");
+}
+
+function ChangeNetworkConfigStatus()
+{
+	changecheckbox("apconfig_sync");
+}
+
+function ChangeRoamingStatus()
+{
+	changecheckbox("roaming");
+}
+
+function verifyInputData()
+{
+	$("#error_1").hide();
+	$("#error_2").hide();
+	$("#error_3").hide();
+	$("#error_4").hide();
+	$("#error_5").hide();
+	$("#error_6").hide();
+	$("#error_7").hide();
+	$("#error_8").hide();
+	
+	//省一级管理平台地址
+	var urlvalue = document.getElementById("server_ip").value;
+	if(urlvalue == "")
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_Andlink_ServerIP_Empty"));
+		return false;
+	}
+	else if(checkInputStr(urlvalue) != CORRECT)//不含有空格
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_Andlink_ServerIP_Space"));
+		return false;
+	}
+	
+	//UDP端口
+	var udp_value = $("#udp_server_port").val();
+	if("" == udp_value)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Andlink_UDP_Port_Empty"));
+		return false;
+	}
+	else if(checkInputStr(udp_value) != CORRECT)//不含有空格
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Andlink_UDP_Port_Space"));
+		return false;
+	}
+	else if(verifyPort(udp_value) != CORRECT)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Andlink_UDP_Port_Invalid"));
+		return false;
+	}
+	
+	//TCP端口
+	var tcp_value = $("#tcp_server_port").val();
+	if("" == tcp_value)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Andlink_TCP_Port_Empty"));
+		return false;
+	}
+	else if(checkInputStr(tcp_value) != CORRECT)//不含有空格
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Andlink_TCP_Port_Space"));
+		return false;
+	}
+	if(verifyPort(tcp_value) != CORRECT)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Andlink_TCP_Port_Invalid"));
+		return false;
+	}
+	
+	//服务器线上地址(IF5)
+	var gw_addr_value = document.getElementById("if5_get_cloud_gw_addr").value;
+	if(gw_addr_value == "")
+	{
+		showErr("error_4","errorinfo_4",I18N("j","Err_Andlink_IF5_Server_Addr_Empty"));
+		return false;
+	}
+	else if(checkInputStr(gw_addr_value) != CORRECT)//不含有空格
+	{
+		showErr("error_4","errorinfo_4",I18N("j","Err_Andlink_IF5_Server_Addr_Space"));
+		return false;
+	}
+	
+	//区域码
+	var area_code_value = document.getElementById("input_andlink_area_code").value;
+	if(area_code_value == "")
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_Andlink_Area_Code_Empty"));
+		return false;
+	}
+	else if(checkInputStr(area_code_value) != CORRECT)//不含有空格
+	{
+		showErr("error_5","errorinfo_5",I18N("j","Err_Andlink_Area_Code_Space"));
+		return false;
+	}
+	
+	var default_flow = document.getElementById("input_andlink_default_flow").value;
+	var wifisync_enable = document.getElementById("input_andlink_wifisync_enable").value;
+	var default_workmode = document.getElementById("input_andlink_default_workmode").value;
+	if(default_flow != "" || wifisync_enable != "" || default_workmode != "")
+	{
+		//andlink默认流程
+		if(default_flow == "")
+		{
+			showErr("error_6","errorinfo_6",I18N("j","Err_Andlink_Default_Flow_Empty"));
+			return false;
+		}
+		else if(checkInputStr(default_flow) != CORRECT)//不含有空格
+		{
+			showErr("error_6","errorinfo_6",I18N("j","Err_Andlink_Default_Flow_Space"));
+			return false;
+		}
+		else if(default_flow != "if3" && default_flow != "if6" && default_flow != "if5")
+		{
+			showErr("error_6","errorinfo_6",I18N("j","Err_Andlink_Default_Flow_Invalid"));
+			return false;
+		}
+		
+		//WiFi参数同步
+		if(wifisync_enable == "")
+		{
+			showErr("error_7","errorinfo_7",I18N("j","Err_Andlink_WiFi_Sync_Enable_Empty"));
+			return false;
+		}
+		else if(checkInputStr(wifisync_enable) != CORRECT)//不含有空格
+		{
+			showErr("error_7","errorinfo_7",I18N("j","Err_Andlink_WiFi_Sync_Enable_Space"));
+			return false;
+		}
+		else if(wifisync_enable != "0" && wifisync_enable != "1")
+		{
+			showErr("error_7","errorinfo_7",I18N("j","Err_Andlink_WiFi_Sync_Enable_Invalid"));
+			return false;
+		}
+		
+		//默认工作模式
+		if(default_workmode == "")
+		{
+			showErr("error_8","errorinfo_8",I18N("j","Err_Andlink_Default_WorkMode_Empty"));
+			return false;
+		}
+		else if(checkInputStr(default_workmode) != CORRECT)//不含有空格
+		{
+			showErr("error_8","errorinfo_8",I18N("j","Err_Andlink_Default_WorkMode_Space"));
+			return false;
+		}
+		else if(default_workmode != "router" && default_workmode != "bridge" && default_workmode != "repeater")
+		{
+			showErr("error_8","errorinfo_8",I18N("j","Err_Andlink_Default_WorkMode_Invalid"));
+			return false;
+		}
+	}
+	
+	return true;
+}
+
+function SaveData()
+{
+	var ret = verifyInputData();
+	if(ret)
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});
+	}
+}
+
+function SetXML()
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetXML_1st();
+}
+function SetXML_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		if(document.getElementById("andlink_switch_enable").checked == true)//启用Andlink
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_enable", "1");
+		}
+		else
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_enable", "0");
+		}
+		
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_serverip", document.getElementById("server_ip").value);//省一级管理平台地址
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_udpserverport", document.getElementById("udp_server_port").value);//UDP端口
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_tcpserverport", document.getElementById("tcp_server_port").value);//TCP端口
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_cgw_serverurl", document.getElementById("if5_get_cloud_gw_addr").value);//服务器线上地址(IF5)
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_area_code", document.getElementById("input_andlink_area_code").value);//区域码
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_default_flow", document.getElementById("input_andlink_default_flow").value);//andlink默认流程
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_wifi_sync_enable", document.getElementById("input_andlink_wifisync_enable").value);//WiFi参数同步
+		result_xml.Set("SetHidepageAndlinkStatus/andlink_default_workmode", document.getElementById("input_andlink_default_workmode").value);//默认工作模式
+		
+		if(document.getElementById("apconfig_sync_enable").checked == true)//自动配网
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_apconfigsync", "1");
+		}
+		else
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_apconfigsync", "0");
+		}
+		
+		if(document.getElementById("roaming_enable").checked == true)//漫游设置
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_roamingenable", "1");
+		}
+		else
+		{
+			result_xml.Set("SetHidepageAndlinkStatus/andlink_roamingenable", "0");
+		}
+		
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetHidepageAndlinkStatus", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+function SetResult_2nd(result_xml)
+{
+	var SetResult_1st = result_xml.Get("SetHidepageAndlinkStatusResponse/SetHidepageAndlinkStatusResult");
+	if (SetResult_1st == "OK")
+	{
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR")
+	{
+		if (DebugMode == 1) { alert("[!!SetXML Error!!] Function: SetResult_2nd");	}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished()
+{
+	window.location.reload();
+}
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+				<div id="right_content" class="pull-left" style="display:none;">
+					<div class="clearboth headerline2" align="left"><span class="inlineblock"><script>I18N("h","Andlink_Settings");</script></span></div>
+					<div class="moreline1"></div>
+					<div align="left">
+						<table border="0" class="clearboth block" cellpadding="0" cellspacing="0">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","Andlink_Enable");</script></th>
+									<td class="tdcheckbox">
+									   <div id="andlink_switch_status" class="checkbox_off" onclick="ChangeAndlinkEnableStatus()">
+											<input type="checkbox" id="andlink_switch_enable" name="andlink_switch_enable" class="checkbox_on">
+										</div>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_IF6_Address");</script></th>
+									<td>
+										<input type="text" id="server_ip" size="30" maxlength="64" name="server_ip" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_1" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_1"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_UDP_Port");</script></th>
+									<td>
+										<input type="text" id="udp_server_port" size="30" maxlength="5" name="udp_server_port" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_2" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_2"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_TCP_Port");</script></th>
+									<td>
+										<input type="text" id="tcp_server_port" size="30" maxlength="5" name="tcp_server_port" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_3" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_3"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_IF5_Online_Address");</script></th>
+									<td>
+										<input type="text" id="if5_get_cloud_gw_addr" size="30" maxlength="64" name="if5_get_cloud_gw_addr" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_4" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_4"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_Area_Code");</script></th>
+									<td>
+										<input type="text" id="input_andlink_area_code" size="30" maxlength="3" name="input_andlink_area_code" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_5" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_5"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_Default_Flow");</script></th>
+									<td>
+										<input type="text" id="input_andlink_default_flow" size="30" maxlength="3" name="input_andlink_default_flow" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_6" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_6"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_WiFiSync_Enable");</script></th>
+									<td>
+										<input type="text" id="input_andlink_wifisync_enable" size="30" maxlength="1" name="input_andlink_wifisync_enable" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_7" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_7"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_Default_WorkMode");</script></th>
+									<td>
+										<input type="text" id="input_andlink_default_workmode" size="30" maxlength="8" name="input_andlink_default_workmode" class="styled-text">
+									</td>
+								</tr>
+								<tr id="error_8" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_8"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="headerline2" align="left"><span class="inlineblock"><script>I18N("h","Andlink_Auto_Network");</script></span></div>
+					<div class="moreline1"></div>
+					<div align="left">
+						<table border="0" class="clearboth block" cellpadding="0" cellspacing="0">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","Andlink_Auto_Network_Enable");</script></th>
+									<td class="tdcheckbox">
+									   <div id="apconfig_sync_status" class="checkbox_off" onclick="ChangeNetworkConfigStatus()">
+											<input type="checkbox" id="apconfig_sync_enable" name="apconfig_sync_enable" class="checkbox_on">
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="headerline2" align="left"><span class="inlineblock"><script>I18N("h","Andlink_Roaming_Settings");</script></span></div>
+					<div class="moreline1"></div>
+					<div align="left">
+						<table border="0" class="clearboth block" cellpadding="0" cellspacing="0">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","Andlink_Roaming_Enable");</script></th>
+									<td class="tdcheckbox">
+									   <div id="roaming_status" class="checkbox_off" onclick="ChangeRoamingStatus()">
+											<input type="checkbox" id="roaming_enable" name="roaming_enable" class="checkbox_on">
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+						<table border="0" style="display:none;margin-top:0px;" class="clearboth block" cellpadding="0" cellspacing="0">
+							<tbody>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_Weak_RSSI_Threshold");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="weak_signal_threshold" size="30" maxlength="5" name="weak_signal_threshold" class="styled-text">
+											<div class="prefix_text">dBm</div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_4" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_4"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_Signal_Diff");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="signal_differ_value" size="30" maxlength="5" name="signal_differ_value" class="styled-text">
+											<div class="prefix_text">dBm</div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_5" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_5"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_QoS_Roaming_Enable");</script></th>
+									<td class="tdcheckbox">
+									   <div id="qos_roaming_status" class="checkbox_off" onclick="ChangeQoSRoamingStatus()">
+											<input type="checkbox" id="qos_roaming_enable" name="qos_roaming_enable" class="checkbox_on">
+										</div>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_QoS_Loss_Rate");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="qos_loss_rate" size="30" maxlength="5" name="qos_loss_rate" class="styled-text">
+											<div class="prefix_text" style="right:-24px;">%</div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_6" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_6"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","Andlink_QoS_Retransmit_Rate");</script></th>
+									<td>
+										<div style="position:relative;">
+											<input type="text" id="qos_retransmission_rate" size="30" maxlength="5" name="qos_retransmission_rate" class="styled-text">
+											<div class="prefix_text" style="right:-24px;">%</div>
+										</div>
+									</td>
+								</tr>
+								<tr id="error_7" style="display:none;">
+									<td>&nbsp;</td>
+									<td class="errorinfo">
+										<table>
+											<tbody>
+												<tr>
+													<td><div class="ic-sign ic"></div></td>
+													<td id="errorinfo_7"></td>
+												</tr>
+											</tbody>
+										</table>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="clearboth"></div>
+					<div style="margin-left:185px; margin-top:36px;" align="left">
+						<input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveData();">
+					</div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

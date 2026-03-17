@@ -1,0 +1,28 @@
+Index: wide-dhcpv6-tw/prefixconf.c
+===================================================================
+--- wide-dhcpv6-tw.orig/prefixconf.c	2017-08-23 17:32:28.000000000 +0800
++++ wide-dhcpv6-tw/prefixconf.c	2018-01-09 14:46:43.254735385 +0800
+@@ -437,6 +437,15 @@
+ 	char *sp;
+ 	int b, i;
+ 
++	if (prefix->plen >= 64)
++		pconf->sla_len = 0;
++	else
++		pconf->sla_len = 64 - prefix->plen;
++	pconf->ifid_len = ((128 - prefix->plen - pconf->sla_len) >> 3 << 3);
++	dprintf(LOG_INFO, FNAME,
++				"Adjust according prefix len %d, sla_len to %d, ifid_len to %d",
++				prefix->plen, pconf->sla_len, pconf->ifid_len);
++
+ 	if ((ifpfx = malloc(sizeof(*ifpfx))) == NULL) {
+ 		dprintf(LOG_NOTICE, FNAME,
+ 		    "failed to allocate memory for ifprefix");
+@@ -455,6 +464,7 @@
+ 	/*
+ 	 * XXX: our current implementation assumes ifid len is a multiple of 8
+ 	 */
++
+ 	if ((pconf->ifid_len % 8) != 0) {
+ 		dprintf(LOG_ERR, FNAME,
+ 		    "assumption failure on the length of interface ID");

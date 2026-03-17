@@ -1,0 +1,684 @@
+/* svn info: $Revision: 1849 $ $Date: 2020-03-20 18:19:04 +0800 (Fri, 20 Mar 2020) $ */
+var pc;
+var wf;
+
+function wf_data(id, num, title, val) {
+	var base = this;
+
+	this.tbl = document.getElementById(id);
+	this.num = num;
+	// this.parent = obj;
+	this.title = title;
+	this.val = val;
+
+	// add row
+	var rowNum = this.tbl.tBodies[0].rows.length;
+	this.row = this.tbl.tBodies[0].insertRow(rowNum);
+
+	// title
+	var ceil_title = this.row.insertCell(0);
+	this.input_title = document.createElement('label');
+	base.input_title.innerHTML = XMLEncode(base.title);
+	ceil_title.appendChild(base.input_title);
+
+	// value
+	var ceil_val = this.row.insertCell(1);
+	this.input_val = document.createElement('label');
+	base.input_val.innerHTML = XMLEncode(base.val);
+	ceil_val.setAttribute('style', 'word-break: break-all');
+	ceil_val.appendChild(base.input_val);
+
+	// edit
+	var ceil_edit = this.row.insertCell(2);
+	var btn_edit = document.createElement('img');
+	btn_edit.setAttribute('src', 'image/edit_btn.png');
+	btn_edit.setAttribute('width', '28');
+	btn_edit.setAttribute('height', '28');
+	btn_edit.setAttribute('style', 'cursor:pointer');
+	btn_edit.onclick = function() {
+		pageFn.SaveBtnChange();
+		// not finish
+		base.edit();
+	}
+	ceil_edit.appendChild(btn_edit);
+
+	// delete
+	var ceil_del = this.row.insertCell(3);
+	var btn_del = document.createElement('img');
+	btn_del.setAttribute('src', 'image/trash.png');
+	btn_del.setAttribute('width', '41');
+	btn_del.setAttribute('height', '41');
+	btn_del.setAttribute('style', 'cursor:pointer');
+	btn_del.onclick = function() {
+		pageFn.SaveBtnChange();
+		// not finish
+		base.del();
+	}
+	ceil_del.appendChild(btn_del);
+}
+wf_data.prototype.edit = function() {
+	var base = this;
+
+	wf.tmpId = base.num;
+	$('#wf_popTitle').text(I18N('j', 'Edit Rule'));
+	$('#wf_name').val(base.title);
+	$('#wf_url').val(base.val);
+	$('.pc_wf_pop').show();
+}
+wf_data.prototype.del = function() {
+	var base = this;
+
+	base.row.remove();
+	wf.del(base.num);
+}
+
+
+function wf_datalist(id) {
+	this.tmpId = 0;
+	this.tblId = id;
+	this.maxNum = -1;
+	this.datalist = new Array();
+
+	// total
+	this.totalRules = 0;
+}
+wf_datalist.prototype.init = function() {
+	var base = this;
+
+	base.totalRules = pageFn.MaxNumOfDomainFilter;
+
+	$('#wf_createButton').on('click', function() {
+		pageFn.SaveBtnChange();
+		base.tmpId = -1;
+		$('#wf_popTitle').text(I18N('j', 'Add Rule'));
+		$('#wf_name').val('');
+		$('#wf_url').val('');
+		$('.pc_wf_pop').show();
+	});
+
+	base.updateNum();
+}
+
+wf_datalist.prototype.add = function(title, val) {
+	var base = this;
+	var row;
+
+	if(title.trim().length == 0) {
+		title = val.substring(0,32);
+	}
+	base.maxNum = base.maxNum + 1;
+	row = new wf_data(base.tblId, base.maxNum, title, val);
+	base.datalist.push(row);
+	base.updateNum();
+}
+wf_datalist.prototype.edit = function() {
+	var base = this;
+	var i = -1;
+	var title;
+
+	if($('#wf_name').val().trim().length == 0) {
+		title = $('#wf_url').val().substring(0,32);
+	} else {
+		title = $('#wf_name').val();
+	}
+
+	for(i = 0; i < base.datalist.length; i++) {
+		if(base.datalist[i].num == base.tmpId) {
+			base.datalist[i].title = title;
+			base.datalist[i].val = $('#wf_url').val();
+			base.datalist[i].input_title.innerHTML = XMLEncode(title);
+			base.datalist[i].input_val.innerHTML = XMLEncode($('#wf_url').val());
+		}
+	}
+}
+wf_datalist.prototype.del = function(id) {
+	var base = this;
+	var i = -1;
+
+	for(i = 0; i < base.datalist.length; i++) {
+		if(base.datalist[i].num == id) {
+			base.datalist.splice(i, 1);
+		}
+	}
+
+	base.updateNum();
+}
+wf_datalist.prototype.updateNum = function() {
+	var base = this;
+	var remainingNum = 0;
+
+	remainingNum = base.totalRules - base.datalist.length;
+	if(remainingNum <= 0) {
+		remainingNum = 0;
+		$('#wf_createButton').prop('disabled', true);
+	} else {
+		$('#wf_createButton').prop('disabled', false);
+	}
+	$('#wf_RemainingRules').html(remainingNum);
+}
+wf_datalist.prototype.test = function() {
+	console.log(this.datalist);
+}
+
+
+
+// -----
+
+function pc_dataList(parentalProfile, clientList, id) {
+	var base = this;
+
+	this.tbl = document.getElementById(id);
+	this.totalRules = 0;
+	// this.rowbase = 1;
+	this.deviceRules = 0;
+	this.obj = parentalProfile;
+	this.clientList = clientList;
+	this.tmpData = null;
+	this.tmpDataNum = -1;
+
+	for(var i = 0; i < this.clientList.length; i++) {
+		this.clientList[i]['used'] = false;
+	}
+
+	var items = this.obj.ProfileList.ParentalProfile;
+	for(var j = 0; j < items.length; j++) {
+		for(var k = 0; k < items[j]['Devices'].length; k++) {
+			for(var l = 0; l < this.clientList.length; l++) {
+				if(this.clientList[l]['MacAddress'].toLowerCase() == items[j]['Devices'][k].toLowerCase()) {
+					this.clientList[l]['used'] = true;
+				}
+			}
+		}
+	}
+
+	for(var m = 0; m < this.clientList.length; m++) {
+		this.clientList[m].Vendor = pageFn.getVendor(base.clientList[m].MacAddress);
+	}
+
+	this.device_select = [];
+
+	base.init();
+}
+
+pc_dataList.prototype.init = function() {
+	var base = this;
+
+	// profile
+	base.totalRules = pageFn.MaxNumOfProfile;
+	$('#pc_createButton').on('click', function() {
+		pageFn.SaveBtnChange();
+		base.edit();
+	});
+
+	// pop - profileName
+	$('.pc_profileName_closeBtn').on('click', function() {
+		$('.pc_profileName_pop').hide();
+	});
+
+	// device
+	base.deviceRules = pageFn.MaxNumOfDevicePerProfile;
+	$(window).resize(function() {
+		base.deivce_height();
+	});
+	$('.pc_device_selectBtn').on('click', function() {
+		pageFn.SaveBtnChange();
+		base.device_closePop(true);
+	});
+	$('.pc_device_closeBtn').on('click', function() {
+		pageFn.SaveBtnChange();
+		base.device_closePop(false);
+	});
+}
+
+pc_dataList.prototype.addRow = function() {
+	var base = this;
+	var data = this.obj.ProfileList.ParentalProfile;
+	var totalNum = 0;
+	var remainingNum = 0;
+
+	//init
+	document.getElementById('block_pcTable').style.display = 'block';
+	$('.block_edit').hide();
+
+	for(var i = 0; i < data.length; i++) {
+		if(data[i]['Name'] == '' || data[i]['UUID'] == '00000000-0000-0000-0000-000000000000') {
+			continue;
+		} else {
+			totalNum++;
+		}
+
+		(function(i) {
+			var num = base.tbl.tBodies[0].rows.length;
+			var row = base.tbl.tBodies[0].insertRow(num);
+
+			var cell_name = row.insertCell(0);
+			cell_name.innerHTML = data[i]['Name'];
+			
+			var cell_device = row.insertCell(1);
+			cell_device.innerHTML = data[i]['Devices'].length;
+			
+			var cell_state = row.insertCell(2);
+			var state_showName = '';
+
+			switch(data[i]['State'].toUpperCase()) {
+				case 'BLOCKED':
+					state_showName = I18N('j', 'Schedule Paused');
+					break;
+				case 'UNBLOCKED':
+					state_showName = I18N('j', 'Normal');
+					break;
+				case 'PAUSED-DEMAND':
+					state_showName = I18N('j', 'Paused on Demand');
+					break;
+			}
+			cell_state.innerHTML = state_showName;
+
+			var cell_edit = row.insertCell(3);
+			var btn_edit = document.createElement('img');
+			btn_edit.setAttribute('src', 'image/edit_btn.png');
+			btn_edit.setAttribute('width', '28');
+			btn_edit.setAttribute('height', '28');
+			btn_edit.setAttribute('style', 'cursor:pointer');
+			btn_edit.onclick = function() {
+				pageFn.SaveBtnChange(true, true);
+				base.edit(i);
+			}
+			cell_edit.appendChild(btn_edit);
+
+			var cell_del = row.insertCell(4);
+			var btn_del = document.createElement('img');
+			btn_del.setAttribute('src', 'image/trash.png');
+			btn_del.setAttribute('width', '41');
+			btn_del.setAttribute('height', '41');
+			btn_del.setAttribute('style', 'cursor:pointer');
+			btn_del.onclick = function() {
+				pageFn.SaveBtnChange(true, true);
+				base.delete(i);
+			}
+			cell_del.appendChild(btn_del);
+		})(i);
+	}
+
+	remainingNum = base.totalRules - totalNum;
+	if(remainingNum <= 0) {
+		remainingNum = 0;
+		$('#pc_createButton').prop('disabled', true);
+	}
+	$('#pd_RemainingRules').html(remainingNum);
+
+}
+
+pc_dataList.prototype.edit = function(num) {
+	var base = this;
+	var i = -1;
+	var j = -1;
+	var k = -1;
+	var itemFilter;
+	var newData;
+	var timeText = '';
+	var btn_schedule = false;
+	var btn_bedtime = false;
+
+	base.tmpDataNum = num;
+	$('#Save_Disable_btn').show();
+	if(num != undefined) {
+		// edit
+		this.tmpData = this.obj.ProfileList.ParentalProfile[num];
+		schedulePcUI.setNum(num);
+		$('.tr_profileName').hide();
+	} else {
+		// add
+		newData = new SOAPGetProfileListSettingsv2Lite();
+		newData.ProfileList.ParentalProfile[0].ProfileFilter.BlockedDomains.TitleValue = [];
+		this.tmpData = newData.ProfileList.ParentalProfile[0];
+		$('.tr_profileInfo').hide();
+	}
+	document.getElementById('block_pcTable').style.display = 'none';
+
+	// Pause Internet Access
+	$('.block_internetPause').hide();
+
+	// last seen
+	timeText = base.tmpData.LastSeen.replace(/[T]/g, ' ').replace(/[Z]/g,'');
+	$('.profileInfo_time span').text(timeText);
+
+	// fullpauseinternet
+	if(base.tmpData.IsFullPauseInternet == 'true') {
+		$('.profileInfo_hint_pause, .profileInfo_hint_pause_triangle').show();
+		$('#profileInfo_chk_pause').prop('checked', true);
+	}
+	$('#profileInfo_chk_pause').on('click', function() {
+		if($('#profileInfo_chk_pause').prop('checked') == true) {
+			$('.profileInfo_hint_pause, .profileInfo_hint_pause_triangle').show();
+		} else {
+			$('.profileInfo_hint_pause, .profileInfo_hint_pause_triangle').hide();
+		}
+		pageFn.setXML_forInternetPause($('#profileInfo_chk_pause').prop('checked'), false);
+	});
+
+
+	// profile name
+	$('#profileName').val(base.tmpData.Name);
+	$('.profileInfo_name span').html(XMLEncode(base.tmpData.Name));
+	$('.edit_btn_profileName').on('click', function() {
+		$('.pc_profileName_pop').show();
+		$('#pop_profileName').val(base.tmpData.Name);
+	});
+
+
+	// schedule
+	if(base.tmpData.StandardScheduleBitmap != '') {
+		for(k = 0; k < base.tmpData.StandardScheduleBitmap.length; k++) {
+			if(base.tmpData.StandardScheduleBitmap.charAt(k) != '0') {
+				btn_schedule = true;
+				break;
+			}
+		}
+
+		$('#status_schedule').prop('checked', btn_schedule);
+	}
+	base.scheduleBtnShow('schedule');
+
+	// bedtime
+	if(base.tmpData.BedTimeScheduleBitmap != '') {
+		for(k = 0; k < base.tmpData.BedTimeScheduleBitmap.length; k++) {
+			if(base.tmpData.BedTimeScheduleBitmap.charAt(k) == '0') {
+				btn_bedtime = true;
+				break;
+			}
+		}
+
+		$('#status_bedSchedule').prop('checked', btn_bedtime);
+	}
+	base.scheduleBtnShow('bedSchedule');
+
+	$('.schedule_editBtn').on('click', function() {
+		pageFn.SaveBtnChange();
+		schedulePcUI.showData(true);
+	});
+
+
+	// bed time
+	$('#pc_bedtime_startHour').selectbox('detach');
+	$('#pc_bedtime_endHour').selectbox('detach');
+
+	for(i = 0; i <= 24; i++) {
+		var time = i;
+		var min = ['0', '30'];
+		if(i < 12) {
+			if(i == 0) {
+				time = 12;
+			}
+			for(var j=0; j<min.length; j++) {
+				var bedtimeVal = i + ':' + min[j];
+				var modifyMin = min[j] == '0' ? '00' : min[j];
+				var text = time + ':' + modifyMin;
+				$('#pc_bedtime_startHour').append('<option value="' + bedtimeVal + '">' + text + ' AM' + '</option>');
+				if(i != 0) {
+					$('#pc_bedtime_endHour').append('<option value="' + bedtimeVal + '">' + text + ' AM' + '</option>');
+				}	
+			}
+		} else {
+			if(i - 12 == 0) {
+				time = i;
+			} else {
+				time = i - 12;
+			}
+			for(var j=0; j<min.length; j++) {
+				var bedtimeVal = i + ':' + min[j];
+				var modifyMin = min[j] == '0' ? '00' : min[j];
+				var text = time + ':' + modifyMin;
+
+				if(i != 24) {
+					$('#pc_bedtime_startHour').append('<option value="' + bedtimeVal + '">' + text + ' PM' + '</option>');	
+					$('#pc_bedtime_endHour').append('<option value="' + bedtimeVal + '">' + text + ' PM' + '</option>');
+				} else {
+					if(modifyMin == '00')
+						$('#pc_bedtime_endHour').append('<option value="' + bedtimeVal + '">' + text + ' AM' + '</option>');
+				}
+			}
+			
+		}
+	}
+
+	$('#pc_bedtime_startHour').selectbox({width:160});
+	$('#pc_bedtime_startHour').selectbox('attach');
+	$('#pc_bedtime_endHour').selectbox({width:160});
+	$('#pc_bedtime_endHour').selectbox('attach');
+	$('.bedSchedule_editBtn').on('click', function() {
+		pageFn.SaveBtnChange();
+		schedulePcUI.showData(false);
+	});
+
+	// websitefilter
+	wf = new wf_datalist('wf_table');
+	wf.init();
+	itemFilter = this.tmpData.ProfileFilter.BlockedDomains.TitleValue;
+	for(j = 0; j < itemFilter.length; j++) {
+		wf.add(itemFilter[j].Title, itemFilter[j].Value);
+	}
+
+	// device
+	for(var i = 0; i < base.clientList.length; i++) {
+		if(base.clientList[i].profileUsed == undefined) {
+			base.clientList[i].profileUsed = null;
+		}
+
+		if(base.clientList[i].used == false) {
+			base.clientList[i].profileUsed  = false;
+		}
+
+		for(var j = 0; j < base.tmpData.Devices.length; j++) {
+			if(base.clientList[i].used == true && base.clientList[i].MacAddress.toLowerCase() == base.tmpData.Devices[j].toLowerCase()) {
+				$('.block_cardElement').append(base.deivce_addCard(i));
+				break;
+			}
+		}
+	}
+	base.device_updateNum();
+
+	// finish
+	$('.block_edit').show();
+}
+
+pc_dataList.prototype.scheduleBtnShow = function(name) {
+	// schedule, bedSchedule
+	if($('#status_' + name).prop('checked') == true) {
+		$('.' + name + '_editBtn').show();
+		$('.' + name + '_noEdit').hide();
+	} else {
+		$('.' + name + '_editBtn').hide();
+		$('.' + name + '_noEdit').show();
+	}
+}
+
+pc_dataList.prototype.deivce_height = function() {
+	$('.pc_device_pop .dialogBox').css({'height': window.innerHeight - 200});
+	$('.pc_device_selectbox').css({'height': window.innerHeight - 300});
+}
+
+pc_dataList.prototype.deivce_addCard = function(clientNum) {
+	var base = this;
+	var i = -1;
+
+	var block = document.createElement('div');
+	base.clientList[clientNum].profileUsed  = true;
+
+	// name
+	var divName = document.createElement('div');
+	var itemName = '';
+	if(base.clientList[clientNum].NickName != '') {
+		itemName = base.clientList[clientNum].NickName;
+	} else {
+		itemName = base.clientList[clientNum].DeviceName;
+	}
+	divName.setAttribute('class', 'dataElement_deviceName');
+	divName.innerHTML = itemName;
+
+	// vendor???
+	var divVendor = document.createElement('div');
+	var itemVendor = base.clientList[clientNum].Vendor;
+	divVendor.setAttribute('class', 'dataElement_vendor');
+	divVendor.innerHTML = itemVendor;
+
+	// ip???
+	var divIP = document.createElement('div');
+	var itemIP = base.clientList[clientNum].IPv4Address;
+	if(base.clientList[clientNum].Type.toLowerCase() == 'offline') {
+		itemIP = base.clientList[clientNum].ReserveIP;
+	}
+	divIP.setAttribute('class', 'dataElement_ip');
+	divIP.innerHTML = itemIP;
+
+	var divRemove = document.createElement('div');
+	divRemove.setAttribute('class', 'cardElement_remove');
+	divRemove.onclick = function() {
+		pageFn.SaveBtnChange();
+		base.clientList[clientNum].profileUsed = false;
+		for(i = 0; i < base.tmpData.Devices.length; i++) {
+			if(base.tmpData.Devices[i].toLowerCase() == base.clientList[clientNum].MacAddress.toLowerCase()) {
+				base.tmpData.Devices.splice(i, 1);
+				break;
+			}
+		}
+		block.remove();
+		base.device_updateNum();
+	};
+
+	block.setAttribute('class', 'cardElement');
+	block.appendChild(divName);
+	block.appendChild(divVendor);
+	block.appendChild(divIP);
+	block.appendChild(divRemove);
+
+	return block;
+}
+
+pc_dataList.prototype.device_showPop = function() {
+	var base = this;
+	var deviceBox = document.getElementById('pc_device_selectbox');
+	var addElment;
+
+	base.device_select = [];
+	deviceBox.innerHTML = "";
+	this.deivce_height();
+	$('.pc_device_pop').show();
+
+
+	for(var i = 0; i < base.clientList.length; i++) {
+		if(base.clientList[i].profileUsed == false) {
+			addElment = base.device_addList(i);
+			base.device_select.push(addElment);
+			deviceBox.appendChild(addElment);
+		}
+	}
+}
+
+pc_dataList.prototype.device_addList = function(clientNum) {
+	var thisClient = this.clientList[clientNum];
+
+	var itemInput = document.createElement('input');
+	itemInput.type = 'checkbox';
+	itemInput.setAttribute('class', 'pcdevice_chk');
+	itemInput.setAttribute('id', 'pcdevice_chk_' + clientNum);
+	itemInput.setAttribute('value', clientNum);
+
+	var itemSpan1 = document.createElement('span');
+	itemSpan1.setAttribute('class', 'pcdevice_list1');
+	if(thisClient.NickName != '') {
+		itemSpan1.innerHTML = thisClient.NickName;
+	} else if(thisClient.DeviceName != '') {
+		itemSpan1.innerHTML = thisClient.DeviceName;
+	} else {
+		itemSpan1.innerHTML = 'Unknown';
+	}
+	 
+	var itemSpan2 = document.createElement('span');
+	itemSpan2.setAttribute('class', 'pcdevice_list2');
+	itemSpan2.innerHTML = thisClient.Vendor;
+
+	var itemSpan3 = document.createElement('span');
+	itemSpan3.setAttribute('class', 'pcdevice_list3');
+	itemSpan3.innerHTML = thisClient.IPv4Address;
+
+	var itemLabel = document.createElement('label');
+	itemLabel.setAttribute('class', 'pcdevice_label');
+	itemLabel.setAttribute('for', 'pcdevice_chk_' + clientNum);
+	itemLabel.appendChild(itemSpan1);
+	itemLabel.appendChild(itemSpan2);
+	itemLabel.appendChild(itemSpan3);	
+
+	var itemList = document.createElement('div');
+	itemList.setAttribute('class', 'pc_device_list');
+	itemList.appendChild(itemInput);
+	itemList.appendChild(itemLabel);
+
+	return itemList;
+}
+
+pc_dataList.prototype.device_closePop = function(isEdit) {
+	var base = this;
+	var selector;
+	var remainingNum = 0;
+	var selectNum = 0;
+	var canSelectNum = 0;
+	var canSelectNum_toString = '';
+
+	if(isEdit == true) {
+		for(var i = 0; i < base.device_select.length; i++) {
+			selector = base.device_select[i].querySelector('.pcdevice_chk');
+			if(selector.checked == true) {
+				selectNum++;
+			}
+		}
+		remainingNum = base.deviceRules - base.tmpData.Devices.length - selectNum;
+		canSelectNum = base.deviceRules - base.tmpData.Devices.length;
+		if(remainingNum < 0) {
+			if(canSelectNum == 1) {
+				alert(I18N('j', 'Only 1 device can be chosen'));
+			} else {
+				canSelectNum_toString = I18N('j', 'Only %s devices can be chosen');
+				canSelectNum_toString = canSelectNum_toString.replace('%s', canSelectNum.toString());
+				alert(canSelectNum_toString);
+			}
+			return;
+		}
+
+		for(var i = 0; i < base.device_select.length; i++) {
+			selector = base.device_select[i].querySelector('.pcdevice_chk');
+			if(selector.checked == true) {
+				base.clientList[selector.value].profileUsed = true;
+				base.tmpData.Devices.push(base.clientList[selector.value].MacAddress);
+				$('.block_cardElement').append(base.deivce_addCard(selector.value));
+			}
+		}
+		base.device_updateNum();
+	}
+	$('.pc_device_pop').hide();
+}
+
+pc_dataList.prototype.device_updateNum = function() {
+	var base = this;
+	var remainingNum = 0;
+
+	remainingNum = base.deviceRules - base.tmpData.Devices.length;
+	if(remainingNum <= 0) {
+		remainingNum = 0;
+		$('#device_createButton').prop('disabled', true);
+	} else {
+		$('#device_createButton').prop('disabled', false);
+	}
+	$('#device_RemainingRules').html(remainingNum);
+}
+
+pc_dataList.prototype.delete = function(i) {
+	var base = this;
+	var msg = I18N("j", "Are you sure you want to remove the profile?");
+
+	PopView.showDialog(msg).done(function() {
+		base.tmpData = base.obj.ProfileList.ParentalProfile[i];
+		pageFn.SetXML_forRemoveProfile();
+	}).fail(function() {
+		PopView.hide();
+	});
+}

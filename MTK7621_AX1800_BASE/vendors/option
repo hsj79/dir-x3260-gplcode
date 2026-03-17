@@ -1,0 +1,70 @@
+#! /bin/bash
+
+# index=1;
+# echo "$TOPDIR"
+# echo "*************************************************"
+# echo "* Please select a product:"
+# cd ./vendors
+# find *  -maxdepth 0 -type d > .productlist 
+# while read ProductName; do
+	# profile_index=0;
+	# echo "* $index: $ProductName"
+	# eval VAR$index='$ProductName'
+	# eval VAR_Profile$index=
+	# index=`expr $index + 1` 
+	
+	
+# done < .productlist
+# rm -f .productlist
+# echo "*************************************************"
+# read item;
+# eval "Product=\"\$VAR$item\""
+# eval "CurProfile=$Product"
+# cd $CurProfile
+# echo "Start prepare $CurProfile configuration"
+Product="DIR-X3260"
+CurProfile=$Product
+cd ./vendors/DIR-X3260
+
+
+#Load version config
+LOCALDIR=$(pwd)
+. $LOCALDIR/version.conf
+
+cp package.config $TOPDIR/.config
+if [ "$Product" = "DIR-X3260" ]; then
+	#rm $TOPDIR/package/mtk/drivers/mt_wifi/patches -rf
+	rm $TOPDIR/package/mtk/applications/mapd/patches -rf
+	rm $TOPDIR/package/mtk/applications/wappd/patches -rf
+	rm $TOPDIR/package/mtk/applications/1905daemon/patches -rf
+	#rm $TOPDIR/package/mtk/drivers/mt7622 -rf
+	#cp $TOPDIR/vendors/arm/mt7915/patches $TOPDIR/package/mtk/drivers/mt_wifi/ -rf 2>/dev/null
+	#cp $TOPDIR/vendors/arm/mt7622 $TOPDIR/package/mtk/drivers/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/arm/mapd/patches $TOPDIR/package/mtk/applications/mapd/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/arm/1905daemon/patches $TOPDIR/package/mtk/applications/1905daemon/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/arm/wappd/patches $TOPDIR/package/mtk/applications/wappd/ -rf 2>/dev/null
+	cp kernel.config $TOPDIR/target/linux/mediatek/mt7622/config-4.4
+else
+	#rm $TOPDIR/package/mtk/drivers/mt_wifi/patches/* -rf
+	rm $TOPDIR/package/mtk/applications/mapd/patches -rf
+	rm $TOPDIR/package/mtk/applications/wappd/patches -rf
+	rm $TOPDIR/package/mtk/applications/1905daemon/patches -rf
+	#rm $TOPDIR/package/mtk/drivers/mt7622 -rf
+	#cp $TOPDIR/vendors/mips/mt7915/patches $TOPDIR/package/mtk/drivers/mt_wifi/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/mips/mapd/patches $TOPDIR/package/mtk/applications/mapd/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/mips/1905daemon/patches $TOPDIR/package/mtk/applications/1905daemon/ -rf 2>/dev/null
+	cp $TOPDIR/vendors/mips/wappd/patches $TOPDIR/package/mtk/applications/wappd/ -rf 2>/dev/null
+	cp kernel.config $TOPDIR/target/linux/ramips/mt7621/config-4.4
+fi
+
+
+echo "-----------------$Product-------------------------"
+echo "" >> $TOPDIR/.config
+echo "CONFIG_CUSTOM_PRODUCT=\"$CUSTOM_PRODUCT\"" >> $TOPDIR/.config
+echo "CONFIG_CUSTOM_SW_EX_VERSION=\"$CUSTOM_SW_EX_VERSION\"" >> $TOPDIR/.config
+echo "CONFIG_CUSTOM_SW_IN_VERSION=\"$CUSTOM_SW_IN_VERSION\"" >> $TOPDIR/.config
+echo "CONFIG_CUSTOM_HW_VERSION=\"$CUSTOM_HW_VERSION\"" >> $TOPDIR/.config
+echo "CONFIG_EASYMESH_BS_SUPPORT=$CONFIG_EASYMESH_BS_SUPPORT" >> $TOPDIR/.config
+
+	
+echo "End prepare, you can make defconfig && make V=s"

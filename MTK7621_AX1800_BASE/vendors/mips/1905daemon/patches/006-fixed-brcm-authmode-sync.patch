@@ -1,0 +1,15 @@
+Index: target-mipsel_24kc_musl-1.1.16/1905daemon/src/wsc_message.c
+===================================================================
+--- 1905daemon.orig/src/wsc_message.c	2020-08-14 15:54:19.000000000 +0800
++++ 1905daemon/src/wsc_message.c	2021-03-27 17:59:06.943799857 +0800
+@@ -487,8 +487,8 @@
+ 
+ 	/*insert agent entry*/
+ 	find_agent_info(ctx, ctx->ap_config.enrolle_mac, &agent_info);
+-	if (agent_info && (agent_info->profile == MAP_PROFILE_R2 || (agent_info->profile == MAP_PROFILE_R1 && ctx->ap_config.auth_type)))
+-		config_data->AuthMode &= ctx->ap_config.auth_type;  /*Mask peer authmode */
++	//if (agent_info && (agent_info->profile == MAP_PROFILE_R2 || (agent_info->profile == MAP_PROFILE_R1 && ctx->ap_config.auth_type)))
++	//	config_data->AuthMode &= ctx->ap_config.auth_type;  /*Mask peer authmode */
+ 	append_wsc_attr_tlv(inbuf,(unsigned char *) &(config_data->AuthMode), &temp_length, ATTR_AUTHENTICATION_TYPE_ID);
+     encrypt_length += temp_length;
+ 	debug(DEBUG_TRACE, "add authentication type encrypt info encrypt_length=%u\n", encrypt_length);

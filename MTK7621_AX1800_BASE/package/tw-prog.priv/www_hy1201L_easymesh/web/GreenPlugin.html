@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+
+var HNAP = new HNAP_XML();
+function Load_HTML()
+{
+	MoreContainMiniheight();
+}
+function GetXML()
+{
+	GetResult_1st();
+}
+
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetGreenPluginSettings");
+		HNAP.SetXMLAsync("GetGreenPluginSettings", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetGreenPluginSettingsResponse/GetGreenPluginSettingsResult");
+	if (GetResult_2nd == "OK"){
+		var enable = result_xml.Get("GetGreenPluginSettingsResponse/greenpluginenable");
+
+		if(enable == "1")
+		{
+			document.getElementById("greenplugin_enable").checked = true;
+			document.getElementById("greenplugin_statue").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("greenplugin_enable").checked = false;
+			document.getElementById("greenplugin_statue").className = "checkbox_off";
+		}
+
+		var firewall_enable = result_xml.Get("GetGreenPluginSettingsResponse/greenpluginfirewall");
+		if(firewall_enable == "1")
+		{
+			document.getElementById("greenplugin_firewall_enable").checked = true;
+			document.getElementById("greenplugin_firewall_statue").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("greenplugin_firewall_enable").checked = false;
+			document.getElementById("greenplugin_firewall_statue").className = "checkbox_off";
+		}
+
+		var order_enable = result_xml.Get("GetGreenPluginSettingsResponse/greenpluginorder");
+		if(order_enable == "1")
+		{
+			document.getElementById("greenpluginorder_status").innerHTML = I18N("j","GreenPluginOrder_Enabled");
+		}
+		else
+		{
+			document.getElementById("greenpluginorder_status").innerHTML = I18N("j","GreenPluginOrder_Disabled");
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display= "none";
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+});
+
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+
+function ChangStatus()
+{ 
+	var a = document.getElementById("greenplugin_enable").checked;
+	
+	if(a)
+	{
+		document.getElementById("greenplugin_statue").className = "checkbox_off";
+		document.getElementById("greenplugin_enable").checked = false;
+	}
+	else
+	{
+		document.getElementById("greenplugin_statue").className = "checkbox_on";
+		document.getElementById("greenplugin_enable").checked = true;
+	}
+	
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML1();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetXML1() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetGreenPluginSettings/greenpluginenable", document.getElementById("greenplugin_enable").checked==true?"1":"0");
+		result_xml.Set("SetGreenPluginSettings/greenpluginfirewall", document.getElementById("greenplugin_firewall_enable").checked==true?"1":"0");
+
+		HNAP.SetXMLAsync("SetGreenPluginSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+
+function ChangFirewallStatus()
+{ 
+	var a = document.getElementById("greenplugin_firewall_enable").checked;
+	
+	if(a)
+	{
+		document.getElementById("greenplugin_firewall_statue").className = "checkbox_off";
+		document.getElementById("greenplugin_firewall_enable").checked = false;
+	}
+	else
+	{
+		document.getElementById("greenplugin_firewall_statue").className = "checkbox_on";
+		document.getElementById("greenplugin_firewall_enable").checked = true;
+	}
+	
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetFirewallXML1();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetFirewallXML1() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetFirewallResult_1st();
+}
+
+function SetFirewallResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetGreenPluginSettings/greenpluginenable", document.getElementById("greenplugin_enable").checked==true?"1":"0");
+		result_xml.Set("SetGreenPluginSettings/greenpluginfirewall", document.getElementById("greenplugin_firewall_enable").checked==true?"1":"0");
+
+		HNAP.SetXMLAsync("SetGreenPluginSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {
+		if (DebugMode == 1)	{
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_2st = result_xml.Get("SetGreenPluginSettingsResponse/SetGreenPluginSettingsResult");
+	if (SetResult_2st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_2st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+</script>
+</head>
+
+<body>
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"> 
+					<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="tablemoreheader clearboth" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","GreenPluginHtml_Title");</script></th>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div class="description">
+						<span class="inlineblock"><script>I18N("h","GreenPluginHtml_Description");</script></span>
+					</div>
+					<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","GreenPluginHtml_Enable");</script></th>
+								<td class="tdcheckbox">
+									<div id="greenplugin_statue" class="checkbox_off" onclick="ChangStatus()">
+										<input type="checkbox" id="greenplugin_enable" name="greenplugin_enable">
+									</div>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","GreenPluginFirewall_Enable");</script></th>
+								<td class="tdcheckbox">
+									<div id="greenplugin_firewall_statue" class="checkbox_off" onclick="ChangFirewallStatus()">
+										<input type="checkbox" id="greenplugin_firewall_enable" name="greenplugin_firewall_enable">
+									</div>
+								</td>
+							</tr>
+							<tr class="space"></tr>
+							<tr>
+								<th><script>I18N("h","GreenPluginOrder_Status");</script></th>
+								<td>
+									<div class="networkstatue" id="greenpluginorder_status" style="width:120px;"></div>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div><!--end right_content -->
+			</div>
+		</div>
+		<div class="footer_placeholder"></div>
+	</div>
+	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style="display:none;"></div>
+	<div style="display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

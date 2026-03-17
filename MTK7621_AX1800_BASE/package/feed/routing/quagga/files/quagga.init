@@ -1,0 +1,81 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=60
+start() {
+	COUNTRY=`protest  --countrycode -2G -r |  awk -F! '{print $2}'`
+	
+	
+	if [ "$COUNTRY" != "EU" ]
+	then
+		echo "[QUAGGA] : current country not is EU , so exit"
+		exit
+	fi
+	
+	vlanEnable=`uci get network.vlanset.vlanEnable 2>/dev/null`
+	if [ "$vlanEnable" != "1" ]
+	then
+		echo "[QUAGGA] : vlan not enable , so exit"
+		exit
+	fi
+	
+	IPTVtagged=`uci get network.vlanset.IPTVtagged 2>/dev/null`
+	VOIPtagged=`uci get network.vlanset.VOIPtagged 2>/dev/null`
+	IPTVproto=`uci get network.waniptv.proto 2>/dev/null`
+	VOIPproto=`uci get network.wanvoip.proto 2>/dev/null`
+	wanifname=`uci get network.vlanset.wanifname 2>/dev/null`
+	IPTVifname=`uci get network.vlanset.waniptvifname 2>/dev/null`
+	VOIPifname=`uci get network.vlanset.wanvoipifname 2>/dev/null`
+	user=`uci get rpcd.@login[0].username 2>/dev/null`
+	
+	
+	echo "hostname ripd" > /etc/quagga/ripd.conf 
+	echo "password zebra" >> /etc/quagga/ripd.conf 
+	echo "router rip" >> /etc/quagga/ripd.conf 
+	echo "">> /etc/quagga/ripd.conf 
+	echo "passive-interface default" >> /etc/quagga/ripd.conf 
+	echo "network $wanifname" >> /etc/quagga/ripd.conf 
+	
+	if [ "$IPTVtagged" == "true" -a "$IPTVifname" != "$wanifname" ]
+	then
+		if [ "$IPTVproto" == "dhcp" -o "$IPTVproto" == "static" ]
+		then
+			echo "network $IPTVifname" >> /etc/quagga/ripd.conf 
+		fi
+	fi
+	
+	if [ "$VOIPtagged" == "true" -a "$VOIPifname" != "$wanifname" -a "$VOIPifname" != "$IPTVifname" ]
+	then
+		if [ "$VOIPproto" == "dhcp" -o "$VOIPproto" == "static" ]
+		then
+			echo "network $VOIPifname" >> /etc/quagga/ripd.conf 
+		fi
+	fi
+	
+	mkdir /var/run/quagga
+	touch /var/run/zebra.pid
+	touch /var/run/ripd.pid
+	
+	zebra -u $user -g $user -f /etc/quagga/zebra.conf -d
+	
+	iptables -t nat -I PREROUTING -p udp --sport 520 --dport 520 -j ACCEPT
+	
+	ripd -u $user -g $user -f /etc/quagga/ripd.conf  -d
+	
+}
+
+stop() {
+	COUNTRY=`protest  --countrycode -2G -r |  awk -F! '{print $2}'`
+	
+	if [ "$COUNTRY" != "EU" ]
+	then
+		echo "[QUAGGA] : current country not is EU , so exit"
+		exit
+	fi
+	
+	killall ripd
+	killall zebra
+	iptables -t nat -D PREROUTING -p udp --sport 520 --dport 520  -j ACCEPT
+	
+	rm -rf /var/run/quagga
+}

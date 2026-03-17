@@ -1,0 +1,26 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_rdm_mt.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_rdm_mt.c	2020-08-14 15:51:13.000000000 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_rdm_mt.c	2021-03-06 16:09:27.446509190 +0800
+@@ -3245,6 +3245,12 @@
+ 		band_idx = dfs_rddidx_to_dbdc(pAd, ucRddIdx);
+ 
+ 	MTWF_LOG(DBG_CAT_AP, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("[WrapDfsRddReportHandle]:  ucRddIdx: %d\n", ucRddIdx));
++	
++#if (DFS_ZEROWAIT_SUPPORT_8080 == 1)
++	if (pDfsParam->bDedicatedZeroWaitSupport == FALSE) {
++		pDfsParam->DFSChHitBand = ucRddIdx;
++	}
++#endif
+ #if defined(OFFCHANNEL_SCAN_FEATURE) && defined(MAP_R2)
+ 	if (IS_MAP_ENABLE(pAd)) {
+ 		Rsp.Action = DFS_RADAR_HIT;
+@@ -3431,7 +3437,7 @@
+ 			continue;
+ 		if (RadarBandId[band_idx] == TRUE)
+ 			continue;
+-		else
++		else if (IsHcRadioCurStatOffByWdev(wdev) == FALSE)
+ 			RadarBandId[band_idx] = TRUE;
+ 
+ 		MTWF_LOG(DBG_CAT_AP, DBG_SUBCAT_ALL, DBG_LVL_OFF, ("[%s][RDM]Update wdev of BssIdx %d\n",

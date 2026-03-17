@@ -1,0 +1,41 @@
+#!/bin/sh
+. $IPKG_INSTROOT/lib/functions.sh
+
+add_arp()
+{
+   [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] && return
+   echo "Adding ARP:IP Addr:$1  MAC Addr:$2  Interface:$3"
+   ip neigh change $1 lladdr $2 nud permanent dev $3
+}
+
+del_arp()
+{
+   [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] && return
+   echo "Deling ARP:IP Addr:$1  MAC Addr:$2  Interface:$3"
+   ip neigh change $1 lladdr $2 nud reachable dev $3
+}
+
+wake_on_lan_rule_add() {
+	echo "enter_wake_on_lan_rule_add" > /dev/console
+	config_get ipaddr "$1" 'ipaddr'
+	config_get macaddr "$1" 'macaddr'
+	add_arp $ipaddr $macaddr br-lan
+}
+
+wake_on_lan_rule_del() {
+	echo "enter_wake_on_lan_rule_del" > /dev/console
+	ipaddr=`cat /proc/net/arp|awk '/0x6/{print $1}'`
+	echo $ipaddr
+	macaddr=`cat /proc/net/arp|awk '/0x6/{print $4}'`
+	echo $macaddr
+	del_arp $ipaddr $macaddr br-lan
+}
+
+#load wake on lan config
+config_load wakeonlan
+
+#clean wake on lan config
+wake_on_lan_rule_del
+
+#foreach wake on lan and add rules
+config_foreach wake_on_lan_rule_add list

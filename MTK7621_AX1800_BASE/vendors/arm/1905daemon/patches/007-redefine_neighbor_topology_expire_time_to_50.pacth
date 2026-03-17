@@ -1,0 +1,13 @@
+Index: 1905daemon/src/p1905_managerd.c
+===================================================================
+--- 1905daemon.orig/src/p1905_managerd.c
++++ 1905daemon/src/p1905_managerd.c
+@@ -477,7 +477,7 @@ void p1905_manage_terminate(int signum,
+ }
+ 
+ #define NEIGHBOR_TOPOLOGY_QUERY_TIME 20
+-#define NEIGHBOR_TOPOLOGY_EXPIRE_TIME 40
++#define NEIGHBOR_TOPOLOGY_EXPIRE_TIME 50
+ #define TOPOLOGY_EXPIRE_TIME 70
+ #define TOPOLOGY_EXPIRE_DEL_TIME 90
+ void delete_exist_topology_response_database(struct p1905_managerd_ctx *ctx,

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+    <meta name="viewport" content="width=1200">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="Pragma" content="No-cache" />
+    <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+    <meta http-equiv="Expires" content="-1" />
+    <link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+    <link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+    <link href="css/style_page.css" type="text/css" rel="stylesheet" />
+    <!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+    <title></title>
+    <style>
+        .wrapper {
+            min-height: 100%;
+            _height: 100%;
+            margin-bottom: -80px;
+        }
+
+        #homefooter, .footer_home {
+            height: 80px;
+        }
+
+        .footer_home {
+            clear: both;
+        }
+        .div_container
+        {
+            margin:0 auto;
+            clear: both;
+            height: 175px;
+        }
+        .div_subcontainer
+        {
+            margin-top: 25px;
+            display: inline-block;
+            _display: inline;
+            *display: inline;
+            position: relative;
+            width: 45%;
+            height: 145px;
+        }
+        .div_position
+        {
+            position: absolute;
+        }
+        .wantableinfo
+        {
+            margin-left: 0;
+            margin-top: 0;
+        }
+    </style>
+    <!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+    <script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+    <script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+    <script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+    <script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+    <script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+    <script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+    <script type="text/javascript">
+
+        var HNAP = new HNAP_XML();
+        var DebugMode = 0;
+        var run_day;
+        var run_hour;
+        var run_minute;
+        var run_second;
+        var time = 0;
+        //var isConflict=false;
+        var lanwantimer = null;
+        var timer1 = null;
+
+        function showTopologyDisconnected() {
+            document.getElementById("wan_Light").src = "/image/mobile/icon_lianjie_sb.png";
+        }
+
+        function reboot() {
+            var result_xml = new StringDoc();
+            if (result_xml != null) {
+                HNAP.SetXMLAsync("SetRebootSettings", result_xml, function (xml) { SetResult_2nd(xml); });
+            }
+            else { if (DebugMode == 1) { alert("[!!SetXML Error!!] Function: reboot"); } }
+        }
+        function SetResult_2nd(result_xml) {
+            var SetResult_2nd = result_xml.Get("SetRebootSettingsResponse/SetRebootSettingsResult");
+            if (SetResult_2nd == "OK") {
+            }
+        }
+        /*
+        function GetXML()
+        {
+            GetResult_1st();
+        }
+        function GetResult_1st()
+        {
+            var result_xml = new StringDoc();
+            if (result_xml != null)
+            {
+                result_xml.Set("GetCurrentNetworkRate");
+                HNAP.SetXMLAsync("GetCurrentNetworkRate", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+            }
+            else
+            {
+                if (DebugMode == 1)	{
+                    alert("[!!GetXML Error!!] Function: GetResult_1st");
+                }
+            }
+        }
+
+        function GetResult_2nd(result_xml)
+        {
+            var GetResult_2nd = result_xml.Get("GetCurrentNetworkRateResponse/GetCurrentNetworkRateResult");
+            if (GetResult_2nd == "OK"){
+                //上传下载速率
+                document.getElementById("up_speed").innerHTML = '上行：' + result_xml.Get("GetCurrentNetworkRateResponse/wan_wan(0)_current_upload_rate") + '/s';
+                document.getElementById("down_speed").innerHTML = '下行：' + result_xml.Get("GetCurrentNetworkRateResponse/wan_wan(0)_current_download_rate") + '/s';
+            } else {
+                if (DebugMode == 1)	{
+                    alert("[!!GetXML Error!!] Function: GetResult_2nd");
+                }
+            }
+        }
+        */
+        function GetMultiXML() {
+            GetMultiXML_1st();
+        }
+
+        function GetMultiXML_1st() {
+            var result_xml = new StringDoc();
+            if (result_xml != null) {
+                result_xml.Set("GetMultipleHNAPs/GetOnlineClientNum");
+                result_xml.Set("GetMultipleHNAPs/GetNetworkConnectStatus");
+                result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+                //result_xml.Set("GetMultipleHNAPs/GetCurrentNetworkRate");
+                result_xml.Set("GetMultipleHNAPs/GetWanplugInfo");
+                result_xml.Set("GetMultipleHNAPs/GetIPv6Status");
+                HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function (xml) { GetMultiXML_2nd(xml); });
+            }
+            else {
+                if (DebugMode == 1)
+                { alert("[!!GetXML Error!!] Function: GetMultiXML_1st"); }
+            }
+        }
+
+        function GetMultiXML_2nd(result_xml) {
+            var GetResult_xml = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+            if (GetResult_xml == "OK") {
+
+                //系统上电时间
+                var system_up_time = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/up_time");
+                run_day = parseInt(system_up_time / 86400);
+                run_hour = parseInt((system_up_time % 86400) / 3600);
+                run_minute = parseInt((system_up_time % 3600) / 60);
+                //run_second = system_up_time % 60;
+                //document.getElementById("sys_uptime").innerHTML = run_day + '天' + run_hour + '小时' + run_minute + '分钟';
+                document.getElementById("sys_uptime").innerHTML = run_day + I18N("j", "Home_Day") + run_hour + I18N("j", "Home_Hour") + run_minute + I18N("j", "Home_Minute");
+                //在线设备
+                document.getElementById("Onclient2g").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetOnlineClientNumResponse/online_client_number");
+                //是否连接
+                var connect_status = result_xml.Get("GetMultipleHNAPsResponse/GetNetworkConnectStatusResponse/network_connect_status");
+                if (connect_status == "1") {
+                    document.getElementById("wan_Light").src = "/image/mobile/icon_lianjie_cg.png";
+                } else {
+                    document.getElementById("wan_Light").src = "/image/mobile/icon_lianjie_sb.png";
+                }
+
+                //上传下载速率
+                //document.getElementById("up_speed").innerHTML = '上行：' + result_xml.Get("GetMultipleHNAPsResponse/GetCurrentNetworkRateResponse/wan_wan(0)_current_upload_rate") + '/s';
+                //document.getElementById("down_speed").innerHTML = '下行：' + result_xml.Get("GetMultipleHNAPsResponse/GetCurrentNetworkRateResponse/wan_wan(0)_current_download_rate") + '/s';
+                //WAN口地址和DNS
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr") == "") {
+                    document.getElementById("routeripaddr").innerHTML = I18N("j", "RouterInfo_IP_Empty");
+                    document.getElementById("ipinfo").innerHTML = I18N("j", "RouterInfo_IP_Empty");
+                } else {
+                    document.getElementById("routeripaddr").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr");
+                    document.getElementById("ipinfo").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr");
+                }
+
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway") == "") {
+                    document.getElementById("gatewayinfo").innerHTML = I18N("j","RouterInfo_Gateway_Empty");
+                } else {
+                    document.getElementById("gatewayinfo").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_gateway");
+                }
+
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns") == "") {
+                    document.getElementById("routerdns").innerHTML = I18N("j", "Home_DNS_Empty");
+                    document.getElementById("DNSinfo_primary").innerHTML = I18N("j", "Home_DNS_Empty");
+                    document.getElementById("DNSinfo_secondary").innerHTML = I18N("j", "Home_DNS_Empty");
+                } else {
+                    document.getElementById("routerdns").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns");
+                    var dnsarry = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_dns").split(" ");
+                        document.getElementById("DNSinfo_primary").innerHTML = dnsarry[0];
+                    if(dnsarry.length == 2) {
+                        document.getElementById("DNSinfo_secondary").innerHTML = dnsarry[1];
+                    } else {
+                        document.getElementById("DNSinfo_secondary").innerHTML = I18N("j","Network_DNS_Second_Empty");
+                    }
+                }
+
+                //IPv6状态信息
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_ipaddr") == "") {
+                    document.getElementById("ipinfo_ipv6").innerHTML = I18N("j","RouterInfo_IP_Empty");
+                } else {
+                    document.getElementById("ipinfo_ipv6").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_ipaddr");
+                }
+                
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_gateway") == "") {
+                    document.getElementById("gatewayinfo_ipv6").innerHTML = I18N("j","RouterInfo_Gateway_Empty");
+                } else {
+                    document.getElementById("gatewayinfo_ipv6").innerHTML = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_gateway");
+                }
+                
+                if (result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_dns") == "") {
+                    document.getElementById("DNSinfo_primary_ipv6").innerHTML = I18N("j","Home_DNS_Empty");
+                    document.getElementById("DNSinfo_secondary_ipv6").innerHTML = I18N("j","Home_DNS_Empty");
+                } else {
+                    var dnsarry_ipv6 = result_xml.Get("GetMultipleHNAPsResponse/GetIPv6StatusResponse/wan_wan(0)_ipv6_dns").split(";");
+                    document.getElementById("DNSinfo_primary_ipv6").innerHTML = dnsarry_ipv6[0];
+                    if(dnsarry_ipv6.length == 2) {
+                        document.getElementById("DNSinfo_secondary_ipv6").innerHTML = dnsarry_ipv6[1];
+                    } else {
+                        document.getElementById("DNSinfo_secondary_ipv6").innerHTML = I18N("j","Network_DNS_Second_Empty");
+                    }
+                }
+
+                document.getElementById("content").style.display = "";
+                document.getElementById("CreateOnloadMessage").style.display = "none";
+
+                var type = result_xml.Get("GetMultipleHNAPsResponse/GetWanplugInfoResponse/wan_status");
+                if (type == "3") {
+                    if (lanwantimer != null) { clearTimeout(lanwantimer); lanwantimer = null; }
+                    if (timer1 != null) { clearTimeout(timer1); timer1 = null; }
+                    window.location.href = "Problem_Conflict.html";
+                }
+                else {
+                    if (time >= 15000) {
+                        if (lanwantimer != null) {
+                            clearTimeout(lanwantimer);
+                            lanwantimer = null;
+                        }
+                        timer1 = setTimeout("GetMultiXML()", 15000);//15s后判断一次lan wan冲突
+                    }
+                    else {
+                        time += 2000;
+                        lanwantimer = setTimeout("GetMultiXML()", time);//2s后判断一次lan wan冲突
+                    }
+                }
+            }
+            else {
+                document.getElementById("content").style.display = "";
+                document.getElementById("CreateOnloadMessage").style.display = "none";
+                if (DebugMode == 1) {
+                    document.getElementById("content").style.display = "";
+                    document.getElementById("CreateOnloadMessage").style.display = "none";
+                    alert("[!!GetXML Error!!] Function: GetMultiXML_2nd");
+                }
+            }
+        }
+
+        $(document).ready(function () {
+            document.getElementById("content").style.display = "none";
+            document.getElementById("CreateOnloadMessage").style.display = "";
+            $("#internetInfo_circle").click(function () {
+                location.href = "Network.html";
+            });
+            $("#routerInfo_circle").click(function () {
+                location.href = "Wireless.html";
+            });
+            $("#clientInfo_circle").click(function () {
+                location.href = "Devices.html";
+            });
+            GetMultiXML();
+            //setInterval("GetMultiXML()",15000);
+            /*
+            $("#clientInfo_circle5g").click(function(){
+                location.href ="Devices.html";
+            });
+            */
+            checkTimeout();
+			
+			if($.cookie("work_mode") == "bridge" || $.cookie("work_mode") == "repeater")
+			{
+				document.getElementById("bridge_internet").style.display = "";
+				document.getElementById("internetInfo_circle").style.display = "none";
+				document.getElementById("routerinfo_bridge").style.visibility = "visible";
+				document.getElementById("routerinfo_router").style.display = "none";
+			}
+        });
+
+    </script>
+
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar" style="background-color:white;position:relative;">
+    <div class="wrapper">
+        <div id="header"></div>
+        <div class="clearboth" style="position: relative; min-height:400px; display:none;" id="content">
+            <div id="map" align="center">
+                <div style="" id="internetIcon">
+                    <div class="btn_bg" id="internetInfo_circle">
+                        <img width="162" height="134" src="image/tu_hulianwang.png">
+                        <div class="IconName">
+                        <script>I18N("h", "Home_Internet");</script></div>
+                    </div>
+                    <div class="btn_bg" id="bridge_internet" style="cursor:default;display:none;">
+                        <img width="150" height="134" src="image/icon_ap.png">
+                        <div class="IconName">
+                        <script>I18N("h", "Home_Up_Ap");</script></div>
+                    </div>
+                </div>
+
+                <div style="" id="routerIcon">
+                    <div class="btn_bg" id="routerInfo_circle">
+                        <img width="194" height="134" src="image/icon_ap_ms1r.png">
+                        <div class="IconName">
+                        <script>I18N("h", "Login_Router_Name");</script></div>
+                    </div>
+                    <!--div class="iconinfo " style="display:none; ">
+                        <div>运行时间</div>
+                        <div class="iconinfo_1" id = "sys_uptime">00天00小时00分00秒</div>
+                    </div-->
+                </div>
+                <div style="" id="clientIcon2g">
+
+                    <div class="btn_bg" id="clientInfo_circle">
+                        <img width="161" height="134" src="image/tu_zhongduan.png">
+                        <div class="IconName">
+                            <span><span>
+                            <script>I18N("h", "Home_Online_Device");</script></span><span id="Onclient2g" style=" font-size:22px; font-weight:bold; color:#399de3; padding-left:8px; padding-right:8px;"></span><span>
+                            <script>I18N("h", "Home_Device_Number");</script></span></span>
+                        </div>
+                    </div>
+
+                </div>
+
+
+
+                <div id="line_wan">
+                    <img width="162" height="2" style="margin-top:15px;" alt="" src="image/pic_line.png" id="wan_Line">
+                </div>
+                <div id="wanstatue">
+                    <img width="42" height="42" src="image/mobile/icon_lianjie_sb.png" id="wan_Light">
+                </div>
+                <!--
+                <div style="" id="wan_connstat">
+                  <div class="speed" id = "up_speed"></div>
+                  <div style="padding-top:78px; " id = "down_speed" class="speed"></div>
+                </div>
+                -->
+                <div style="" id="line_wifi2g">
+                    <img width="162" height="2" alt="" src="image/pic_line.png">
+                </div>
+            </div>
+
+
+            <div class="content_title" style="padding-bottom:0px;"><span style="padding-left:14px; ">
+            <script>I18N("h", "Home_Running_Time");</script></span><span id="sys_uptime"></span></div>
+			<div align="center" id="routerinfo_router" class="div_container">
+				<div class="div_subcontainer">
+					<div class="div_position" style="right:100px;">
+						<table align="left" border="0" cellspacing="0" cellpadding="0" class="wantableinfo">
+							<tbody>
+								<tr>
+									<th><script>I18N("h", "Home_IPv4_Address");</script></th>
+									<td id="ipinfo"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","Network_Gateway");</script></th>
+									<td id="gatewayinfo"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h", "Home_Primary_DNS");</script></th>
+									<td id="DNSinfo_primary"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h", "Home_Secondary_DNS");</script></th>
+									<td id="DNSinfo_secondary"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<div class="div_subcontainer">
+					<div class="div_position" style="left:118px;">
+						<table align="left" border="0" cellspacing="0" cellpadding="0" class="wantableinfo">
+							<tbody>
+								<tr>
+									<th><script>I18N("h", "Home_IPv6_Address");</script></th>
+									<td id="ipinfo_ipv6">2111:3C:A123:2020:211:33FF:FE44:5566/64</td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","Network_Gateway");</script></th>
+									<td id="gatewayinfo_ipv6">FE80::20C:29FF:FE8B:98E</td>
+								</tr>
+								<tr>
+									<th><script>I18N("h", "Home_Primary_DNS");</script></th>
+									<td id="DNSinfo_primary_ipv6">FE80::20C:29FF:FE8B:98E</td>
+								</tr>
+								<tr>
+									<th><script>I18N("h", "Home_Secondary_DNS");</script></th>
+									<td id="DNSinfo_secondary_ipv6"><script>I18N("h","Network_DNS_Second_Empty");</script></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<div class="clearboth"></div>
+			</div>
+        </div>
+
+        <div class="footer_home"></div>
+
+    </div>
+    <div id="CreatePopAlertMessage" style=" display:none;">
+    </div>
+    <div style=" display:none;" id="DetectRouterConnection">
+    </div>
+    <div id="CreateOnloadMessage" style="display:none;">
+        <div class="OnLoadPopRect">
+        </div>
+    </div>
+
+    <div id="homefooter">
+        <div id="routerinfo_bridge" class="conten_routerinfo" style="height: 32px;visibility:hidden;"><span>
+        <script>I18N("h", "Home_IP_Address");</script></span>&nbsp;&nbsp;<span id="routeripaddr"></span><span style="padding-left:40px; ">DNS :</span>&nbsp;&nbsp;<span id="routerdns"></span></div>
+        <div id="footer"></div>
+        <div id="CreatePopAlertMessage" style=" display:none;"></div>
+        <div style=" display:none;" id="DetectRouterConnection"></div>
+
+    </div>
+    <div class="qrcode"><img src="image/qrcode_hejiaqin.png" style="width:130px;" /></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

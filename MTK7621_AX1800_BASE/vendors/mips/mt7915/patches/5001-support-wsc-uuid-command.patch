@@ -1,0 +1,50 @@
+Index: linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c
+===================================================================
+--- linux-4.4.198.orig/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c	2020-12-23 13:18:45.941763726 +0800
++++ linux-4.4.198/drivers/net/wireless/mediatek/mt_wifi/embedded/ap/ap_cfg.c	2020-12-23 19:41:57.450963083 +0800
+@@ -668,10 +668,10 @@
+ 
+ INT	Set_WscVersion_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ 
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ INT	Set_WscUUID_STR_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+ INT	Set_WscUUID_HEX_E_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ 
+ #ifdef WSC_V2_SUPPORT
+ INT	Set_WscV2Support_Proc(RTMP_ADAPTER *pAd, RTMP_STRING *arg);
+@@ -1527,12 +1527,12 @@
+ 	{"WscSecurityMode",				Set_AP_WscSecurityMode_Proc},
+ 	{"WscMultiByteCheck",			Set_AP_WscMultiByteCheck_Proc},
+ 	{"WscVersion",					Set_WscVersion_Proc},
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ 	/* HEX : 32 Length */
+ 	{"WscUUID_E",					Set_WscUUID_HEX_E_Proc},
+ 	/* 37 Length */
+ 	{"WscUUID_Str",					Set_WscUUID_STR_Proc},
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ #ifdef WSC_V2_SUPPORT
+ 	{"WscV2Support",				Set_WscV2Support_Proc},
+ 	{"WscVersion2",				Set_WscVersion2_Proc},
+@@ -17750,7 +17750,7 @@
+ 	return TRUE;
+ }
+ 
+-#ifdef VENDOR_FEATURE6_SUPPORT
++//#ifdef VENDOR_FEATURE6_SUPPORT
+ INT	Set_WscUUID_STR_Proc(
+ 	IN	PRTMP_ADAPTER	pAd,
+ 	IN	RTMP_STRING *arg)
+@@ -17785,7 +17785,7 @@
+ 		return FALSE;
+ 	}
+ }
+-#endif /* VENDOR_FEATURE6_SUPPORT */
++//#endif /* VENDOR_FEATURE6_SUPPORT */
+ 
+ #ifdef WSC_V2_SUPPORT
+ INT	Set_WscFragment_Proc(

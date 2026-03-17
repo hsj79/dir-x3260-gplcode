@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# Copyright (C) 2006 OpenWrt.org
+
+START=12
+STOP=102
+USE_PROCD=1
+
+
+PROG=/bin/dhcpmon
+
+start_service() {
+    local mode
+    mode=`uci get network.globals.network_mode`
+	if [ "$mode" == "bridge" -o "$mode" == "repeater" ]
+	then
+		procd_open_instance
+		procd_set_param command "$PROG"
+		procd_set_param respawn
+		procd_close_instance
+	fi
+}
+
+stop_service() {
+	killall dhcpmon
+}

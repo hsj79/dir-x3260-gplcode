@@ -1,0 +1,100 @@
+Index: netifd-2017-01-25-650758b1/interface-ip.c
+===================================================================
+--- netifd-2017-01-25-650758b1.orig/interface-ip.c	2020-09-21 20:01:22.335875940 +0800
++++ netifd-2017-01-25-650758b1/interface-ip.c	2020-09-21 20:15:44.712444172 +0800
+@@ -1187,6 +1187,37 @@ interface_add_dns_search_list(struct int
+ }
+ 
+ static void
++write_vlan_resolv_conf_entries(FILE *f, struct interface_ip_settings *ip, const char *dev)
++{
++	char strbuf[64] = {0};
++	char buf[32] = {0};
++	int len = 0;
++	struct dns_server *s;
++	const char *str;
++	char netip[INET6_ADDRSTRLEN];
++
++	vlist_simple_for_each_element(&ip->dns_servers, s, node) {
++		str = inet_ntop(s->af, &s->addr, netip, sizeof(netip));
++		if (!str)
++			continue;
++
++		if (s->af == AF_INET6 && IN6_IS_ADDR_LINKLOCAL(&s->addr.in6))
++			continue;
++		else
++		{
++			sprintf(buf , "%s,", str);
++			strcat(strbuf , buf);
++		}
++	}
++	len = strlen(strbuf);
++	strbuf[len-1] = 0;
++	fprintf(f, "%s", strbuf);
++	
++	return ;
++}
++
++
++static void
+ write_resolv_conf_entries(FILE *f, struct interface_ip_settings *ip, const char *dev)
+ {
+ 	struct dns_server *s;
+@@ -1230,6 +1261,7 @@ static int resolv_conf_iface_cmp(const v
+ static void
+ __interface_write_dns_entries(FILE *f)
+ {
++	int iResetDns=0;
+ 	struct interface *iface;
+ 	struct {
+ 		struct avl_node node;
+@@ -1258,17 +1290,42 @@ __interface_write_dns_entries(FILE *f)
+ 
+ 	avl_for_each_element(&resolv_conf_iface_entries, entry, node) {
+ 		iface = (struct interface *)entry->node.key;
+-
+-		fprintf(f, "# Interface %s\n", iface->name);
+-
+-		write_resolv_conf_entries(f, &iface->config_ip, iface->ifname);
+-
+-		if (!iface->proto_ip.no_dns)
+-			write_resolv_conf_entries(f, &iface->proto_ip, iface->ifname);
++		if(!strcmp(iface->name , "waniptv") || !strcmp(iface->name , "wanvoip"))
++		{
++			char pathvlan[100];
++			FILE *f_vlan;
++			
++			sprintf(pathvlan, "%s.%s", resolv_conf,iface->name);
++			unlink(pathvlan);
++			f_vlan = fopen(pathvlan, "w+");
++			if (!f_vlan) {
++				D(INTERFACE, "Failed to open %s for writing\n", pathvlan);
++				continue;
++			}
++			write_vlan_resolv_conf_entries(f_vlan, &iface->config_ip, iface->ifname);
++			if (!iface->proto_ip.no_dns)
++				write_vlan_resolv_conf_entries(f_vlan, &iface->proto_ip, iface->ifname);
++			fflush(f_vlan);
++			rewind(f_vlan);
++			fclose(f_vlan);
++			iResetDns = 1;
++		}else
++		{
++			fprintf(f, "# Interface %s\n", iface->name);
++
++			write_resolv_conf_entries(f, &iface->config_ip, iface->ifname);
++
++			if (!iface->proto_ip.no_dns)
++				write_resolv_conf_entries(f, &iface->proto_ip, iface->ifname);
++		}
+ 	}
+ 
+ 	avl_remove_all_elements(&resolv_conf_iface_entries, entry, node, n_entry)
+ 		free(entry);
++	if( iResetDns )
++	{
++		system("/etc/init.d/dnsmasq restart &");
++	}
+ }
+ 
+ void

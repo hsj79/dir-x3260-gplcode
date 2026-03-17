@@ -1,0 +1,11 @@
+--- a/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_info.c
++++ b/drivers/net/wireless/mediatek/mt_wifi/embedded/common/cmm_info.c
+@@ -4912,7 +4912,7 @@ VOID RTMPIoctlGetSiteSurvey(
+ 	MTWF_LOG(DBG_CAT_CFG, DBG_SUBCAT_ALL, DBG_LVL_TRACE, ("%s(): After check, this_char = %s, out = %d\n"
+ 			 , __func__, this_char, bss_start_idx));
+ 	TotalLen = sizeof(CHAR) * ((MAX_LEN_OF_BSS_TABLE) * max_len) + 100;
+-	BufLen = IW_SCAN_MAX_DATA;
++	BufLen = 4*IW_SCAN_MAX_DATA;
+ 	os_alloc_mem(NULL, (PUCHAR *)&msg, TotalLen);
+ 
+ 	if (msg == NULL) {

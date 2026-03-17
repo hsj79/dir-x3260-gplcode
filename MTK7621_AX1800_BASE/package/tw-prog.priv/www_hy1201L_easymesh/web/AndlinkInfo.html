@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+
+function Load_HTML()
+{	
+	MoreContainMiniheight();
+	GetXML();
+}
+
+function GetXML()
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetAndlinkStatus");
+		HNAP.SetXMLAsync("GetAndlinkStatus", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else
+	{
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_1st");
+		}
+	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetAndlinkStatusResponse/GetAndlinkStatusResult");
+	if (GetResult_2nd == "OK"){
+		//开关状态
+		var andlink_enable = result_xml.Get("GetAndlinkStatusResponse/andlink_enable");
+		document.getElementById("andlink_enable").innerHTML = andlink_enable == "1" ? I18N("j","RouterInfo_Andlink_Open") : I18N("j","RouterInfo_Andlink_Close");
+		//版本号码
+		var andlink_version = result_xml.Get("GetAndlinkStatusResponse/andlink_version");
+		document.getElementById("andlink_version").innerHTML = andlink_version;
+		//工作模式
+		var andlink_workmode = result_xml.Get("GetAndlinkStatusResponse/andlink_workmode");
+		var workmode_text = I18N("j","RouterInfo_Andlink_Workmode_None");
+		if(andlink_workmode == "HGW") {
+			workmode_text = I18N("j","RouterInfo_Andlink_Workmode_HGW");
+		}
+		else if(andlink_workmode == "CGW") {
+			workmode_text = I18N("j","RouterInfo_Andlink_Workmode_CGW");
+		}
+		document.getElementById("andlink_workmode").innerHTML = workmode_text;
+		//运行状态
+		var andlink_run_status = result_xml.Get("GetAndlinkStatusResponse/andlink_run_status");
+		document.getElementById("andlink_run_status").innerHTML = andlink_run_status == "1" ? I18N("j","RouterInfo_Andlink_Status_Online") : I18N("j","RouterInfo_Andlink_Status_Wait");
+		//心跳信息
+		var andlink_heartbeat = result_xml.Get("GetAndlinkStatusResponse/andlink_heartbeat");
+		document.getElementById("andlink_heartbeat").innerHTML = andlink_heartbeat == "0" ? I18N("j","RouterInfo_Andlink_Heartbeat_None") : parseInt(andlink_heartbeat/1000) + "s";
+		//注册信息
+		var andlink_register = result_xml.Get("GetAndlinkStatusResponse/andlink_register");
+		document.getElementById("andlink_register").innerHTML = andlink_register == "1" ? I18N("j","RouterInfo_Andlink_Register_Done") : I18N("j","RouterInfo_Andlink_Register_None");
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+
+	} else {
+	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	checkTimeout();
+	
+	if(G_Language == "en-us")
+	{
+		$("#tr_andlink_enable").css("width","120px");
+	}
+});
+</script>
+</head>
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content" >
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content"  class="pull-left" style="display:none;">
+					<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Status_Andlink");</script></th>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div align="left">
+						<table border="0" cellspacing="0" cellpadding="0" align="left" class="routertableinfo">
+							<tbody>
+								<tr>
+									<th id="tr_andlink_enable" style="width:70px;"><script>I18N("h","RouterInfo_Andlink_Enable");</script></th>
+									<td id="andlink_enable"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Andlink_Version");</script></th>
+									<td id="andlink_version"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Andlink_Workmode");</script></th>
+									<td id="andlink_workmode"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Andlink_Run_Status");</script></th>
+									<td id="andlink_run_status"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Andlink_Heartbeat");</script></th>
+									<td id="andlink_heartbeat"></td>
+								</tr>
+								<tr>
+									<th><script>I18N("h","RouterInfo_Andlink_Register");</script></th>
+									<td id="andlink_register"></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div><!--end right_content -->
+			</div>
+	</div>
+ 		<div class="footer_placeholder"></div> 
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

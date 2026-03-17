@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript">
+
+var HNAP = new HNAP_XML();
+function Load_HTML()	
+{	
+	MoreContainMiniheight();
+}
+function GetXML()	
+{	
+	GetResult_1st();
+}
+
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetApCloneSettings");
+		HNAP.SetXMLAsync("GetApCloneSettings", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetApCloneSettingsResponse/GetApCloneSettingsResult");
+	if (GetResult_2nd == "OK"){
+		var enable = result_xml.Get("GetApCloneSettingsResponse/enable");
+
+		if(enable=="1")
+		{
+			document.getElementById("apclone_enable").checked = true;
+			document.getElementById("apclone_statue").className = "checkbox_on";
+		}
+		else
+		{
+			document.getElementById("apclone_enable").checked = false;
+			document.getElementById("apclone_statue").className = "checkbox_off";
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+	} else {	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+});
+
+function waitSettingFinished() 
+{
+	window.location.reload();
+}	
+
+function ChangStatus()
+{ 
+	var a = document.getElementById("apclone_enable").checked;
+	
+	if(a)
+	{
+		document.getElementById("apclone_statue").className = "checkbox_off";
+		document.getElementById("apclone_enable").checked=false;
+	}
+	else
+	{
+		document.getElementById("apclone_statue").className = "checkbox_on";
+		document.getElementById("apclone_enable").checked=true;
+	}
+	
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML1();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetXML1() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetApCloneSettings/enable", document.getElementById("apclone_enable").checked==true?"1":"0");
+
+		HNAP.SetXMLAsync("SetApCloneSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_2st = result_xml.Get("SetApCloneSettingsResponse/SetApCloneSettingsResult");
+	if (SetResult_2st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_2st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+</script>
+</head>
+
+<body>
+	<div class="wrapper">
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"> 
+					<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="tablemoreheader clearboth" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_Config_Sync");</script></th>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div class="description">
+						<span class="inlineblock"><script>I18N("h","APClone_Description");</script></span>
+					</div>
+					<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;">
+						<tbody>
+							<tr>
+								<th><script>I18N("h","Commom_Config_Sync");</script></th>
+								<td class="tdcheckbox">
+									<div id="apclone_statue" class="checkbox_off" onclick="ChangStatus()">
+										<input type="checkbox" id="apclone_enable" name="apclone_enable">
+									</div>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>
+   </div>
+	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style="display:none;"></div>
+	<div style="display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

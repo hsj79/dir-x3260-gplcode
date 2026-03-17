@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<title>e-Link</title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style>
+#content{
+background-color: #ffffff;
+}
+.tabletitle{
+	width:100%;
+	border-collapse:collapse;
+	border-bottom:1px solid #dddddd;
+	height:44px;
+	color:#3a4046;
+}
+.frequInfo{
+	font-size:1.6em;
+	text-align:left;
+	padding-left:3.33%;
+	float:left;
+	line-height:45px;
+}
+.enable_switch{
+	float:right;
+	vertical-align:middle;
+	padding-right:3.33%;
+}
+.enable_switch div{
+	height:45px;
+	display:table-cell;
+	vertical-align:middle;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var DebugMode = 0;
+
+function GetXML()	
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetElinkSettings");
+		HNAP.SetXMLAsync("GetElinkSettings", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetElinkSettingsResponse/GetElinkSettingsResult");
+	if (GetResult_2nd == "OK"){
+		var elink_mode = result_xml.Get("GetElinkSettingsResponse/global_elink");
+		if(elink_mode=="0")
+		{
+			document.getElementById("elink_enable").checked=false;
+			document.getElementById("elink_statue").src = "/image/mobile/icon_chosse_guan.png";
+		}
+		else
+		{
+			document.getElementById("elink_enable").checked=true;
+			document.getElementById("elink_statue").src = "/image/mobile/icon_chosse_kai.png";
+		}
+		
+		var elink_param_mode = result_xml.Get("GetElinkSettingsResponse/global_elink_param_sync");
+		if(elink_param_mode=="0")
+		{
+			document.getElementById("elink_param_enable").checked=false;
+			document.getElementById("elink_param_statue").src = "/image/mobile/icon_chosse_guan.png";
+		}
+		else
+		{
+			document.getElementById("elink_param_enable").checked=true;
+			document.getElementById("elink_param_statue").src = "/image/mobile/icon_chosse_kai.png";
+		}
+		
+	} else {
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+$(document).ready( function() {
+	GetXML();
+	checkTimeout();
+	
+	document.getElementById("btn_retry").value = I18N("j","Commom_Retry");//重试
+});
+
+function ChangElinkEnable()
+{
+	var a = document.getElementById("elink_enable").checked;
+	if(a)
+	{
+		document.getElementById("elink_statue").src = "/image/mobile/icon_chosse_guan.png";
+		document.getElementById("elink_enable").checked=false;	
+	}
+	else
+	{
+		document.getElementById("elink_statue").src = "/image/mobile/icon_chosse_kai.png";
+		document.getElementById("elink_enable").checked=true;
+	}
+	SaveData();
+}
+
+function ChangElinkParamEnable()
+{
+	var a = document.getElementById("elink_param_enable").checked;
+	if(a)
+	{
+		document.getElementById("elink_param_statue").src = "/image/mobile/icon_chosse_guan.png";
+		document.getElementById("elink_param_enable").checked=false;
+	}
+	else
+	{
+		document.getElementById("elink_param_statue").src = "/image/mobile/icon_chosse_kai.png";
+		document.getElementById("elink_param_enable").checked=true;
+	}
+	SaveData();
+}
+
+function SaveData()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			document.getElementById("DetectRouterConnection").style.display = "none";
+			SetResult_1st();
+		},
+		error: function() {
+			//document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("elink_enable").checked==true)
+		{
+			result_xml.Set("SetElinkSettings/global_elink", "1");
+		}
+		else
+		{
+			result_xml.Set("SetElinkSettings/global_elink", "0");
+		}
+		
+		if(document.getElementById("elink_param_enable").checked==true)
+		{
+			result_xml.Set("SetElinkSettings/global_elink_param_sync", "1");
+		}
+		else
+		{
+			result_xml.Set("SetElinkSettings/global_elink_param_sync", "0");
+		}
+		
+		HNAP.SetXMLAsync("SetElinkSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+function SetResult_2nd(result_xml){}
+
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+
+</script>
+</head>
+
+<body data-spy="scroll" data-target=".bs-docs-sidebar">
+<div class="clearboth" align="center" id="content">
+	<div style="padding:0 3%;text-align: center;background-color:#3e4954;" class="headerline" align="center"><script>I18N("h","e-Link");</script>
+		<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;width:23px;float:left" src="/image/mobile/icon_back.png" align="left">
+		<div style="float:right;width:23px;height:1px;visibility:hidden"><script>I18N("h","Commom_Save");</script></div>
+	</div>
+	<div style="background-color:#edeff2;padding-left:3.33%;padding-right:3.33%;">
+		<div style="height:13px"></div>
+		<div id="save_wifi_head" align="center" style="padding-bottom:5px;line-height:20px;color:#82878d;font-size:1.4em;text-align:left">
+			<script>I18N("h","Elink_Description");</script>
+		</div>
+	</div>
+	<div class="tabletitle" style="display:none;">
+		<div class="frequInfo" ><script>I18N("h","e-Link");</script></div>
+		<div class="enable_switch" align="right">
+			<div onclick="ChangElinkEnable()">
+				<img id="elink_statue" class="checkbox_switch" src="/image/mobile/icon_chosse_guan.png" align="right">
+				<input type="checkbox" id="elink_enable" name="elink_enable" style="display:none" />
+			</div>
+		</div>
+	</div>
+	<div class="tabletitle">
+		<div class="frequInfo" ><script>I18N("h","Elink_Enable_Tips_Mobile");</script></div>
+		<div class="enable_switch" align="right">
+			<div onclick="ChangElinkParamEnable()">
+				<img id="elink_param_statue" class="checkbox_switch" src="/image/mobile/icon_chosse_guan.png" align="right">
+				<input type="checkbox" id="elink_param_enable" name="elink_param_enable" style="display:none" />
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none" id="DetectRouterConnection">
+		<div id="AlertPopRect">
+			<div id="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png">
+				<div class="myAlertPop_div_b">
+					<div style="height:62px;padding:17px 18px;text-align:left;font-size: 1.4em;">
+						<div><script>I18N("h","MobileNetwork_Router_not_Connected1");</script></div>
+						<div align="left" style="padding-top:7px"><script>I18N("h","MobileNetwork_Router_not_Connected2");</script></div>
+					</div>
+					<div align="center">
+						<span><input type="button" id="btn_retry" value="重试" class="styled_button_retry" onClick="SaveData();"></span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>

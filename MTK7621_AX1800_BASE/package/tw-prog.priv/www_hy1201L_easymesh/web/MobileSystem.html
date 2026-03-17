@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/style_mobile.css" type="text/css" rel="stylesheet" />
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/AES.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<style>
+.upgline_back {
+    background-color: #e9ecf1;
+    height: 12px;
+    overflow: hidden;
+    width: 230px;
+    margin-bottom:30px;
+    border-radius:12px;
+}
+.upgline {
+    background-color: #2bbdd4;
+    height: 12px;
+    overflow: hidden;
+    border-radius:12px;
+}
+.styled-text{
+    color: #3a4046;
+    border:0;
+    font-size: 1.4em;
+    height: 32px;
+    padding-left:12px;
+    width: 90%;
+}
+.leftth {
+    color:#3a4046;
+    font-weight: normal;
+    text-align: left;
+    padding-left:14px;
+    width:80px;
+    float:left;
+    font-size:1.4em;
+}
+.input_div {
+    height:44px;
+    line-height:44px;
+    width:93.33%;
+    margin:12px 0 9px;
+    text-align:left;
+    border:1px solid #bbbbbb;
+    border-radius:3px;
+}
+.AlertPopRect {
+    height: 170px;
+    margin: 0 auto;
+    position: relative;
+    top: 30%;
+    width: 250px;
+}
+.AlertPopBody {
+    height: 169px;
+    position: relative;
+    top: 0;
+    width: 250px;
+}
+</style>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var isOnlineUpdateCancel=false;
+var _ReciprocalFactoryDefaultNumber = 100;
+var _ReciprocalRebootNumber = 80;
+var domain_name = "";
+function clearInput(inputId)
+{
+	document.getElementById(inputId).style.display = "none";
+	document.getElementById(inputId.substring(6)).value = "";
+}
+function changeinput(inputId)
+{
+	if(document.getElementById(inputId).value != "")
+	{
+		document.getElementById("clear_"+inputId).style.display="";
+	}
+	else
+	{
+		document.getElementById("clear_"+inputId).style.display="none";
+	}
+}
+
+function Logout()
+{
+	var HNAP = new HNAP_XML();
+	var soapAction = new SOAPAction();
+	var setLogin = new SOAPLogin();
+
+	setLogin.Action = "logout";
+	setLogin.Username = "Admin";
+	setLogin.Captcha = "";
+
+	var body = soapAction.createJsonBody("Logout", setLogin);
+	var json = new StringDoc(body);
+	var xml_LogoutResult = HNAP.SetXML("Logout", json);
+	
+	var logout_Result = xml_LogoutResult.Get("LogoutResponse/LogoutResult");
+	
+	if (logout_Result == "OK")	{	redirect_URL();	}
+	else	{	setTimeout("redirect_URL()", 1000);	}
+}
+
+function redirect_URL()	{	location.assign("/");	}
+
+$(document).ready( function() {
+	checkTimeout();
+	GetCurrentFirmwareVersion_1st();
+	
+	document.title = I18N("j","Commom_System_Management");
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+	document.getElementById("btn_reboot_router").value = I18N("j","Reboot_Router_Btn");//重启路由器
+	document.getElementById("btn_recovery").value = I18N("j","Reboot_Factory_Headline");//恢复出厂设置
+	document.getElementById("btn_check_new_version").value = I18N("j","FirmwareUpdate_Check_Version");//检测新版本
+	document.getElementById("btn_update_immediate").value = I18N("j","FirmwareUpdate_Update_Now");//立即更新
+	document.getElementById("btn_donwload_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_reboot_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_reboot_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_reset_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_reset_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_fail_confirm").value = I18N("j","Commom_Confirm");//确认
+	
+	if(G_Language == "en-us")
+	{
+		$(".div_password").css("width","125px");
+	}
+});
+
+function hideAllErrorInfo()
+{
+	document.getElementById("error_1").style.display = "none"; 
+	document.getElementById("error_2").style.display = "none"; 
+	document.getElementById("error_3").style.display = "none";
+}
+
+function verifyPassword()
+{
+	var currentPwdValue=$("#current_password").val();
+	var newPwdValue=$("#new_password").val();
+	var confirmPwdValue=$("#confirm_password").val();
+	
+	
+	if(!checkDoubleByteStr(currentPwdValue))
+	{
+		switch(checkInputStr(currentPwdValue))
+		{
+		case ERR_INPUT_EMPTY:
+			showErr("error_1","errorinfo_1",I18N("j","Err_Account_UserOldPwdEmpty"));
+			return false;
+		case ERR_INPUT_INVALID:
+			showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldSpace"));
+			return false;
+		default:
+			if(!isKeyboardInput(currentPwdValue))
+			{
+				showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldCharValid"));
+				return false;
+			}
+			break;
+		}
+	}
+	else
+	{	
+		showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldCharValid"));
+		return false;
+	}
+	if(!checkDoubleByteStr(newPwdValue))
+	{
+		switch(checkInputStr(newPwdValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_2","errorinfo_2",I18N("j","Err_Account_PswNewEmpty"));
+				return false;
+			case ERR_INPUT_INVALID:
+				showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewSpace"));
+				return false;
+			default:
+				if(!isKeyboardInput(newPwdValue))
+				{
+					showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewCharValid"));
+					return false;
+				}
+				break;
+		}
+		if(CORRECT!=checkInputLength(newPwdValue,8,63))
+		{
+			showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdLenInvalid"));
+			return false;
+		}
+	}
+	else
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdNewCharValid"));
+		return false;
+	}
+	if(!checkDoubleByteStr(confirmPwdValue))
+	{
+	
+		switch(checkInputStr(confirmPwdValue))
+		{
+			case ERR_INPUT_EMPTY:
+				showErr("error_3","errorinfo_3",I18N("j","Err_Account_PswConfirmEmpty"));
+				return false;
+			case ERR_INPUT_INVALID:
+				showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmSpace"));
+				return false;
+			default:
+				if(!isKeyboardInput(confirmPwdValue))
+				{
+					showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmCharValid"));
+					return false;
+				}
+				break;
+		}
+	}
+	else
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Account_PwdConfirmCharValid"));
+		return false;
+	}
+	if(newPwdValue!=confirmPwdValue)
+	{
+		showErr("error_3","errorinfo_3",I18N("j","Err_Account_PswNotMatch"));
+		return false;
+	}
+	if(checkLoginPasswordStrength(confirmPwdValue) == false)
+	{
+		showErr("error_2","errorinfo_2",I18N("j","Err_Account_PwdStrength"));
+		return false;
+	}
+	return true;
+}
+
+function SaveData()
+{
+	hideAllErrorInfo();
+	var result=verifyPassword();
+	if(result)
+	{
+		$.ajax({
+				cache: false,
+				url: "./js/CheckConnection",
+				timeout: 5000,
+				type: "GET",
+				success: function(data) {
+					SetXML();
+				},
+				error: function() {
+					//document.getElementById("DetectRouterConnection").style.display = "inline";
+				}
+			});
+	}
+}
+
+function SetXML() {
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("CheckPasswdSettings/system_root_password",AES_Encrypt128(document.getElementById('current_password').value));
+		var account = "user";
+		if(typeof($.cookie("current_account")) != "undefined")
+		{
+			account = $.cookie("current_account");
+		}
+		result_xml.Set("CheckPasswdSettings/system_root_username", account);
+
+		HNAP.SetXMLAsync("CheckPasswdSettings", result_xml, function(xml)	{	SetResult_1nd(xml);	});
+	}
+}
+
+function SetResult_1nd(result_xml) {
+	var SetResult_1st = result_xml.Get("CheckPasswdSettingsResponse/CheckPasswdSettingsResult");
+	if (SetResult_1st == "OK") {
+		if(document.getElementById('current_password').value == document.getElementById('new_password').value)
+		{
+			document.getElementById("waitSettingFinish").style.display = "none";
+			showErr("error_2","errorinfo_2",I18N("j","Err_Account_PswNewOldSame"));
+		}
+		else
+		{
+			SetResult_2st();
+		}
+	} else {
+		document.getElementById("waitSettingFinish").style.display = "none";
+		showErr("error_1","errorinfo_1",I18N("j","Err_Account_PwdOldPwd"));
+	}
+}
+
+function SetResult_2st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		result_xml.Set("SetPasswdSettings/system_root_password",AES_Encrypt128(document.getElementById('new_password').value));
+		var account = "user";
+		if(typeof($.cookie("current_account")) != "undefined")
+		{
+			account = $.cookie("current_account");
+		}
+		result_xml.Set("SetPasswdSettings/system_root_username", account);
+
+		HNAP.SetXMLAsync("SetPasswdSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_2st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetPasswdSettingsResponse/SetPasswdSettingsResult");
+	if (SetResult_1st == "OK") {
+		Logout();
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished() 
+{
+	window.location.href = "Index.html";
+}
+
+function Start_reciprocal_Number_Reboot()
+{
+	if (_ReciprocalRebootNumber >= 0)
+	{
+		document.getElementById("reciprocal_Number_Reboot").innerHTML = "";
+		//document.getElementById("reciprocal_Number_Reboot").innerHTML = _ReciprocalRebootNumber + " " + '秒';
+		document.getElementById("reciprocal_Number_Reboot").innerHTML = _ReciprocalRebootNumber + " " + I18N("j","Backup_Second");
+		_ReciprocalRebootNumber --;
+		setTimeout("Start_reciprocal_Number_Reboot()", 1000);
+	}
+	else
+	{
+		document.getElementById("DeviceRebooting").style.display = "none";
+		document.getElementById("DeviceRebootSuccess").style.display = "block";
+		//document.getElementById("DeviceRebootHeadLine").style.display = "none";
+		setTimeout("returnToHomeReboot()", 3000);
+	}
+}
+
+//点击重启按钮
+function reboot_router()
+{
+	document.getElementById("CreatePop_reboot_reset").style.display = "inline";
+	document.getElementById("FactoryRcoveryPart").style.display = "none";
+	document.getElementById("DeivceRebootPart").style.display = "block";
+}
+function BtnCancleClick()//点击取消按钮
+{
+	document.getElementById("CreatePop_reboot_reset").style.display = "none";
+	//document.getElementById("RecoveryBackupSelect").style.display = "inline";
+	document.getElementById("FactoryRecoveryCheck").style.display = "none";
+}
+function Device_RebootConfirm()//点击确认重启按键
+{
+	//提交重启请求
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetRebootSettings", result_xml, function(xml)	{;});
+	}
+	document.getElementById("DeviceRebootCheck").style.display = "none";
+	document.getElementById("DeviceRebooting").style.display = "block";
+	Start_reciprocal_Number_Reboot();
+}
+/*
+//选择直接恢复出厂
+function revover_factory_directly()
+{
+	//document.getElementById("RecoveryBackupSelect").style.display = "none";
+	document.getElementById("closedialogbutton").style.display = "none";
+	//document.getElementById("FactoryRecoveryCheck").style.display = "block";
+}
+function CloseDialog()
+{
+	document.getElementById("CreatePop_reboot_reset").style.display = "none";
+}
+*/
+//主面板点击恢复出厂设置按钮
+function revover_factory()
+{
+	document.getElementById("CreatePop_reboot_reset").style.display = "inline";
+	document.getElementById("FactoryRcoveryPart").style.display = "block";
+	document.getElementById("DeivceRebootPart").style.display = "none";
+	document.getElementById("FactoryRecoveryCheck").style.display = "block";
+}
+function Device_FDRebootConfirm()//恢复出厂设置确认
+{	
+	//先获得系统的域名
+	GetDomainName_1st();
+}
+
+function factoryReboot()
+{
+	SendFactoryReboot();
+	document.getElementById("FactoryRecoveryCheck").style.display = "none";
+	document.getElementById("FactoryRecoverying").style.display = "block";
+	Start_reciprocal_Number_FactoryDefault();
+}
+function Start_reciprocal_Number_FactoryDefault()
+{
+	if (_ReciprocalFactoryDefaultNumber >= 0)
+	{
+		document.getElementById("reciprocal_Number_FactoryDefault").innerHTML = "";
+		//document.getElementById("reciprocal_Number_FactoryDefault").innerHTML = _ReciprocalFactoryDefaultNumber + " " + '秒';
+		document.getElementById("reciprocal_Number_FactoryDefault").innerHTML = _ReciprocalFactoryDefaultNumber + " " + I18N("j","Backup_Second");;
+		_ReciprocalFactoryDefaultNumber --;
+		setTimeout("Start_reciprocal_Number_FactoryDefault()", 1000);
+	}
+	else
+	{
+		document.getElementById("FactoryRecoverySuccess").style.display = "block";
+		document.getElementById("FactoryRecoverying").style.display = "none";
+		//document.getElementById("FactoryRecoveryHeadLine").style.display = "none";
+		setTimeout("redirectPage()", 3000);
+	}
+}
+
+function redirectPage()
+{
+	if(domain_name != "")
+	{
+		//根据之前获得的域名，跳转到页面去
+		window.location.href = "http://" + domain_name;
+	}
+	else
+	{
+		window.location.href = "Index.html";
+	}
+}
+
+function GetDomainName_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetDeviceDomainName");
+		HNAP.SetXMLAsync("GetDeviceDomainName", result_xml, function(xml)	{	GetDomainName_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+	
+function GetDomainName_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetDeviceDomainNameResponse/GetDeviceDomainNameResult");
+	if (GetResult_2nd == "OK"){
+		domain_name = result_xml.Get("GetDeviceDomainNameResponse/device_domain_name");
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetDomainName_1st");	}	}
+	factoryReboot();
+}
+
+function SendFactoryReboot()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		// Send HNAP to DUT
+		HNAP.SetXMLAsync("SetRestoreSettings", result_xml, function(xml)	{;});
+	}
+}
+function returnToHomeReboot()	{	self.location.href = "/";	}
+
+function firmware_update_fail()
+{
+	document.getElementById("createPop_UpdateFail").style.display = "none";
+	window.location.href = "MobileSystem.html";
+}
+function checkFirmwareVersion()
+{
+	document.getElementById("latest_version").style.display="none";
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	$("#error_version").hide();
+	Getis_upgrading_1st();
+}
+
+function UpdateImmediately()
+{
+	StartDownloadingFirmware();
+}
+
+function FirmwareDownloadCancel()
+{
+	isOnlineUpdateCancel=true;
+	DowloadUpgradFirmwareFail();
+}
+
+function countUp(param){
+    var obj = {
+        total : param.total || 10,
+        complete : param.complete || function(){},
+        step : param.step || 1000,
+        elem : param.elem
+    };
+    var start = 0, step = 100/obj.total;
+    var loop = function(){
+        setTimeout(function(){
+            start++;
+            if (start > obj.total) {
+                obj.complete();
+            } else {
+                $(obj.elem).width((step*start)+'%');
+                loop();
+            }
+        }, 1000);
+    };
+    loop();
+}
+
+//检测是否有程序在升级
+function Getis_upgrading_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetIfUpgrading");
+		HNAP.SetXMLAsync("GetIfUpgrading", result_xml, function(xml)	{	Getis_upgrading_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: Getis_upgrading_1st");	}	}
+}
+function Getis_upgrading_2nd(result_xml)
+{
+	var Getis_upgrading_2nd = result_xml.Get("GetIfUpgradingResponse/GetIfUpgradingResult");
+	if (Getis_upgrading_2nd == "OK")
+	{
+		var is_upgrading = result_xml.Get("GetIfUpgradingResponse/is_upgrading");
+		if(is_upgrading == "1")
+		{
+			document.getElementById("CreatePopAlertMessage").style.display = "none";
+			showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_isUpgrading"));
+			return false;
+		}
+		else
+		{
+			GetNewFirmwareInfo_1st();
+		}
+	}
+	else{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: Getis_upgrading_2nd");	}	}
+}
+
+
+//检测是否存在新版本和版本号
+function GetNewFirmwareInfo_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetNewFirmwareInfo");
+		HNAP.SetXMLAsync("GetNewFirmwareInfo", result_xml, function(xml)	{	GetNewFirmwareInfo_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetNewFirmwareInfo_1st");	}	}
+}
+function GetNewFirmwareInfo_2nd(result_xml)
+{
+	$("#error_version").hide();
+	var GetNewFirmwareInfo_2nd = result_xml.Get("GetNewFirmwareInfoResponse/GetNewFirmwareInfoResult");
+	if (GetNewFirmwareInfo_2nd == "OK")
+	{
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		var new_firmware_version = result_xml.Get("GetNewFirmwareInfoResponse/new_firmware_version");
+		if(new_firmware_version == "")
+		{
+			document.getElementById("latest_version").style.display="";
+			document.getElementById("release_note_show").style.display="none";
+		}
+		else
+		{
+			var new_firmware_release_note = result_xml.Get("GetNewFirmwareInfoResponse/new_firmware_release_note");
+			var release_note_obj = eval('(' + new_firmware_release_note + ')');
+			document.getElementById("latest_version").style.display="none";
+			document.getElementById("release_note_show").style.display="";
+			document.getElementById("latest_version_number").innerHTML=new_firmware_version;
+			var release_note_substr=release_note_obj.cn.split("\n");
+			
+			if(G_Language == "en-us")//增加语言判断
+			{
+				release_note_substr=release_note_obj.en.split("\n");
+			}
+			if(release_note_substr.length > 0)
+			{	
+				var optimization_html="";
+				for(var i=0;i<release_note_substr.length;i++)
+				{
+					var	div_obj = document.createElement("div");
+					div_obj.innerHTML = release_note_substr[i];
+					document.getElementById("optimization").appendChild(div_obj);
+				}
+				document.getElementById("optimization").style.display="";
+			}
+			document.getElementById("div_immediately_update").style.display="";
+			document.getElementById("div_check_newversion").style.display="none";
+		}
+	}
+	else if(GetNewFirmwareInfo_2nd == "SERVER_ERROR")
+	{
+		document.getElementById("CreatePopAlertMessage").style.display = "none";
+		document.getElementById("release_note_show").style.display="none";
+		document.getElementById("div_immediately_update").style.display="none";
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetNewFirmwareInfo_2nd");	}
+}
+
+
+//返回当前软件版本
+function GetCurrentFirmwareVersion_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetCurrentFirmwareVersion");
+		HNAP.SetXMLAsync("GetCurrentFirmwareVersion", result_xml, function(xml)	{	GetCurrentFirmwareVersion_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetCurrentFirmwareVersion_1st");	}	}
+}
+function GetCurrentFirmwareVersion_2nd(result_xml)
+{
+	var GetCurrentFirmwareVersion_2nd = result_xml.Get("GetCurrentFirmwareVersionResponse/GetCurrentFirmwareVersionResult");
+	if (GetCurrentFirmwareVersion_2nd == "OK")
+	{
+		var current_firmware_version = result_xml.Get("GetCurrentFirmwareVersionResponse/current_firmware_version");
+		document.getElementById("current_version").innerHTML = current_firmware_version;
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetCurrentFirmwareVersion_2nd");	}
+}
+
+
+//点击下载按钮，下发开始下载请求
+function StartDownloadingFirmware()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetStartDownloadFirmwareCmd_1st();
+		},
+		error: function() {
+			//document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetStartDownloadFirmwareCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetStartDownloadFirmwareCmd");
+		HNAP.SetXMLAsync("SetStartDownloadFirmwareCmd", result_xml, function(xml)	{	SetStartDownloadFirmwareCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetStartDownloadFirmwareCmd_1st");	}	}
+}
+function SetStartDownloadFirmwareCmd_2nd(result_xml)
+{
+	var SetStartDownloadFirmwareCmd_2nd = result_xml.Get("SetStartDownloadFirmwareCmdResponse/SetStartDownloadFirmwareCmdResult");
+	if (SetStartDownloadFirmwareCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="";
+		document.getElementById("firmware_downloading").style.display="";
+		GetPollingFirmwareDownload_1st();
+		GetPollingTimer1 = setInterval("GetPollingFirmwareDownload_1st()",5000);
+	}
+	else if(SetStartDownloadFirmwareCmd_2nd == "SERVER_ERROR")
+	{
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetStartDownloadFirmwareCmd_2nd");	}
+}
+
+
+//获取当前固件下载的状态，5S查询一次
+function GetPollingFirmwareDownload_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("GetPollingFirmwareDownload");
+		HNAP.SetXMLAsync("GetPollingFirmwareDownload", result_xml, function(xml)	{	GetPollingFirmwareDownload_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!GetXML Error!!] Function: GetPollingFirmwareDownload_1st");	}	}
+}
+function GetPollingFirmwareDownload_2nd(result_xml)
+{
+	var GetPollingFirmwareDownload_2nd = result_xml.Get("GetPollingFirmwareDownloadResponse/GetPollingFirmwareDownloadResult");
+	if (GetPollingFirmwareDownload_2nd == "OK")
+	{
+		var ota_status = result_xml.Get("GetPollingFirmwareDownloadResponse/ota_status");
+		if(ota_status == "downloading")
+		{	
+			var download_progress = result_xml.Get("GetPollingFirmwareDownloadResponse/download_progress");
+			$("#firmwareDownloadCount").width((download_progress)+'%');
+		}
+		else if(ota_status == "download_fail" || ota_status == "upgrade_fail")
+		{
+			DowloadUpgradFirmwareFail();
+		}
+		else if(ota_status == "download_success")
+		{
+			StartUpgradingFirmware();
+		}
+	}
+	else if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetPollingFirmwareDownload_2nd");	}
+}
+
+//清除获取状态的定时器
+function StopGetUpgradingStatus()
+{
+	if(GetPollingTimer1!=null)
+	{
+		clearInterval(GetPollingTimer1);
+		GetPollingTimer1=null;
+	}
+}
+
+//检测到下载成功之后下发开始升级
+function StartUpgradingFirmware()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetStartUpgradeFirmwareCmd_1st();
+		},
+		error: function() {
+			//document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetStartUpgradeFirmwareCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetStartUpgradeFirmwareCmd");
+		HNAP.SetXMLAsync("SetStartUpgradeFirmwareCmd", result_xml, function(xml)	{	SetStartUpgradeFirmwareCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetStartUpgradeFirmwareCmd_1st");	}	}
+}
+function SetStartUpgradeFirmwareCmd_2nd(result_xml)
+{
+	$("#error_version").hide();
+	var SetStartUpgradeFirmwareCmd_2nd = result_xml.Get("SetStartUpgradeFirmwareCmdResponse/SetStartUpgradeFirmwareCmdResult");
+	if (SetStartUpgradeFirmwareCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="";
+		document.getElementById("firmware_downloading").style.display="none";
+		document.getElementById("firmware_installing").style.display="";
+		setTimeout("StopGetUpgradingStatus()",40*1000);//40s后清除查询状态的定时器
+		var count = 120;
+		countUp({
+				total : count,
+				complete : function(){
+					returnToHome();
+				},
+				elem : '#firmwareInstallCount'
+		});
+	}
+	else if(SetStartUpgradeFirmwareCmd_2nd == "SERVER_ERROR")
+	{
+		showErr("error_version","errorinfo_version",I18N("j","Err_FirmwareUpdate_checkVersionFail"));
+		return false;
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetStartUpgradeFirmwareCmd_2nd");	}
+}
+
+
+//检测到download_fail或upgrade_fail
+function DowloadUpgradFirmwareFail()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetDownloadUpgradeFailCmd_1st();
+		},
+		error: function() {
+			//document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+function SetDownloadUpgradeFailCmd_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{
+		result_xml.Set("SetDownloadUpgradeFailCmd");
+		HNAP.SetXMLAsync("SetDownloadUpgradeFailCmd", result_xml, function(xml)	{	SetDownloadUpgradeFailCmd_2nd(xml);	});
+	} 
+	else {	if (DebugMode == 1){	alert("[!!SetXML Error!!] Function: SetDownloadUpgradeFailCmd_1st");	}	}
+}
+function SetDownloadUpgradeFailCmd_2nd(result_xml)
+{
+	var SetDownloadUpgradeFailCmd_2nd = result_xml.Get("SetDownloadUpgradeFailCmdResponse/SetDownloadUpgradeFailCmdResult");
+	if (SetDownloadUpgradeFailCmd_2nd == "OK")
+	{
+		document.getElementById("createPop_UpdateOnline").style.display="none";
+		StopGetUpgradingStatus();
+		if(isOnlineUpdateCancel == true)
+		{
+			window.location.href="MobileSystem.html";
+		}
+		else
+		{
+			document.getElementById("createPop_UpdateFail").style.display = "";
+		}
+	}
+	else if (DebugMode == 1)	{	alert("[!!SetXML Error!!] Function: SetDownloadUpgradeFailCmd_2nd");	}
+}
+
+//点击回到主页
+function gotoIndex()
+{
+	window.location.href = "MobileIndex.html";
+}
+
+function returnToHome()	{	window.location.href="http://" + I18N("j","Login_Router_Domain");  }
+</script>
+
+<body>
+	<div width="100%" align="center" id="devicelist" style="display:">
+		<div style="padding:0 30px 0 8px;text-align: center;background-color:#2bbdd4;" class="headerline" align="center"><script>I18N("h","Commom_System_Management");</script>
+			<img class="clearboth" onclick="gotoIndex();" style="padding-top:13px;height:23px;width:23px" src="/image/mobile/icon_back.png" align="left">
+		</div>
+	</div>
+	<div style="background-color:#edeff2;padding-left:3.33%">
+		<div style="height:13px"></div>
+		<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+			<script>I18N("h","Commom_Modify_Login_Password");</script>
+		</div>
+	</div>
+	<div class="clearboth" align="center">
+		<div class="input_div">
+			<div class="leftth div_password"><script>I18N("h","Account_Current_Password");</script></div>
+			<div style="float:left;width:55%" align="left">
+				<input type="password" id="current_password" size="30" maxlength="63" name="current_password" class="styled-text" placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+			</div>
+			<div id="clear_current_password" style="float:right;padding-right:14px;display:none;" onClick="clearInput(this.id);">
+				<div style="vertical-align:middle;">
+					<img src="/image/mobile/icon_all-del.png" class="input_del_img" />
+				</div>
+			</div>
+		</div>
+		<div id="error_1" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" />
+			</div>
+			<div id="errorinfo_1" class="errorinfo"></div>
+		</div>
+		<div class="input_div">
+			<div class="leftth div_password"><script>I18N("h","Account_New_Password");</script></div>
+			<div style="float:left;width:55%" align="left">
+				<input type="password" id="new_password" size="30" maxlength="63" name="new_password" class="styled-text" placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+			</div>
+			<div id="clear_new_password" style="float:right;padding-right:14px;display:none;" onClick="clearInput(this.id);">
+				<div style="vertical-align:middle;">
+					<img src="/image/mobile/icon_all-del.png" class="input_del_img" />
+				</div>
+			</div>
+		</div>
+		<div id="error_2" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" />
+			</div>
+			<div id="errorinfo_2" class="errorinfo"></div>
+		</div>
+		<div class="input_div">
+			<div class="leftth div_password"><script>I18N("h","Account_Confirm_Password");</script></div>
+			<div style="float:left;width:55%" align="left">
+				<input type="password" id="confirm_password" size="30" maxlength="63" name="confirm_password" class="styled-text" placeholder="" onfocus="changeinput(this.id);" onkeyup="changeinput(this.id);">
+			</div>
+			<div id="clear_confirm_password" style="float:right;padding-right:14px;display:none;" onClick="clearInput(this.id);">
+				<div style="vertical-align:middle;">
+					<img src="/image/mobile/icon_all-del.png" class="input_del_img" />
+				</div>
+			</div>
+		</div>
+		<div id="error_3" class="errordiv">
+			<div class="errorimg">
+				<img src="/image/mobile/icon_jingshi.png" class="ic-sign" />
+			</div>
+			<div id="errorinfo_3" class="errorinfo"></div>
+		</div>
+		<div align="center" style="margin:25px 0 12px;">
+			<input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveData();">
+		</div>
+	</div>
+	
+	<div style="background-color:#edeff2;padding-left:3.33%">
+		<div style="height:13px"></div>
+		<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+			<script>I18N("h","Commom_Reboot_Factory_Reset");</script>
+		</div>
+	</div>
+	<div align="center" style="margin:12px 0 12px;">
+		<input type="button" value="重启路由器" id="btn_reboot_router" class="styled_button_s" onClick="reboot_router();">
+	</div>
+	
+	<div style="display:none;background-color:#edeff2;padding-left:3.33%">
+		<div style="height:13px"></div>
+		<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+			<script>I18N("h","Reboot_Factory_Headline");</script>
+		</div>
+	</div>
+	<div align="center" style="margin:25px 0 12px;">
+		<input type="button" value="恢复出厂设置" id="btn_recovery" class="styled_button_s" onClick="revover_factory();">
+	</div>
+	
+	<div align="center" style="display:none;text-align:left;padding-bottom:30px;">
+		<div style="background-color:#edeff2;padding-left:3.33%">
+			<div style="height:13px"></div>
+			<div align="center" style="height:32px;line-height:32px;color:#82878d;font-size:1.4em;text-align:left">
+				<script>I18N("h","FirmwareUpdate_Online");</script>
+			</div>
+		</div>
+		<div style="margin-top:7px;padding-left:3.33%;text-align :left;color:#82878d;font-size:1.4em;"><script>I18N("h","FirmwareUpdate_Current_Version");</script><span id="current_version">1.0.2</span></div>
+		<div id="latest_version" style="padding-left:3.33%;font-size:1.4em;display:none;margin-top:3px;color:#3a4046;font-weight:bold;"><script>I18N("h","FirmwareUpdate_Newest_Version");</script></div>
+		<div id="release_note_show" style="padding-left:3.33%;display:none;color:#82878d;margin-top:3px;">
+			<div style="font-size:1.4em;"><script>I18N("h","FirmwareUpdate_Newest_Description");</script><span id="latest_version_number">1.1.1</span></div>
+			<div id="details_show" style="margin-top:10px;">
+				<div style="font-size:1.4em;color:#3a4046;font-weight:bold;">
+					<div id="addFunction" style="display:none"><div><script>I18N("h","FirmwareUpdate_Add_Function");</script></div></div>
+					<div><script>I18N("h","FirmwareUpdate_Optimization");</script></div>
+				</div>
+				<table border="0" cellpadding="0" cellspacing="0" style="font-size:1.4em;margin-top:5px;max-width:80%;text-align:left;">
+					<tr>
+						<td>
+							<div id="optimization" style="line-height:24px;display:none;"></div>
+						</td>
+					</tr>
+				</table>
+			</div>
+		</div>
+		<div id="error_version" class="errordiv" style="padding-left:3.33%">
+			<table>
+				<tr>
+					<td><img src="/image/mobile/icon_jingshi.png" class="ic-sign" /></td>
+					<td><div id="errorinfo_version"></div></td>
+				</tr>
+			</table>
+		</div>
+		<div id="div_check_newversion" align="center" style="margin-top:20px">
+			<input type="button" value="检测新版本" id="btn_check_new_version" class="styled_button_s" onClick="checkFirmwareVersion();">
+		</div>
+		<div id="div_immediately_update" align="center" style="display:none;margin-top:20px">
+			<input type="button" value="立即更新" id="btn_update_immediate" class="styled_button_s" onClick="UpdateImmediately();">
+		</div>
+	</div>
+	
+	<div id="waitSettingFinish" class="CreatePopAlertMessage_repeat" style="display:none">
+		<div class="AlertPopRect" style="top:25%;">
+			<div class="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png">
+				<div class="myAlertPop_div_b" style="width:100%;height:100%">
+					<center>
+						<div>
+							<img style="padding-top:20px;width:43px;height:43px" src="/image/mobile/Wait.gif">
+						</div>
+						<div style="line-height:14px;padding:13px 33px 0;font-size:1.4em;">
+							<script>I18N("h","MobileNetwork_Settings_Saving");</script>
+						</div>
+					</center>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="CreatePop_reboot_reset" class="CreatePopAlertMessage_repeat" style="display:none;">
+		<div class="AlertPopRect" style="top:25%;">
+			<div class="AlertPopBody">
+				<img class="loading_big" src="/image/mobile/white_background.png">
+				<div id="DeivceRebootPart" style="display:none;">
+					<div class="myAlertPop_div_b" id="DeviceRebootCheck">
+						<center style="font-size:1.4em;height:97px;padding:0 33px;">
+							<div id="close_wifi_tips" style="padding-top:27px">
+								<script>I18N("h","Reboot_Inquiry");</script>
+							</div>
+						</center>
+						<div style="height:44px;" align="center">
+							<span style="width:50%"><input type="button" id="btn_reboot_cancel" value="取消" class="styled_button_left" onClick="BtnCancleClick();"></span><span><input type="button" id="btn_reboot_confirm" value="确认" class="styled_button_right" onClick="Device_RebootConfirm();"></span>
+						</div>
+					</div>
+					<div class="myAlertPop_div_b" id="DeviceRebooting" style="display:none;width:100%;height:100%;top:13px;">
+						<center>
+							<div>
+								<img style="padding-top:20px;width:43px;height:43px" src="/image/mobile/Wait.gif">
+							</div>
+							<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;font-weight:bold;">
+								<div id="reciprocal_Number_Reboot">80<script>I18N("h","Backup_Second");</script></div>
+							</div>
+							<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;">
+								<script>I18N("h","Reboot_Rebooting");</script>
+							</div>
+						</center>
+					</div>
+					<div class="myAlertPop_div_b" id="DeviceRebootSuccess" style="display:none;width:100%;height:100%;top:13px;">
+						<img style="padding-top:30px;width:43px;height:43px" src="/image/mobile/icon_successful.png">
+						<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;">
+							<script>I18N("h","Reboot_Success");</script>
+						</div>
+					</div>
+				</div>
+				<div id="FactoryRcoveryPart" style="display:none;">
+					<div class="myAlertPop_div_b" id="FactoryRecoveryCheck">
+						<center style="font-size:1.4em;height:97px;padding:0 33px;">
+							<div align="left" style="padding-top:11px">
+								<script>I18N("h","MobileSystem_Reset_Tips1");</script>
+							</div>
+							<div align="left" style="padding-top:7px">
+								<script>I18N("h","MobileSystem_Reset_Tips2");</script>
+							</div>
+						</center>
+						<div style="height:44px;" align="center">
+							<span style="width:50%"><input type="button" id="btn_reset_cancel" value="取消" class="styled_button_left" onClick="BtnCancleClick();"></span><span><input type="button" id="btn_reset_confirm" value="确认" class="styled_button_right" onClick="Device_FDRebootConfirm();"></span>
+						</div>
+					</div>
+					<div class="myAlertPop_div_b" id="FactoryRecoverying" style="display:none;width:100%;height:100%;top:13px;">
+						<center>
+							<div>
+								<img style="padding-top:20px;width:43px;height:43px" src="/image/mobile/Wait.gif">
+							</div>
+							<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;font-weight:bold;">
+								<div id="reciprocal_Number_FactoryDefault">100<script>I18N("h","Backup_Second");</script></div>
+							</div>
+							<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;">
+								<script>I18N("h","Reboot_Factory_Recovering");</script>
+							</div>
+						</center>
+					</div>
+					<div class="myAlertPop_div_b" id="FactoryRecoverySuccess" style="display:none;width:100%;height:100%;top:13px;">
+						<img style="padding-top:30px;width:43px;height:43px" src="/image/mobile/icon_successful.png">
+						<div style="line-height:14px;padding:16px 33px 0;font-size:1.4em;">
+							<script>I18N("h","Reboot_Factory_Success");</script>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div id="CreatePopAlertMessage" style="display:none">
+		<div class="AlertPopRect" style="width:268px;">
+			<div class="AlertPopBody" style="width:268px;">
+				<img class="loading_big" src="/image/mobile/white_background.png" style="width:268px;"/>
+				<div class="myAlertPop_div_b" id="savesettings" style="top:45px;">
+					<center>
+						<div><img style="width:42px;height:42px" src="/image/mobile/Wait.gif" /></div>
+						<div id="dialog_msg_black2" style="font-size:1.4em;padding:18px 33px 0"><script>I18N("h","FirmwareUpdate_Checking");</script></div>
+					</center>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none;" id="createPop_UpdateOnline" class="CreatePopAlertMessage_repeat">
+		<div class="AlertPopRect" style="width:268px;">
+			<div class="AlertPopBody" style="width:268px;">
+				<img class="loading_big" src="/image/mobile/white_background.png" style="width:268px;"/>
+				<div class="myAlertPop_div_b" id="firmware_downloading" style="display:none;">
+					<center>
+						<div style="font-size:1.4em;padding:18px"><script>I18N("h","MobileSystem_Downloading_FW");</script></div>
+						<div class="upgline_back">
+							<div style="width:0;" class="upgline pull-left" id="firmwareDownloadCount">&nbsp;</div>
+						</div>
+					</center>
+					<div style="height:44px;" align="center">
+						<input type="button" value="取消" id="btn_donwload_cancel" class="styled_button_retry" onClick="FirmwareDownloadCancel();"></span>
+					</div>
+				</div>
+		
+				<div class="myAlertPop_div_b" id="firmware_installing" border="0" cellspacing="0" style="display:none;">
+					<center>
+						<div style="font-size:1.4em;padding:25px"><script>I18N("h","MobileSystem_Installing_FW");</script></div>
+						<div class="upgline_back">
+							<div style="width:0;" class="upgline pull-left" id="firmwareInstallCount">&nbsp;</div>
+						</div>
+					</center>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none;" id="createPop_UpdateFail" class="CreatePopAlertMessage_repeat">
+		<div class="AlertPopRect" style="width:268px;">
+			<div class="AlertPopBody" style="width:268px;">
+				<img class="loading_big" src="/image/mobile/white_background.png" style="width:268px;"/>
+				<div class="myAlertPop_div_b">
+					<center>
+						<div style="font-size:1.8em;padding-top:26px;padding-bottom:40px;color:#3a4046;"><script>I18N("h","FirmwareUpdate_Fail");</script></div>
+					</center>
+					<div style="height:44px;" align="center">
+						<input type="button" value="确认" class="styled_button_retry" onClick="firmware_update_fail();" id="btn_fail_confirm"></span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+var HNAP = new HNAP_XML();
+var G_VLAN_Enable = "0";
+
+function Load_HTML()	
+{	
+	MoreContainMiniheight();
+}
+
+function GetXML()	
+{	
+	$("#select_awifi_vendor").selectbox();
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetaWiFiSettings");
+		result_xml.Set("GetMultipleHNAPs/GetVLANSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+		var awifi_enable = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_enable");
+		G_VLAN_Enable = result_xml.Get("GetMultipleHNAPsResponse/GetVLANSettingsResponse/vlan_enabled");
+		if(awifi_enable=="0")
+		{
+			document.getElementById("awifi_checkbox_enable").checked=false;
+			document.getElementById("awifi_checkbox_statue").className = "checkbox_off";
+		}
+		else
+		{
+			document.getElementById("awifi_checkbox_enable").checked=true;
+			document.getElementById("awifi_checkbox_statue").className = "checkbox_on";
+		}
+		
+		var vendor_type = result_xml.Get("GetMultipleHNAPsResponse/GetaWiFiSettingsResponse/awifi_vendor");
+		if(vendor_type=="1")
+		{
+			document.getElementById("select_awifi_vendor").value = "1";
+		}
+		else
+		{
+			document.getElementById("select_awifi_vendor").value = "2";
+		}
+		
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		$("#select_awifi_vendor").selectbox('detach');
+		$("#select_awifi_vendor").selectbox();
+		
+	} else {	
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+
+$(document).ready( function() {
+	document.getElementById("savebutton").value = I18N("j","Commom_Save");//保存
+	$("#option_kuanguang").html(I18N("j","aWifi_Vendor_Kuanguang"));
+	$("#option_xiewang").html(I18N("j","aWifi_Vendor_Xiewang"));
+	document.getElementById("btn_confirm").value = I18N("j","Commom_Confirm");
+
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+});
+
+function aWiFiVlanConflictConfirm()
+{
+	document.getElementById("createPop_aWiFi_Vlan_conflict").style.display = "none";
+}
+
+function ChangaWiFiEnable()
+{
+	var a = document.getElementById("awifi_checkbox_enable").checked;
+	if(a)
+	{
+		document.getElementById("awifi_checkbox_statue").className = "checkbox_off";
+		document.getElementById("awifi_checkbox_enable").checked=false;
+	}
+	else
+	{
+		document.getElementById("awifi_checkbox_statue").className = "checkbox_on";
+		document.getElementById("awifi_checkbox_enable").checked=true;
+	}
+}
+
+function SaveData()
+{
+	var a = document.getElementById("awifi_checkbox_enable").checked;
+	if(a && G_VLAN_Enable == "1")
+	{
+		document.getElementById("createPop_aWiFi_Vlan_conflict").style.display = "";
+		return 0;
+	}
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			SetXML();
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});	
+}
+	
+function SetXML() 
+{
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+function SetResult_1st() {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		if(document.getElementById("awifi_checkbox_enable").checked==true)//点击打开时
+		{
+			result_xml.Set("SetaWiFiSettings/awifi_enable", "1");
+		}
+		else//点击关闭时
+		{
+			result_xml.Set("SetaWiFiSettings/awifi_enable", "0");
+		}
+		
+		result_xml.Set("SetaWiFiSettings/awifi_vendor", document.getElementById("select_awifi_vendor").value);
+		
+		HNAP.SetXMLAsync("SetaWiFiSettings", result_xml, function(xml)	{ SetResult_2nd(xml); });
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");
+		}	
+	}
+}
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetaWiFiSettingsResponse/SetaWiFiSettingsResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+</script>
+</head>
+
+<body>
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+					<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="tablemoreheader clearboth" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","aWifi_Settings");</script></th>
+						</tr>
+					</table>
+					<div class="moreline1 clearboth"></div>
+					<div align="left">
+						<table border="0" class="clearboth block" cellpadding="0" cellspacing="0" style="margin-top:48px;width:442px;">
+							<tbody>
+								<tr>
+									<th><script>I18N("h","aWifi_Enable");</script></th>
+									<td class="tdcheckbox" style="width:266px;">
+										<div id="awifi_checkbox_statue" class="checkbox_off" onclick="ChangaWiFiEnable();">
+											<input type="checkbox" id="awifi_checkbox_enable" name="awifi_checkbox_enable" />
+										</div>
+									</td>
+								</tr>
+								<tr class="space"></tr>
+								<tr>
+									<th><script>I18N("h","aWifi_Vendor_Select");</script></th>
+									<td>
+										<select name="select_awifi_vendor" id="select_awifi_vendor">
+											<option id="option_kuanguang" value="1"></option>
+											<option id="option_xiewang" value="2"></option>
+										</select>
+									</td>
+								  </tr>
+							</tbody>
+						</table>
+						<table style="margin-left:161px; margin-top:39px;" class="clearboth" align="left">
+							<tr>
+								<td><input type="button" value="保存" id="savebutton" class="styled_button_s" onClick="SaveData();"></td>
+							</tr>
+						</table>
+					</div>
+				</div><!--end right_content -->
+			</div>
+		</div>
+ 	    <div class="footer_placeholder"></div>
+    </div>
+
+	<div style="display:none;" id="createPop_aWiFi_Vlan_conflict" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","AdvWlanAccess_Tips");</script></span>
+			</div>
+			<div align="center" style="margin-bottom:34px;margin-top:36px">
+				<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+				<div class="descriptionBackup" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","aWifi_Diabled_VLAN_Tips");</script></div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+			<div align="center" style="margin-top:26px;">
+				<input type="button" id="btn_confirm" value="确认" style="width:280px" class="styled_button_ss" onClick="aWiFiVlanConflictConfirm();">
+			</div>
+		</div>
+	</div>
+
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

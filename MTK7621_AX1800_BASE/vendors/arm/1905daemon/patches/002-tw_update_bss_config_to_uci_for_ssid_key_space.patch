@@ -1,0 +1,20 @@
+Index: 1905daemon/src/_1905_lib_io.c
+===================================================================
+--- 1905daemon.orig/src/_1905_lib_io.c
++++ 1905daemon/src/_1905_lib_io.c
+@@ -188,13 +188,13 @@ int tw_update_bss_config_to_uci(unsigned
+ 
+ 	pEncryption = GetEncryption(AuthMode);
+ 	pCipher = GetCipher(EncrypType);	
+-	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.ssid=%s", ifname, Ssid);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.ssid=\"%s\"", ifname, Ssid);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.encryption=%s", ifname, pEncryption);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.cipher=%s", ifname, pCipher);
+ 	system(cmdBuf);
+-	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.key=%s", ifname, WPAKey);
++	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.key=\"%s\"", ifname, WPAKey);
+ 	system(cmdBuf);
+ 	os_snprintf(cmdBuf, sizeof(cmdBuf), "uci set wireless.%s.hidden=%d", ifname, hidden_ssid);
+ 	system(cmdBuf);

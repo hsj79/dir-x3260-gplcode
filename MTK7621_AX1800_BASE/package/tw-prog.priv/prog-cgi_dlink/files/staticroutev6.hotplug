@@ -1,0 +1,58 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+route6_config() {
+    local cfg="$1"
+    local ifname=""
+
+    config_get target "$cfg" target
+    config_get netmask "$cfg" netmask
+    config_get gateway "$cfg" gateway
+    config_get metric "$cfg" metric
+    config_get iface "$cfg" interface
+
+    [ -n "$metric" ] && metric="metric $metric"
+    [ -n "$gateway" ] && gateway="gw $gateway"
+
+    if [ -n "$iface" ]; then
+        ifname=$(uci_get_state network $iface ifname "")
+    else
+        ifname="br-lan"
+    fi
+
+    [ -n "ifname" ] && ifname="dev $ifname"
+
+    route -A inet6 add $target/$netmask $gateway $metric $ifname >/dev/null 
+}
+
+stop_route6() {
+    local cfg="$1"
+    local ifname=""
+
+    config_get target "$cfg" target
+    config_get netmask "$cfg" netmask
+    config_get gateway "$cfg" gateway
+    config_get metric "$cfg" metric
+    config_get iface "$cfg" interface
+
+    [ -n "$metric" ] && metric="metric $metric"
+    [ -n "$gateway" ] && gateway="via $gateway"
+
+    if [ -n "$iface" ]; then
+        ifname=$(uci_get_state network $iface ifname "")
+    else
+        ifname="br-lan"
+    fi
+
+    [ -n "ifname" ] && ifname="dev $ifname"
+
+    ip route del $target/$netmask $gateway $metric $ifname 2>/dev/null 
+}
+
+config_load network
+if [ "$ACTION" = "start" ]; then
+    config_foreach route6_config route6
+elif [ "$ACTION" = "stop" ]; then
+    config_foreach stop_route6 route6
+fi

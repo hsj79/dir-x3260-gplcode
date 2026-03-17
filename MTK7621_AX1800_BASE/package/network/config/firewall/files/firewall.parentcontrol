@@ -1,0 +1,219 @@
+#!/bin/sh
+
+. $IPKG_INSTROOT/lib/functions.sh
+
+
+url=""
+
+append_url(){
+	local cfg="$1"
+	local profilefilternum m n
+
+	config_get profilefilternum $cfg profilefilternum
+	
+	for n in `seq $profilefilternum`
+	do
+		m=`expr $n - 1`
+		config_get url_tmp $cfg "url_"$m
+		echo "url_tmp:"$url_tmp > /dev/console
+		if [ $url"x" == "x" ]
+		then
+			url=$url_tmp
+		else
+			url=$url" "$url_tmp
+		fi
+	done
+}
+parent_rule_add() {
+	local cfg="$1"
+	echo "enter_parent_rule_add" > /dev/console
+	local enabled src_mac url_enable start_time stop_time weekdays IsFullPauseInternet ScheduleTime
+	local mac_addr
+
+	#get enabled
+	config_get enabled $cfg enabled
+	echo $enabled > /dev/console
+	if [ $enabled = "0" ]
+	then
+		return
+	fi
+
+	#get src_mac
+	config_get src_mac $cfg src_mac 
+	echo $src_mac > /dev/console
+
+	for dev_mac in $src_mac
+	do 
+		mac_addr=`echo $dev_mac|sed s/://g`
+		echo $mac_addr > /dev/console
+		url=""
+		#Detects the presence of this device's child chain
+		iptables -w -t filter -C parent_control_forward -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_forward"
+		if [ $? != "0" ]
+		then
+			echo rule_not_exist > /dev/console
+		
+			#create a child chain for this device
+			iptables -w -t filter -N "dev_""$mac_addr""_forward"
+			ip6tables -w -t filter -N "dev_""$mac_addr""_forward"
+			
+			#append this chain to parent control main chain
+			iptables -w -t filter -A parent_control_forward -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_forward"
+			ip6tables -w -t filter -A parent_control_forward -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_forward"
+
+			iptables -w -t filter -A "dev_""$mac_addr""_forward" -p tcp --dport 853 -j DROP
+			ip6tables -w -t filter -A "dev_""$mac_addr""_forward" -p tcp --dport 853 -j DROP
+		
+			#create rule chain for this device
+			iptables -w -t filter -N "dev_""$mac_addr""_fwd_rule"
+			ip6tables -w -t filter -N "dev_""$mac_addr""_fwd_rule"
+
+			#append device rule chain to device's child chain
+			iptables -w -t filter -A "dev_""$mac_addr""_forward" -j "dev_""$mac_addr""_fwd_rule"
+			ip6tables -w -t filter -A "dev_""$mac_addr""_forward" -j "dev_""$mac_addr""_fwd_rule"
+		else
+			echo rule_exit
+		fi
+
+		#Detects the presence of this device's child chain
+		iptables -w -t filter -C parent_control_input -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_input"
+		if [ $? != "0" ]
+		then
+			#append this chain to parent control main chain
+			iptables -w -t filter -N "dev_""$mac_addr""_input"
+			ip6tables -w -t filter -N "dev_""$mac_addr""_input"
+			
+			iptables -w -t filter -A parent_control_input -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_input"
+			ip6tables -w -t filter -A parent_control_input -m mac --mac-source $dev_mac -j "dev_""$mac_addr""_input"
+
+			
+			iptables -w -t filter -A "dev_""$mac_addr""_input" -p tcp --dport 853 -j DROP
+			ip6tables -w -t filter -A "dev_""$mac_addr""_input" -p tcp --dport 853 -j DROP
+		else
+			echo rule_exit
+		fi
+					
+		#get other options
+		config_get url_enable $cfg url_enable 
+
+		#config_list_foreach "$cfg" "url" append_url
+		append_url $cfg
+		config_get IsFullPauseInternet $1 IsFullPauseInternet  
+		config_get ScheduleTime $1 ScheduleTime
+		config_get uuid $1 uuid
+
+		if [ $IsFullPauseInternet = "1" -o "$uuid" = "00000000-0000-0000-0000-000000000000" ]
+		then
+			iptables -w -t filter -A "dev_""$mac_addr""_forward" -j DROP
+			ip6tables -w -t filter -A "dev_""$mac_addr""_forward" -j DROP
+		else
+			#check url is enable
+
+			if [ $url_enable = "1" ]
+			then
+				#drop expected http packet
+				for per_url in $url
+				do
+					#per_url=`echo $per_url|cut -d ' ' -f2`
+					per_url=`echo $per_url| tr '[A-Z]' '[a-z]'`
+					
+					tmp=`echo $per_url | grep http://`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F '//' {'print $2'}`
+					fi
+
+					tmp=`echo $per_url | grep https://`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F '//' {'print $2'}`
+					fi
+					
+					tmp=`echo $per_url | grep /`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F '/' {'print $1'}`
+					fi
+
+					tmp=`echo $per_url | grep ?`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F '?' {'print $1'}`
+					fi
+
+					tmp=`echo $per_url | grep www.`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F 'www.' {'print $2'}`
+					fi
+
+					tmp=`echo $per_url | grep .`
+					if [ $tmp != "" ]
+					then
+						per_url=`echo $per_url | awk -F '.' {'print $1'}`
+					fi
+					
+					iptables -w -t filter -A "dev_""$mac_addr""_forward" -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+					ip6tables -w -t filter -A "dev_""$mac_addr""_forward" -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+					
+					iptables -w -t filter -A "dev_""$mac_addr""_input" -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+					ip6tables -w -t filter -A "dev_""$mac_addr""_input" -p udp --dport 53 -m string --algo bm --string $per_url -j DROP
+					
+					iptables -w -t filter -A "dev_""$mac_addr""_forward" -p tcp --dport 80 -m weburl --contains $per_url -j DROP
+				done
+			fi
+
+			#Has schedule
+	        if [ "$ScheduleTime" != "" ]; then
+	            for sche_unit in $ScheduleTime; do
+	                weekdays=`echo $sche_unit|cut -d ',' -f1`
+	                hour_s=`echo $sche_unit|cut -d ',' -f2`
+	                hour_e=`echo $sche_unit|cut -d ',' -f3`
+					
+					echo "[zqh] sche_unit is $sche_unit" >/dev/console
+					echo "[zqh] weekdays is $weekdays" >/dev/console
+					echo "[zqh] hour_s is $hour_s" >/dev/console
+					echo "[zqh] hour_e is $hour_e" >/dev/console
+
+					iptables -w -t filter -A "dev_""$mac_addr""_fwd_rule" -m time --timestart $hour_s --timestop $hour_e --weekdays $weekdays --kerneltz -j RETURN
+					ip6tables -w -t filter -A "dev_""$mac_addr""_fwd_rule" -m time --timestart $hour_s --timestop $hour_e --weekdays $weekdays --kerneltz -j RETURN
+	            done
+	            
+	            #append default policy to device's child chain
+				iptables -w -t filter -A "dev_""$mac_addr""_fwd_rule" -j DROP
+				ip6tables -w -t filter -A "dev_""$mac_addr""_fwd_rule" -j DROP
+	        fi
+		fi
+	done
+
+
+	
+}
+
+#create parent control main chain
+iptables -w -t filter -N parent_control_forward
+ip6tables -w -t filter -N parent_control_forward
+
+#insert parent control main chain to forwarding_rule chain
+iptables -w -t filter -I forwarding_rule -i br-lan -j parent_control_forward
+ip6tables -w -t filter -I forwarding_rule -i br-lan -j parent_control_forward
+
+D_IsFullPauseInternet=`uci get parentcontrol.default.IsFullPauseInternet`
+if [ $D_IsFullPauseInternet = '1' ];then
+	iptables -w -t filter -A parent_control_forward -j DROP
+	ip6tables -w -t filter -A parent_control_forward -j DROP
+else
+	#create parent control main chain
+	iptables -w -t filter -N parent_control_input
+	ip6tables -w -t filter -N parent_control_input
+	
+	#insert parent control main chain to forwarding_rule chain
+	iptables -w -t filter -I input_lan_rule -j parent_control_input
+	ip6tables -w -t filter -I input_lan_rule -j parent_control_input
+
+	#load parent control config
+	config_load parentcontrol
+
+	#foreach parent_control_rule and add rules
+	config_foreach parent_rule_add parent_control_rule
+fi

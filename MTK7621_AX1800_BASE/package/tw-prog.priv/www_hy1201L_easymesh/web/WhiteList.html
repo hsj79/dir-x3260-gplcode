@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+var WhiteList = [];
+var BfWhiteList = [];
+var G_List_Length=0;
+var ExistIpArray=[];
+var ExistMacArray=[];
+var ExistDnsArray=[];
+var MAX_TABLELIST_NUM=64;//表中最大规则数
+var HNAP = new HNAP_XML();
+var G_OnLoadList="";
+
+var isAddBtnClick=false;//新增规则
+
+function Load_HTML()	
+{	
+	resetRulePOP();
+}
+function CreateAccessTable()
+{
+	if(WhiteList.length>0)
+	{
+		document.getElementById("trnull").style.display="none";
+	}
+	else
+	{
+		document.getElementById("trnull").style.display="";
+	}
+	ClearTable("tablelist",3);
+	var TableList=[];
+	for(var i=0;i<WhiteList.length;i++)
+	{
+		TableList[i]=[];
+		TableList[i].push(i);
+		if(WhiteList[i] == "")
+		{
+			TableList[i].push("&nbsp;");
+		}
+		else
+		{
+			TableList[i].push(WhiteList[i]);
+		}			
+		TableList[i].push("<div class='delimg' onclick='deleteData("+i+")'></div>");
+	}
+	CreateTable("tablelist", TableList);
+}
+
+function GetXML()	
+{	
+	GetResult_1st();
+}
+function GetResult_1st()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetaWiFiSettings");
+		HNAP.SetXMLAsync("GetaWiFiSettings", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetResult_1st");	}	}
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetaWiFiSettingsResponse/GetaWiFiSettingsResult");
+	if (GetResult_2nd == "OK"){
+	
+		var whitedns = result_xml.Get("GetaWiFiSettingsResponse/awifi_whitedns");
+		var whiteip = result_xml.Get("GetaWiFiSettingsResponse/awifi_whiteip");
+		var whitemac = result_xml.Get("GetaWiFiSettingsResponse/awifi_whitemac");
+		var wip=[];
+		var wmac=[];
+		var wdns=[];
+		
+		if(whiteip!="")
+		{
+			wip = whiteip.split(",");
+			for(var i=0;i<wip.length;i++)
+			{
+				WhiteList.push(wip[i]);
+				ExistIpArray.push(wip[i]);
+				BfWhiteList.push(wip[i]);
+			}
+		}
+		if(whitemac!="")
+		{
+			wmac = whitemac.split(",");
+			for(var i=0;i<wmac.length;i++)
+			{
+				WhiteList.push(wmac[i]);
+				ExistMacArray.push(wmac[i]);
+				BfWhiteList.push(wmac[i]);
+			}
+		}
+		if(whitedns!="")
+		{
+			wdns = whitedns.split(",");
+			for(var i=0;i<wdns.length;i++)
+			{
+				WhiteList.push(wdns[i]);
+				ExistDnsArray.push(wdns[i]);
+				BfWhiteList.push(wdns[i]);
+			}
+		}
+		
+		CreateAccessTable();
+
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";		
+	} else {
+
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+
+$(document).ready( function() {
+	document.getElementById("right_content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	MoreContainMiniheight();
+	Load_HTML();
+	GetXML();
+	checkTimeout();
+	document.getElementById("btn_white_empty").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("savebutton").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("cancelbutton").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("savebutton5").value = I18N("j","Commom_Save");//保存
+	$("#option_ip").html(I18N("j","MacFilter_Destination_IP"));
+	$("#option_domain").html(I18N("j","DDNS_Domain_Name"));
+});
+function IschangeFlag()
+{
+		if(WhiteList.length!=0 || BfWhiteList.length!=0)
+		{
+			if(WhiteList!=BfWhiteList)
+			{
+				changeFlag=true;
+			}
+			else
+			{
+				changeFlag=false;
+			}
+		}
+		
+}	
+	
+function AddCancle()
+{
+	document.getElementById("createPop").style.display = "none";
+	isAddBtnClick=false;
+	hideAllErrorInfo();
+	resetRulePOP();
+}
+var edit=-1;
+
+function Add()
+{
+edit=-1;
+isAddBtnClick=true;
+document.getElementById("select_protype").value="ip";
+document.getElementById("white_tpye").value="";
+$("#select_protype").selectbox('detach');
+$("#select_protype").selectbox();
+document.getElementById("createPop").style.display = "";
+	var row_num=WhiteList.length;
+	if(row_num >= MAX_TABLELIST_NUM)
+	{
+		showErr("error_list_num","errorinfo_list_num","Err_aWiFi_MaxNum");
+		document.getElementById("savebutton").disabled=true;
+	}
+}
+
+	
+function closeCreateRulePOP()
+	{
+		resetRulePOP();
+		WhiteList = [];
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			WhiteList.push(ExistIpArray[i]);
+		}
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			WhiteList.push(ExistMacArray[i]);
+		}
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			WhiteList.push(ExistDnsArray[i]);
+		}
+		CreateAccessTable();
+	}
+	
+	function resetRulePOP()
+	{
+		document.getElementById("createPop").style.display = "none";
+		isAddBtnClick=false;	
+	}
+	
+	function  AddList()
+	{
+	  var result=verifyInput();
+	  if(result)
+	  {
+		closeCreateRulePOP();
+		IschangeFlag();
+	  }
+	  
+	}
+	
+	function deleteData(id)
+	{
+		macflag = 0;
+		ipflag = 0;
+		dnsflag = 0;
+		document.getElementById("savebutton").disabled=false;
+		WhiteList.splice(id,1);
+		
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			macflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistMacArray[i] == WhiteList[j])
+				{
+					macflag = 1;
+					break;
+				}
+			}
+			if(macflag == 0)
+				ExistMacArray.splice(i,1);
+		}
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			ipflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistIpArray[i] == WhiteList[j])
+				{
+					ipflag = 1;
+					break;
+				}	
+			}
+			if(ipflag == 0)
+				ExistIpArray.splice(i,1);
+		}
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			dnsflag = 0;
+			for(var j=0;j<WhiteList.length;j++)
+			{
+				if(ExistDnsArray[i] == WhiteList[j])
+				{
+					dnsflag = 1;
+					break;
+				}	
+			}
+			if(dnsflag == 0)
+				ExistDnsArray.splice(i,1);
+		}
+		CreateAccessTable();
+		IschangeFlag();
+	}
+	
+	function SaveData()
+	{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+	}
+	
+	function WhiteEmptyConfirm()
+	{
+		document.getElementById("createPop_White_Save_Err").style.display = "none";
+	}
+	
+function SetXML() {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st();
+}
+function SetResult_1st() {
+	var setIp = "";
+	var setMac = "";
+	var setDns = "";
+
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+	
+		for(var i=0;i<ExistIpArray.length;i++)
+		{
+			setIp = setIp + ExistIpArray[i] + ",";
+		}
+		setIp=setIp.substring(0,setIp.length-1);
+		for(var i=0;i<ExistMacArray.length;i++)
+		{
+			setMac = setMac + ExistMacArray[i] + ",";
+		}
+		setMac=setMac.substring(0,setMac.length-1);
+		for(var i=0;i<ExistDnsArray.length;i++)
+		{
+			setDns = setDns + ExistDnsArray[i] + ",";
+		}
+		setDns=setDns.substring(0,setDns.length-1);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whiteip", setIp);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whitemac", setMac);
+		result_xml.Set("SetaWiFiSettingsWhiteList/awifi_whitedns", setDns);
+		HNAP.SetXMLAsync("SetaWiFiSettingsWhiteList", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) {
+	var SetResult_1st = result_xml.Get("SetaWiFiSettingsWhiteListResponse/SetaWiFiSettingsWhiteListResult");
+	if (SetResult_1st == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_1st == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}	
+function hideAllErrorInfo()
+{
+	$("#error_1").hide();
+	$("#error_list_num").hide();
+}
+function verifyInput()//验证输入有效性
+{
+	hideAllErrorInfo();
+	var whitetype=$("#white_tpye").val();
+	var checkprotype=document.getElementById("select_protype").value;
+
+	if(isAddBtnClick)//新增规则
+	{
+		if(checkprotype == "mac")
+		{
+			var MacResult=checkMacAddr(whitetype);
+			switch(MacResult)
+			{
+				case ERR_MAC_FORMAT:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacFormat"));
+					return false;
+				case ERR_MAC_GROUP:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacGroup"));
+					return false;
+				case ERR_MAC_ZERO:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacZero"));
+					return false;
+				case ERR_MAC_BROAD:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacBroad"));
+					return false;
+				case ERR_MAC_EMPTY:
+					showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacEmpty"));
+					return false;
+			}
+			//MAC地址冲突验证
+			if(($.inArray(whitetype,ExistMacArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1",I18N("j","Err_AdvWlanAccess_MacConflict"));
+				return false;
+			}
+			ExistMacArray.push(whitetype);
+		}	
+		else if(checkprotype == "ip")
+		{
+			if("" == whitetype)
+			{
+				showErr("error_1","errorinfo_1","Err_Network_StaticIPNULL");
+				return false;
+			}
+			if("" != whitetype)
+			{	
+				if(ERR_INPUT_INVALID == checkInputStr(whitetype))
+				{
+					showErr("error_1","errorinfo_1",I18N("j","Err_MacFilter_SrcIpAddrSpace"));
+					return false;
+				}
+				var IPresult=checkIpAddr(whitetype);
+				switch(IPresult)
+				{
+					case ERR_IP_NOTNUMBER:
+					case ERR_IP_FORMAT:
+					case ERR_IP_ALLZERO:
+					case ERR_IP_ALLONE:
+					case ERR_IP_INVALID:
+					case ERR_IP_FIRSTZERO:
+					case ERR_IP_LOOP:
+					case ERR_IP_GROUP:
+						showErr("error_1","errorinfo_1","Err_Network_IpAddrFormat");
+						return false;
+				}
+			}
+			if(($.inArray(whitetype,ExistIpArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_IP_Conflict");
+				return false;
+			}
+			ExistIpArray.push(whitetype);
+		}
+		else if(checkprotype == "dns")
+		{
+			if("" == whitetype)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_Domain_Empty");
+				return false;
+			}
+			if(($.inArray(whitetype,ExistDnsArray))!=-1)
+			{
+				showErr("error_1","errorinfo_1","Err_aWiFi_Domain_Conflict");
+				return false;
+			}
+			ExistDnsArray.push(whitetype);
+		}
+		
+	}
+	return true;
+}
+</script>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container"> 
+				<script>initialLeftMenu();</script>
+				</div>
+				<div id="right_content"  class="pull-left" style="display:none; ">
+					<table border="0"  class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left">
+						<tr>
+							<th><script>I18N("h","Commom_aWiFi_Whitelist");</script></th>
+							</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div id="filtercontent">
+					<div class="description"><span class="inlineblock"><script>I18N("h","aWifi_White_Lists_Tips");</script></span></div>						
+				<table class="clearboth table_list" id="tablelist" align="left" cellpadding="0" cellspacing="0" style="margin-top:64px; ">
+					<tbody>
+					<tr class="tableheader">
+						<td colspan="7">
+							<div style="position:relative;height:100%">
+								<span style="text-align:center;"><script>I18N("h","aWifi_White_Table");</script></span>
+								<div onClick="Add();" class="addbutton"></div>
+							</div>
+						</td>
+					</tr>
+					<tr class="tableheader2">
+						<td style="width:160px; "><script>I18N("h","Commom_Sequence_Number");</script></td>
+						<td style="width:300px; "><script>I18N("h","aWifi_White_Lists_Name");</script></td>
+						<td style="width:136px; "><script>I18N("h","Commom_Operation");</script></td>
+					</tr>
+					<tr id="trnull">
+					<td>&nbsp;</td>
+					<td>&nbsp;</td>
+					<td>&nbsp;</td>
+					</tr>
+				
+				
+				</tbody>
+			
+			
+			</table>					 
+					 <table align="left" style="width:100%; margin-top:32px;" class="clearboth">
+					 <!-- <tr align="center"><td><input type="button" value="保存" id="savebutton5" class="styled_button_s" onClick="SaveDataCheck();"></td></tr> -->
+					 <tr align="center"><td><input type="button" value="" id="savebutton5" class="styled_button_s" onClick="SaveData();"></td></tr>
+					 </table>						
+			</div>
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>  
+   </div>
+	
+	<div style=" display:none;" id="createPop">
+	  <div style="width:628px" class="dialogBox2">
+		<div class="advance_row">
+			<span><script>I18N("h","aWifi_White_Lists_New_Add");</script></span>
+		</div>
+		<div align="center" id="error_list_num" class="errorinfo" style="display:none;">
+			<table>
+				<tbody>
+					<tr>
+						<td><div class="ic-sign ic"></div></td>
+						<td id="errorinfo_list_num"></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+		<table cellspacing="0" border="0" id="tblWhiteList" class="clearboth block" style="margin:0 auto; margin-top:32px; width:428px;">
+		  <tbody>			
+			<tr>
+			  <th>
+				<script>I18N("h","aWifi_White_Lists_Type");</script>
+			  </th>
+			  <td>
+				<select name="select_protype" id="select_protype">
+					<option id="option_ip" value="ip"></option>
+					<option value="mac">MAC</option>
+					<option id="option_domain" value="dns"></option>
+				</select>
+				</td>
+			</tr>			
+			 <tr class="space"> </tr>			
+			<tr>
+			  <th>
+			 &nbsp;
+			  </th>
+			  <td>
+				<input type="text" id="white_tpye" size="32" name="white_tpye" class="styled-text">
+			  </td>
+			</tr>
+			 <tr id="error_1" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td>
+								<div class="ic-sign ic"></div>
+							  </td>
+							  <td id="errorinfo_1"></td>
+							</tr>
+						</tbody>
+					  </table>
+				</td>
+			 </tr>										
+			</tbody>
+		</table>
+		<div align="center" style="margin-top:32px; ">
+		<span>
+			<!-- <input type="button" value="取消" id="cancelbutton" class="styled_button_ss" onClick="AddCancle();"> -->
+			<input type="button" value="" id="cancelbutton" class="styled_button_ss" onClick="AddCancle();">
+		</span>
+		<span style="margin-left:20px; ">
+			<!-- <input type="button" value="确定" id="savebutton" class="styled_button_ss" onClick="AddList();"> -->
+			<input type="button" value="" id="savebutton" class="styled_button_ss" onClick="AddList();">
+		</span>
+		</div>
+	  </div>
+	</div>	
+	<div style=" display:none;" id="createPop_White_Save_Err" class="createPopRecovery">
+		<div class="dialogBoxBackup">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","AdvWlanAccess_Tips");</script><!-- 提示 --></span>
+			</div>
+			<div align="center" style="margin-bottom:34px;margin-top:36px">
+				<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+				<div class="descriptionBackup" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","MacFilter_White_Empty");</script><!-- 当前白名单为空，请至少添加一条规则！ --></div>
+			</div>
+			<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+			<div align="center" style="margin-top:26px;">
+				<!-- <input type="button" value="确认" style="width:280px" class="styled_button_ss" onClick="WhiteEmptyConfirm();"> -->
+				<input type="button" id="btn_white_empty" value="" style="width:280px" class="styled_button_ss" onClick="WhiteEmptyConfirm();">
+			</div>
+		</div>
+	</div>
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>
+

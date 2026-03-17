@@ -1,0 +1,147 @@
+#!/bin/sh
+
+. /lib/functions.sh
+. /lib/config/uci.sh
+. /lib/netifd/netifd-proto.sh
+. /lib/functions/network.sh
+
+setup_dhcp6c() {
+	local old_dnsname="$(uci_get_state dhcp6c state domain_name_servers 2>/dev/console)"
+	local pd_basic=`uci get dhcp6c.basic.pd 2>/dev/null`
+	local domain_servers=`uci get dhcp6c.basic.domain_name_servers 2>/dev/null`
+	
+	[ -n "$new_domain_name_servers" ] && uci_set_state dhcp6c state domain_name_servers "$new_domain_name_servers"
+	[ -n "$new_domain_name" ] && uci_set_state dhcp6c state domain_name "$new_domain_name"                    
+	[ -n "$new_ntp_servers" ] && uci_set_state dhcp6c state ntp_servers "$new_ntp_servers"                    
+	[ -n "$new_sip_servers" ] && uci_set_state dhcp6c state sip_server_address "$new_sip_servers"
+	[ -n "$new_sip_name" ] && uci_set_state dhcp6c state sip_server_domain_name "$new_sip_name"
+	[ -n "$new_nis_servers" ] && uci_set_state dhcp6c state nis_server_address "$new_nis_servers"      
+	[ -n "$new_nis_name" ] && uci_set_state dhcp6c state nis_domain_name "$new_nis_name"            
+	[ -n "$new_nisp_servers" ] && uci_set_state dhcp6c state nisp_server_address "$new_nisp_servers"    
+	[ -n "$new_nisp_name" ] && uci_set_state dhcp6c state nisp_domain_name "$new_nisp_name"          
+	[ -n "$new_bcmcs_servers" ] && uci_set_state dhcp6c state bcmcs_server_address "$new_bcmcs_servers"  
+	[ -n "$new_bcmcs_name" ] && uci_set_state dhcp6c state bcmcs_server_domain_name "$new_bcmcs_name"
+	[ -n "$new_pd_prefix" ] && uci_set_state dhcp6c state new_pd_prefix "$new_pd_prefix"
+	[ -n "$new_pd_plen" ] && uci_set_state dhcp6c state new_pd_plen "$new_pd_plen"
+	[ -n "$new_pd_pltime" ] && uci_set_state dhcp6c state new_pd_pltime "$new_pd_pltime"
+	[ -n "$new_pd_vltime" ] && uci_set_state dhcp6c state new_pd_vltime "$new_pd_vltime"
+	[ -n "$new_aftr_name" ] && uci_set_state dhcp6c state new_aftr_name "$new_aftr_name"
+	[ -n "$new_addr" ] && uci_set_state dhcp6c state new_addr "$new_addr"
+	#echo "***************" > /dev/console
+	#env > /dev/console
+
+	[ "$1" = "renew" ] && [ "$old_dnsname" = "$new_domain_name_servers" ] && {
+		#no need to update dns
+		new_domain_name_servers=""
+	}
+
+	config_load dhcp6c
+	config_get interface basic interface 'wan6'
+	network_get_device  ifname "$interface" || network_get_physdev ifname "$interface"
+	config_get_bool dns_en basic domain_name_servers '0'
+
+	proto_init_update "$ifname" 1
+	proto_set_keep 1
+
+	[ -n "$new_addr" ] &&  proto_add_ipv6_address "${new_addr%?}" "${new_pd_plen%?}"
+
+	[ "$dns_en" -eq 1 ] && {
+		for dns in $new_domain_name_servers; do
+			proto_add_dns_server "$dns"
+		done
+	}
+
+	proto_send_update "$interface"
+	
+	if [ "$pd_basic" == "1" -a "X$new_pd_prefix" == "X" -a "$domain_servers" == "1" ]; then
+		uci set radvd.@rdnss[0].addr=""
+		uci set dhcp6s.basic.rdnss=""
+	else
+		[ "$dns_en" -eq 1 ] && [ "x$new_domain_name_servers" != "x" ] && {
+			#echo "config $new_domain_name_servers" > /dev/console
+			uci_remove radvd @rdnss[0] addr
+			
+			for dns in $new_domain_name_servers; do
+				[ "x$dns" != "x" ] && uci_add_list radvd @rdnss[0] addr "$dns"
+			done
+				
+			uci_set dhcp6s basic rdnss "$new_domain_name_servers"
+		}
+		
+	fi
+
+	config_get_bool pd basic pd '0'
+	[ "$pd" -eq 1 ] && [ "x$new_pd_prefix" != "x" ] && {
+		#echo "config $new_prefix" > /dev/console
+		
+		uci_set radvd @prefix[0] prefix "${new_pd_prefix%?}/64"
+		uci_set radvd @route[0] prefix "${new_pd_prefix%?}/64"
+		
+		uci_set dhcp6s basic prefix "${new_pd_prefix%?}/${new_pd_plen%?}"
+		
+		[ -n "$new_pd_pltime" ] && {
+			uci_set dhcp6s basic pltime "$new_pd_pltime"
+			uci_set radvd @prefix[0] AdvPreferredLifetime "$new_pd_pltime"
+		}
+
+		[ -n "$new_pd_vltime" ] && {
+			uci_set dhcp6s basic vltime "$new_pd_vltime"
+
+			uci_set radvd @prefix[0] AdvValidLifetime "$new_pd_vltime"
+			uci_set radvd @route[0] AdvRouteLifetime "$new_pd_vltime"
+		}
+	}
+	
+	[ -n "x$new_pd_prefix" ] &&{
+		ip -6 route add ${new_pd_prefix%?}/${new_pd_plen%?} dev lo hoplimit 1
+	}
+
+	config_load "network"
+	config_get proto $interface proto
+	config_get ipv6address $interface ipv6address
+	[ "$proto" == "pppoe" ] && [ "x$ipv6address" != "x" ] && {
+		ipaddr=`ifconfig br-lan |grep "Scope:Globle" | awk '{print $3}'`
+		ip -6 addr flush scope global dev "$ifname" 2>/dev/null 1>&2
+		ip -6 addr add "$ipv6address" dev "$ifname" 2>/dev/null 1>&2
+	}
+
+	[ -n "$new_aftr_name" ] && {
+		#echo "Get aftr name ${new_aftr_name%?}" > /dev/console
+		export new_aftr_name="${new_aftr_name%?}"
+	}
+
+	uci_commit radvd
+	uci_commit dhcp6s
+
+	ACTION=start /sbin/hotplug-call dhcp6c
+
+	rdisc6 -1 $ifname 2>/dev/null 1>&2 &
+}
+
+teardown_dhcp6c() {
+	uci_revert_state dhcp6c state
+	ACTION=stop /sbin/hotplug-call dhcp6c
+}
+
+init_dhcp6c() {
+	uci_revert_state dhcp6c state
+	uci_set_state dhcp6c state "" dhcp6c_state
+}
+
+case "$state" in
+	REQUEST|SOLICIT)
+		init_dhcp6c
+		setup_dhcp6c new
+	;;
+	RENEW|REBIND|INFOREQ)
+		setup_dhcp6c renew
+	;;
+	RELEASE)
+		teardown_dhcp6c
+	;;
+	*)
+		teardown_dhcp6c
+	;;
+esac
+
+exit 0

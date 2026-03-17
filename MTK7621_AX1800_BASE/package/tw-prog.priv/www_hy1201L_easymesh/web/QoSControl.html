@@ -1,0 +1,2881 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+var DebugMode=0;
+var HNAP = new HNAP_XML();
+var Qos_enable="";
+var Qos_upSpeed="";
+var Qos_downSpeed="";
+var Qos_mode="";
+var speed_type="";
+var Qos_type="";
+var G_Device_list=[];
+var G_Qos_Highest_Rule=[];
+var G_Medium_Rule=[];
+var G_Low_Rule=[];
+var B_G_Qos_Highest_Rule="";
+var B_G_Medium_Rule="";
+var B_G_Low_Rule="";
+var speedtest_bw_upstream="50";
+var speedtest_bw_downstream="50";
+var B_G_Bylimit_Rule=[];
+var G_Bylimit_Rule=[];
+var G_Device_On_Offline=[];//包含在线离线的终端
+var Select_Mac_Value="";//保存选择的MAC
+var ExistMacArray=[];//保存已有的MAC
+var MAX_TABLELIST_NUM=16;//最多允许添加的数目
+var G_Left_Min_Upload = 1024;//剩余带宽
+var G_Left_Max_Upload = 1024;
+var G_Left_Min_Download = 2048;
+var G_Left_Max_Download = 2048;
+var G_Left_Class_Name = "left";
+var MAX_BYLIMIT_INPUT = 1000*1024;//最大上行总带宽
+var Left_Min_Upload_Default = 50;//当剩余带宽为0时，left队列设置的默认值
+var Left_Max_Upload_Default = 50;
+var Left_Min_Download_Default = 100;
+var Left_Max_Download_Default = 100;
+$(document).ready( function() {
+	document.getElementById("content").style.display="none";
+	document.getElementById("CreateOnloadMessage").style.display="";
+	basiccontainerminiheigh();
+	GetXML();
+	checkTimeout();
+	
+	document.getElementById("btn_auto_speed").value = I18N("j","QoS_Auto_SpeedTest");//重新测速
+	document.getElementById("btn_manual_speed").value = I18N("j","QoS_Manual_Speed_Test");//手工修改
+	document.getElementById("btn_modify_cancel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_modify_confirm").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("btn_fail_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("btn_zero_confirm").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("qos_app_save_button").value = I18N("j","Commom_Save");
+	document.getElementById("btn_save").value = I18N("j","Commom_Save");
+	document.getElementById("ConfirmPOPHighest").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("ConfirmPOPMedium").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("ConfirmPOPLow").value = I18N("j","Commom_Confirm");//确认
+	document.getElementById("cancelbutton").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_speedtest_calcel").value = I18N("j","Commom_Cancel");//取消
+	document.getElementById("btn_speedtest_apply").value = I18N("j","Commom_Apply");//确定
+	document.getElementById("bylimtsavebutton").value = I18N("j","Commom_Save");//保存
+	document.getElementById("btn_bylimit_cancel").value = I18N("j","Commom_Cancel");//取消
+	$("#option_manual").html(I18N("j","AdvWlanAccess_Manual_MAC"));//手动输入MAC地址
+});
+
+function GetXML()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetSmartQoSSettings");
+		result_xml.Set("GetMultipleHNAPs/GetStationSettings");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml){  GetQoSInfoResult_2nd(xml);});
+	} 
+	else
+	{	
+		if (DebugMode == 1)	
+		{	
+			alert("[!!GetSmartQoSInfoXML Error!!] Function: GetSmartQoSInfoXML");	
+		}	
+	}
+}
+
+function GetQoSInfoResult_2nd(result_xml)
+{
+	var GetQoSInfoResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/GetSmartQoSSettingsResult");
+	if (GetQoSInfoResult_2nd == "OK")
+	{
+		
+		var wire_sta_list = result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wire_sta_list");
+		var wireless_sta_2g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_list");
+		var wireless_sta_5g_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_list");
+		var wireless_sta_5g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_5g_guest_list");
+		var wireless_sta_2g_guest_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/wireless_sta_2g_guest_list");
+		var offline_sta_list= result_xml.Get("GetMultipleHNAPsResponse/GetStationSettingsResponse/offline_sta_list");
+		
+		Qos_type = result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_type");
+		Qos_mode= result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_mode");
+		Qos_enable = result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_enable");
+		Qos_upSpeed = toDecimal(result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_upstream_shapingrate"));//转成Mb/s
+		Qos_downSpeed = toDecimal(result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_downstream_shapingrate"));//转成Mb/s
+		var Qos_Highest_Rule=result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_priority_devices");
+		var Medium_Rule=result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_express_devices");
+		var Low_Rule=result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_normal_devices");
+		var ByLimit_Rule=result_xml.Get("GetMultipleHNAPsResponse/GetSmartQoSSettingsResponse/smartqos_bylimit_devices");
+
+		 B_G_Qos_Highest_Rule=Qos_Highest_Rule;
+		 B_G_Medium_Rule=Medium_Rule;
+		 B_G_Low_Rule=Low_Rule;
+		
+		var wirelisttem=[];
+		if(wire_sta_list!="")
+		{
+			wirelisttem=wire_sta_list.split(";");
+		}
+		
+		var total=0;
+		for(var i=0;i<wirelisttem.length;i++)
+		{
+			G_Device_list.push(wirelisttem[i].split(","));	
+		}
+		
+		
+		var wlan2glisttem=[];
+		if(wireless_sta_2g_list!="")
+		{
+			wlan2glisttem=wireless_sta_2g_list.split(";");
+		}
+		
+
+		for(var i=0;i<wlan2glisttem.length;i++)
+		{
+			G_Device_list.push(wlan2glisttem[i].split(","));	
+		}
+		
+		var wlan5glisttem=[];
+		if(wireless_sta_5g_list!="")
+		{
+			wlan5glisttem=wireless_sta_5g_list.split(";");
+		}
+		
+
+		for(var i=0;i<wlan5glisttem.length;i++)
+		{
+			G_Device_list.push(wlan5glisttem[i].split(","));	
+		}
+		
+		var wireless_sta_2g_guest_list_tem=[];
+		 if(wireless_sta_2g_guest_list!="")
+		  {
+			wireless_sta_2g_guest_list_tem=wireless_sta_2g_guest_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_2g_guest_list_tem.length;i++)
+		 {
+			G_Device_list.push(wireless_sta_2g_guest_list_tem[i].split(","));	
+		 }
+		 
+		 var wireless_sta_5g_guest_listtem=[];
+		  if(wireless_sta_5g_guest_list!="")
+		  {
+			wireless_sta_5g_guest_listtem=wireless_sta_5g_guest_list.split(";");
+		  }
+		 for(var i=0;i<wireless_sta_5g_guest_listtem.length;i++)
+		 {
+			G_Device_list.push(wireless_sta_5g_guest_listtem[i].split(","));	
+		 }
+		
+		var offlinelisttem=[];
+		if(offline_sta_list!="")
+		{
+			offlinelisttem=offline_sta_list.split(";");
+		}
+		
+		var offlinelist=[];
+
+		for(var i=0;i<offlinelisttem.length;i++)
+		{
+			offlinelist.push(offlinelisttem[i].split(","));
+
+		}		
+		
+		G_Device_On_Offline = [].concat(G_Device_list, offlinelist);
+		var u = document.getElementById("bylimitmac_select");
+		for(var i=0;i<G_Device_list.length;i++)
+		{
+			u.options.add(new Option(G_Device_list[i][0], G_Device_list[i][0]));
+		}
+		document.getElementById("bylimitmac_select").value="0";
+		$("#bylimitmac_select").selectbox();
+		
+		//var wire_sta_list="12:12:12:12:12,192.168.51.10,111111,2017-02-06 07:03:48,3775,0,null;22:22:22:22:22:22,192.168.51.11,222222,2017-02-06 07:03:48,3775,0,null;66:66:66:66:66,192.168.51.12,333333,2017-02-06 07:03:48,3775,0,null;e0:b9:4d:19:e6:f2,192.168.51.13,444444,2017-02-06 07:03:48,3775,0,null;88:88:88:88:88:88,192.168.51.14,555555,2017-02-06 07:03:48,3775,0,null;e0:b9:4d:19:e6:f2,192.168.51.16,666666,2017-02-06 07:03:48,3775,0,null";
+		
+		var G_Qos_Highest_Rule_Tem=[];
+		var G_Medium_Rule_Tem=[];
+		var G_Low_Rule_Tem=[];
+		var G_Bylimit_Rule_Tem=[];
+		
+		if(Qos_Highest_Rule!="")
+		G_Qos_Highest_Rule_Tem=Qos_Highest_Rule.split(",");
+		if(Medium_Rule!="")
+		G_Medium_Rule_Tem=Medium_Rule.split(",");
+		if(Low_Rule!="")
+		G_Low_Rule_Tem=Low_Rule.split(",");
+		if(ByLimit_Rule!="")
+		G_Bylimit_Rule_Tem=ByLimit_Rule.split(";");
+		for(var i=0;i<G_Bylimit_Rule_Tem.length;i++)
+		{
+			G_Bylimit_Rule.push(G_Bylimit_Rule_Tem[i].split(","));
+			B_G_Bylimit_Rule.push(G_Bylimit_Rule_Tem[i].split(","));
+		}
+		CreateBylimitTable();
+		
+		/*var wirelisttem=[];
+		  if(wire_sta_list!="")
+		  {
+			wirelisttem=wire_sta_list.split(";");
+		   }
+		  
+		for(var i=0;i<wirelisttem.length;i++)
+		{
+			G_Device_list.push(wirelisttem[i].split(","));	
+		}*/
+		
+		for(var j=0;j<G_Qos_Highest_Rule_Tem.length;j++)
+		{
+			var h=0;
+			G_Qos_Highest_Rule[j]=[];
+			for(var k=0;k<G_Device_list.length;k++)
+			{
+				if((G_Qos_Highest_Rule_Tem[j].toLowerCase())==(G_Device_list[k][0].toLowerCase()))
+				{
+					G_Qos_Highest_Rule[j].push(G_Device_list[k][0]);
+					G_Qos_Highest_Rule[j].push(G_Device_list[k][1]);
+					G_Qos_Highest_Rule[j].push(G_Device_list[k][2]);
+					 h=1;
+					 break;
+				}
+			  
+			}
+			
+			if(h==0)
+			{
+				for(var q=0;q<offlinelist.length;q++)
+				{
+					if((G_Qos_Highest_Rule_Tem[j].toLowerCase())==(offlinelist[q][0].toLowerCase()))
+					{
+						G_Qos_Highest_Rule[j].push(offlinelist[q][0]);
+						G_Qos_Highest_Rule[j].push(offlinelist[q][1]);
+						G_Qos_Highest_Rule[j].push(offlinelist[q][2]);
+						 h=1;
+						 break;
+					}
+				
+				}
+				
+			}
+			
+			if(h==0)
+			{
+				G_Qos_Highest_Rule[j].push(G_Qos_Highest_Rule_Tem[j]);
+				G_Qos_Highest_Rule[j].push(G_Qos_Highest_Rule_Tem[j]);
+				G_Qos_Highest_Rule[j].push(G_Qos_Highest_Rule_Tem[j]);
+			
+			}
+			
+			
+		}
+
+		for(var j=0;j<G_Medium_Rule_Tem.length;j++)
+		{
+			var m=0;
+			G_Medium_Rule[j]=[];
+			for(var k=0;k<G_Device_list.length;k++)
+			{
+				if((G_Medium_Rule_Tem[j].toLowerCase())== (G_Device_list[k][0].toLowerCase()))
+				{
+					G_Medium_Rule[j].push(G_Device_list[k][0]);
+					G_Medium_Rule[j].push(G_Device_list[k][1]);
+					G_Medium_Rule[j].push(G_Device_list[k][2]);
+					
+					 m=1;
+					 break;
+				}
+			  
+			}
+			
+			if(m==0)
+			{
+				for(var q=0;q<offlinelist.length;q++)
+				{
+					if((G_Medium_Rule_Tem[j].toLowerCase())==(offlinelist[q][0].toLowerCase()))
+					{
+						G_Medium_Rule[j].push(offlinelist[q][0]);
+						G_Medium_Rule[j].push(offlinelist[q][1]);
+						G_Medium_Rule[j].push(offlinelist[q][2]);
+						 m=1;
+						 break;
+					}
+				
+				}
+				
+			}
+			
+			
+			if(m==0)
+			{
+				G_Medium_Rule[j].push(G_Medium_Rule_Tem[j]);
+				G_Medium_Rule[j].push(G_Medium_Rule_Tem[j]);
+				G_Medium_Rule[j].push(G_Medium_Rule_Tem[j]);
+			}
+		}
+		
+		
+		for(var j=0;j<G_Low_Rule_Tem.length;j++)
+		{
+			var l=0;
+			G_Low_Rule[j]=[];
+			for(var k=0;k<G_Device_list.length;k++)
+			{
+				if((G_Low_Rule_Tem[j].toLowerCase())==(G_Device_list[k][0].toLowerCase()))
+				{
+					G_Low_Rule[j].push(G_Device_list[k][0]);
+					G_Low_Rule[j].push(G_Device_list[k][1]);
+					G_Low_Rule[j].push(G_Device_list[k][2]);
+					 l=1;
+					 break;
+				}
+			  
+			}
+			
+			if(l==0)
+			{
+				for(var q=0;q<offlinelist.length;q++)
+				{
+					if((G_Low_Rule_Tem[j].toLowerCase())==(offlinelist[q][0].toLowerCase()))
+					{
+						G_Low_Rule[j].push(offlinelist[q][0]);
+						G_Low_Rule[j].push(offlinelist[q][1]);
+						G_Low_Rule[j].push(offlinelist[q][2]);
+						 l=1;
+						 break;
+					}
+				
+				}
+				
+			}
+			
+			
+			if(l==0)
+			{
+				G_Low_Rule[j].push(G_Low_Rule_Tem[j]);
+				G_Low_Rule[j].push(G_Low_Rule_Tem[j]);
+				G_Low_Rule[j].push(G_Low_Rule_Tem[j]);
+			}
+		}		
+
+		EvaluateHighest();
+		EvaluateMedium();
+		EvaluateLow();
+
+		if("1"==Qos_enable)
+		{
+			//显示所有元素
+			document.getElementById("Qos_statue").className = "checkbox_on";
+			document.getElementById("Qos_checkEnable").checked=true;
+			document.getElementById("QoSContent").style.display = "";
+			//显示速度
+			document.getElementById("upspeed_display").innerHTML=Qos_upSpeed;
+			document.getElementById("downspeed_display").innerHTML=Qos_downSpeed;
+			//显示智能QoS模式
+				switch(Qos_mode)
+				{
+					case "auto":
+						document.getElementById("checkboxQoS0").checked=true;
+						document.getElementById("QoS_Select0").className="QoS_check";
+						document.getElementById("description0").style.display = "";
+						break;
+					case "video":
+						document.getElementById("checkboxQoS1").checked=true;
+						document.getElementById("QoS_Select1").className="QoS_check";
+						document.getElementById("description1").style.display = "";
+						break;
+					case "game":
+						document.getElementById("checkboxQoS2").checked=true;
+						document.getElementById("QoS_Select2").className="QoS_check";
+						document.getElementById("description2").style.display = "";
+						break;
+					case "web":
+						document.getElementById("checkboxQoS3").checked=true;
+						document.getElementById("QoS_Select3").className="QoS_check";
+						document.getElementById("description3").style.display = "";
+						break;		
+				}
+
+		}
+		else if("0"==Qos_enable)
+		{
+			document.getElementById("Qos_statue").className = "checkbox_off";
+			document.getElementById("Qos_checkEnable").checked=false;
+			document.getElementById("QoSContent").style.display ="none";
+		}
+		
+		
+		
+		if(Qos_type=="by_app")
+		{
+		
+			ChangeQosType(1);
+		}
+		else if(Qos_type=="by_limit")
+		{
+			ChangeQosType(2);
+		}
+		else
+		{
+			ChangeQosType(0);
+		
+		}
+		
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";			
+		
+	} 
+	else 
+	{	
+		document.getElementById("content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";			
+		if (DebugMode == 1)
+		{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+function SaveData(tag)
+{
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML(tag);
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+}
+	
+function SetXML(tag) {
+	document.getElementById("CreatePopAlertMessage").style.display = "inline";
+	document.getElementById("waitSettingFinish").style.display = "inline";
+	SetResult_1st(tag);
+}
+function SetResult_1st(tag) {
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{		
+		/*if("autospeed"==speed_type)
+		{
+			result_xml.Set("SpeedTest");
+			HNAP.SetXMLAsync("SpeedTest", result_xml, function(xml)	
+			{	
+				var speedTestResult=xml.Get("SpeedTestResponse/SpeedTestResult");
+				if(speedTestResult == "OK" )
+				{
+					var speedtest_bw_upstream=xml.Get("SpeedTestResponse/speedtest_bw_upstream");
+					var speedtest_bw_downstream=xml.Get("SpeedTestResponse/speedtest_bw_downstream");
+					Qos_upSpeed=speedtest_bw_upstream;
+					Qos_downSpeed=speedtest_bw_downstream;
+				}	
+			});
+		}*/
+		if(document.getElementById("Qos_checkEnable").checked==true){Qos_enable="1";}
+		else{Qos_enable="0";}
+
+		result_xml.Set("SetSmartQoSSettings/smartqos_enable", Qos_enable);
+		result_xml.Set("SetSmartQoSSettings/smartqos_upstream_shapingrate", (Qos_upSpeed*1024).toString());
+		result_xml.Set("SetSmartQoSSettings/smartqos_downstream_shapingrate", (Qos_downSpeed*1024).toString());
+		
+		if(tag==1)
+		{
+		
+			if(document.getElementById("qos_type_device").checked==true)
+			{
+				var highrule="";
+				var mediumrule="";
+				var lowrule="";
+				for(var i=0;i<G_Qos_Highest_Rule.length;i++)
+				{
+					if(i==G_Qos_Highest_Rule.length-1)
+					highrule=G_Qos_Highest_Rule[i][0];
+					else
+					highrule=G_Qos_Highest_Rule[i][0]+",";
+				}
+				
+				for(var i=0;i<G_Medium_Rule.length;i++)
+				{
+					if(i==G_Medium_Rule.length-1)
+					mediumrule+=G_Medium_Rule[i][0];
+					else
+					mediumrule+=G_Medium_Rule[i][0]+",";
+				}
+				
+				for(var i=0;i<G_Low_Rule.length;i++)
+				{
+					if(i==G_Low_Rule.length-1)
+					lowrule+=G_Low_Rule[i][0];
+					else
+					lowrule+=G_Low_Rule[i][0]+",";
+				}
+				
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_device");
+				result_xml.Set("SetSmartQoSSettings/smartqos_priority_devices", highrule);
+				result_xml.Set("SetSmartQoSSettings/smartqos_express_devices", mediumrule);
+				result_xml.Set("SetSmartQoSSettings/smartqos_normal_devices", lowrule);
+			
+			}
+			else if(document.getElementById("qos_type_bylimit").checked==true)
+			{
+				var by_limit_rule_list = "";//格式为mac1,minupload,maxupload,mindownload,maxdownload;left,minupload,maxupload,mindownload,maxdownload
+				var by_limit_defaultclasses = "";//格式为mac1 mac2 left
+				for(var i=0; i<G_Bylimit_Rule.length; i++)
+				{
+					if(i == G_Bylimit_Rule.length-1)
+					{
+						by_limit_rule_list += G_Bylimit_Rule[i][0]+","+G_Bylimit_Rule[i][1]+","+G_Bylimit_Rule[i][2]+","+G_Bylimit_Rule[i][3]+","+G_Bylimit_Rule[i][4];
+						by_limit_defaultclasses += G_Bylimit_Rule[i][0];
+					}
+					else
+					{
+						by_limit_rule_list += G_Bylimit_Rule[i][0]+","+G_Bylimit_Rule[i][1]+","+G_Bylimit_Rule[i][2]+","+G_Bylimit_Rule[i][3]+","+G_Bylimit_Rule[i][4]+";";
+						by_limit_defaultclasses += G_Bylimit_Rule[i][0]+" ";
+					}
+				}
+				if(by_limit_rule_list == "")
+				{
+					by_limit_rule_list = G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+					by_limit_defaultclasses = G_Left_Class_Name;
+				}
+				else
+				{
+					by_limit_rule_list += ";"+G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+					by_limit_defaultclasses += " "+G_Left_Class_Name;
+				}
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_limit");
+				result_xml.Set("SetSmartQoSSettings/smartqos_bylimit_devices", by_limit_rule_list);
+				result_xml.Set("SetSmartQoSSettings/smartqos_default_classes", by_limit_defaultclasses);
+			}
+			else
+			{
+				Qos_mode=checkQosModeType();
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_app");
+				result_xml.Set("SetSmartQoSSettings/smartqos_mode", Qos_mode);
+			}
+		}
+		else
+		{
+			if(Qos_type=="by_device")
+			{
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_device");
+				result_xml.Set("SetSmartQoSSettings/smartqos_priority_devices", B_G_Qos_Highest_Rule);
+				result_xml.Set("SetSmartQoSSettings/smartqos_express_devices", B_G_Medium_Rule);
+				result_xml.Set("SetSmartQoSSettings/smartqos_normal_devices", B_G_Low_Rule);
+			
+			}
+			else if(Qos_type=="by_limit")
+			{
+				var by_limit_rule_list = "";//格式为mac1,minupload,maxupload,mindownload,maxdownload;left,minupload,maxupload,mindownload,maxdownload
+				var by_limit_defaultclasses = "";//格式为mac1 mac2 left
+				for(var i=0; i<B_G_Bylimit_Rule.length; i++)
+				{
+					if(i == B_G_Bylimit_Rule.length-1)
+					{
+						by_limit_rule_list += B_G_Bylimit_Rule[i][0]+","+B_G_Bylimit_Rule[i][1]+","+B_G_Bylimit_Rule[i][2]+","+B_G_Bylimit_Rule[i][3]+","+B_G_Bylimit_Rule[i][4];
+						by_limit_defaultclasses += B_G_Bylimit_Rule[i][0];
+					}
+					else
+					{
+						by_limit_rule_list += B_G_Bylimit_Rule[i][0]+","+B_G_Bylimit_Rule[i][1]+","+B_G_Bylimit_Rule[i][2]+","+B_G_Bylimit_Rule[i][3]+","+B_G_Bylimit_Rule[i][4]+";";
+						by_limit_defaultclasses += B_G_Bylimit_Rule[i][0]+" ";
+					}
+				}
+				if(by_limit_rule_list == "")
+				{
+					by_limit_rule_list = G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+					by_limit_defaultclasses = G_Left_Class_Name;
+				}
+				else
+				{
+					by_limit_rule_list += ";"+G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+					by_limit_defaultclasses += " "+G_Left_Class_Name;
+				}
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_limit");
+				result_xml.Set("SetSmartQoSSettings/smartqos_bylimit_devices", by_limit_rule_list);
+				result_xml.Set("SetSmartQoSSettings/smartqos_default_classes", by_limit_defaultclasses);
+			}
+			else
+			{
+				Qos_mode=checkQosModeType();
+				result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_app");
+				result_xml.Set("SetSmartQoSSettings/smartqos_mode", Qos_mode);
+			}
+		
+		}
+		HNAP.SetXMLAsync("SetSmartQoSSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	}
+	else 
+	{	
+		if (DebugMode == 1)
+		{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml) 
+{
+	var SetResult_1st = result_xml.Get("SetSmartQoSSettingsResponse/SetSmartQoSSettingsResult");
+	if (SetResult_1st == "OK") 
+	{
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	else 
+	{
+		if (DebugMode == 1)
+		{	
+			alert("[!!SetXML Error!!] Function: SetResult_2nd");
+			window.location.reload();
+		}
+	}
+	
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+
+function hideAllErrorInfo()
+{
+	document.getElementById("error_1").style.display = "none"; 
+	document.getElementById("error_2").style.display = "none"; 
+}
+function verifySpeedInput()
+{
+	hideAllErrorInfo();
+	var upspeedValue=$("#upSpeed_Manual").val();
+	var downspeedValue=$("#downSpeed_Manual").val();
+
+	var resultup=verifyQosInput(upspeedValue,0.01,1000);
+	switch(resultup)
+	{
+		case ERR_INPUT_EMPTY:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedEmpty"));
+			return false;
+		case ERR_INPUT_INVALID:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedSpace"));
+			return false;
+		case ERR_QoS_FIRSTZERO:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedFirstZero"));
+			return false;
+		case ERR_QoS_FORMAT:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedFormat"));
+			return false;
+		case ERR_QoS_OUTSMALL:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedSmallRange"));
+			return false;
+		case ERR_QoS_OUTLARGE:
+			showErr("error_1","errorinfo_1",I18N("j","Err_QoScontrol_UpSpeedLargeRange"));
+			return false;
+		default:
+			break;
+	}
+	
+	var resultdown=verifyQosInput(downspeedValue,0.01,1000);
+	switch(resultdown)
+	{
+		case ERR_INPUT_EMPTY:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedEmpty"));
+			return false;
+		case ERR_INPUT_INVALID:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedSpace"));
+			return false;
+		case ERR_QoS_FIRSTZERO:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedFirstZero"));
+			return false;
+		case ERR_QoS_FORMAT:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedFormat"));
+			return false;
+		case ERR_QoS_OUTSMALL:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedSmallRange"));
+			return false;
+		case ERR_QoS_OUTLARGE:
+			showErr("error_2","errorinfo_2",I18N("j","Err_QoScontrol_DownSpeedLargeRange"));
+			return false;
+		default:
+			break;
+	}
+	return true;
+}
+
+function checkQosModeType()//获取智能Qos的点击模式
+{
+	var type=Qos_mode;
+	for(var i=0;i<4;i++)
+	{
+		var checkboxQosId="checkboxQoS"+i;
+		if(document.getElementById(checkboxQosId).checked==true)
+		{
+			if(0==i){type="auto";}
+			else if(1==i){type="video";}
+			else if(2==i){type="game";}
+			else{type="web";}
+		}
+	}
+	return type;
+}
+
+function GetConnectionXML()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		//result_xml.Set("GetNetworkConnectStatus");
+		result_xml.Set("GetMultipleHNAPs/GetSysStatus");
+		result_xml.Set("GetMultipleHNAPs/GetConnectStatusRealtime");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)
+		{  
+			GetConnectionResult_2nd(xml);
+		});
+	} 
+	else
+	{	
+		if (DebugMode == 1)	
+		{	
+			alert("[!!GetConnectionXML Error!!] Function: GetConnectionXML");	
+		}	
+	}
+}
+
+function GetConnectionResult_2nd(result_xml)
+{
+	var GetConnectionResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetConnectionResult_2nd == "OK")
+	{
+		var isConnected = result_xml.Get("GetMultipleHNAPsResponse/GetConnectStatusRealtimeResponse/wan_connect_status");
+		var wanip = result_xml.Get("GetMultipleHNAPsResponse/GetSysStatusResponse/wan_wan(0)_ipaddr");
+		if(isConnected==0 || ""==wanip)
+		{
+			document.getElementById("CreatePopAlertMessage2").style.display = "inline";
+			document.getElementById("SpeedTestRunning").style.display = "none";
+			document.getElementById("SpeedTestFailed").style.display = "block";
+			//alert(document.getElementById("SpeedTestFailed").offsetHeight);
+		}
+		else
+		{
+			var result_xml = new StringDoc();
+			if (result_xml != null) {
+				document.getElementById("CreatePopAlertMessage2").style.display = "inline";
+				document.getElementById("SpeedTestRunning").style.display = "block";
+				document.getElementById("SpeedTestFailed").style.display = "none";
+				result_xml.Set("SpeedTest");
+				HNAP.SetXMLAsync("SpeedTest", result_xml, function(xml)
+				{	
+					var speedTestResult=xml.Get("SpeedTestResponse/SpeedTestResult");
+					if(speedTestResult == "OK" )
+					{
+						speedtest_bw_upstream=xml.Get("SpeedTestResponse/speedtest_bw_upstream");//转成Mb/s
+						speedtest_bw_downstream=xml.Get("SpeedTestResponse/speedtest_bw_downstream");//转成Mb/s
+						//Qos_upSpeed=speedtest_bw_upstream;
+						//Qos_downSpeed=speedtest_bw_downstream;
+						//SetResult_1st();
+						if("0"==speedtest_bw_upstream || "0"==speedtest_bw_downstream)
+						{
+							document.getElementById("SpeedTestRunning").style.display = "none";
+							document.getElementById("SpeedTestFailedZero").style.display = "block";
+							return false;
+						}
+						else
+						{
+							document.getElementById("upspeed_display_pop").innerHTML = toDecimal(speedtest_bw_upstream);
+							document.getElementById("downspeed_display_pop").innerHTML = toDecimal(speedtest_bw_downstream);
+							document.getElementById("CreatePopAlertMessage2").style.display="none";//正在测速窗口
+							document.getElementById("createPop_SpeedTest_Result").style.display="";//测速完成的提示窗口
+						}
+					}	
+				});
+			}
+		}
+	} 
+	else 
+	{	
+		if (DebugMode == 1)
+		{	
+			alert("[!!GetXML Error!!] Function: GetConnectionResult_2nd");
+		}
+	}
+}
+
+//测速完成之后弹窗点击确定
+function SpeedTestPopConfirm()
+{
+	$.ajax({
+		cache: false,
+		url: "./js/CheckConnection",
+		timeout: 5000,
+		type: "GET",
+		success: function(data) {
+			document.getElementById("createPop_SpeedTest_Result").style.display="none";
+			document.getElementById("CreatePopAlertMessage").style.display = "inline";
+			document.getElementById("waitSettingFinish").style.display = "inline";
+			SetAutoSpeedResult_1st(speedtest_bw_upstream,speedtest_bw_downstream);
+		},
+		error: function() {
+			document.getElementById("DetectRouterConnection").style.display = "inline";
+		}
+	});
+}
+
+//测速完成之后弹窗点击取消
+function SpeedTestPopCancel()
+{
+	document.getElementById("createPop_SpeedTest_Result").style.display="none";
+}
+
+function SetAutoSpeedResult_1st(upspeed,downspeed)
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null) 
+	{		
+		if(document.getElementById("Qos_checkEnable").checked==true){Qos_enable="1";}
+		else{Qos_enable="0";}
+		Qos_mode=checkQosModeType();
+		result_xml.Set("SetSmartQoSSettings/smartqos_enable", Qos_enable);
+		result_xml.Set("SetSmartQoSSettings/smartqos_upstream_shapingrate", upspeed);
+		result_xml.Set("SetSmartQoSSettings/smartqos_downstream_shapingrate", downspeed);
+
+		if(Qos_type=="by_device")
+		{
+			result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_device");
+			result_xml.Set("SetSmartQoSSettings/smartqos_priority_devices", B_G_Qos_Highest_Rule);
+			result_xml.Set("SetSmartQoSSettings/smartqos_express_devices", B_G_Medium_Rule);
+			result_xml.Set("SetSmartQoSSettings/smartqos_normal_devices", B_G_Low_Rule);
+		
+		}
+		else if(Qos_type=="by_limit")
+		{
+			var by_limit_rule_list = "";//格式为mac1,minupload,maxupload,mindownload,maxdownload;left,minupload,maxupload,mindownload,maxdownload
+			var by_limit_defaultclasses = "";//格式为mac1 mac2 left
+			for(var i=0; i<B_G_Bylimit_Rule.length; i++)
+			{
+				if(i == B_G_Bylimit_Rule.length-1)
+				{
+					by_limit_rule_list += B_G_Bylimit_Rule[i][0]+","+B_G_Bylimit_Rule[i][1]+","+B_G_Bylimit_Rule[i][2]+","+B_G_Bylimit_Rule[i][3]+","+B_G_Bylimit_Rule[i][4];
+					by_limit_defaultclasses += B_G_Bylimit_Rule[i][0];
+				}
+				else
+				{
+					by_limit_rule_list += B_G_Bylimit_Rule[i][0]+","+B_G_Bylimit_Rule[i][1]+","+B_G_Bylimit_Rule[i][2]+","+B_G_Bylimit_Rule[i][3]+","+B_G_Bylimit_Rule[i][4]+";";
+					by_limit_defaultclasses += B_G_Bylimit_Rule[i][0]+" ";
+				}
+			}
+			if(by_limit_rule_list == "")
+			{
+				by_limit_rule_list = G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+				by_limit_defaultclasses = G_Left_Class_Name;
+			}
+			else
+			{
+				by_limit_rule_list += ";"+G_Left_Class_Name+","+G_Left_Min_Upload+","+G_Left_Max_Upload+","+G_Left_Min_Download+","+G_Left_Max_Download;
+				by_limit_defaultclasses += " "+G_Left_Class_Name;
+			}
+			result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_limit");
+			result_xml.Set("SetSmartQoSSettings/smartqos_bylimit_devices", by_limit_rule_list);
+			result_xml.Set("SetSmartQoSSettings/smartqos_default_classes", by_limit_defaultclasses);
+		}
+		else
+		{
+			Qos_mode=checkQosModeType();
+			result_xml.Set("SetSmartQoSSettings/smartqos_type", "by_app");
+			result_xml.Set("SetSmartQoSSettings/smartqos_mode", Qos_mode);
+		}
+		
+		
+		HNAP.SetXMLAsync("SetSmartQoSSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	}
+	else 
+	{	
+		if (DebugMode == 1)
+		{	
+			alert("[!!SetXML Error!!] Function: SetAutoSpeedResult_1st");
+		}	
+	}
+}
+
+function autoSpeedTest()//重新测速
+{
+	//speed_type="autospeed";
+	GetConnectionXML();
+}
+
+function SpeedTestFailed()
+{
+	document.getElementById("CreatePopAlertMessage2").style.display = "none";
+	document.getElementById("SpeedTestRunning").style.display = "none";
+	document.getElementById("SpeedTestFailed").style.display = "none";
+	document.getElementById("SpeedTestFailedZero").style.display = "none";
+	//window.location.href = "QoSControl.html";
+}
+
+function manualSpeedTest()//点击手动测试时弹出框
+{
+	document.getElementById("createPop").style.display = "";
+	document.getElementById("upSpeed_Manual").value=Qos_upSpeed;
+	document.getElementById("downSpeed_Manual").value=Qos_downSpeed;
+}
+
+function modifyCancle()
+{
+	hideAllErrorInfo();
+	document.getElementById("createPop").style.display = "none";
+	document.getElementById("upSpeed_Manual").value="";
+	document.getElementById("downSpeed_Manual").value="";
+	/*
+	document.getElementById("upspeed_display").innerHTML=upSpeed_dis;
+	document.getElementById("downspeed_display").innerHTML=downSpeed_dis;
+	*/
+}
+
+function modifyConfirm()//手动修改点击确定
+{
+	var result =verifySpeedInput();
+	if(result)
+	{
+		
+		Qos_upSpeed=parseFloat(document.getElementById("upSpeed_Manual").value);//手工修改的值
+		Qos_downSpeed=parseFloat(document.getElementById("downSpeed_Manual").value);
+		
+		document.getElementById("upspeed_display").innerHTML=Qos_upSpeed;
+		document.getElementById("downspeed_display").innerHTML=Qos_downSpeed;
+
+		document.getElementById("upSpeed_Manual").value="";
+		document.getElementById("downSpeed_Manual").value="";
+		document.getElementById("createPop").style.display = "none";
+		if(Qos_type == "by_limit")
+		{
+			CreateBylimitTable();//基于限速模式下设置总带宽时，更新列表
+		}
+		SaveData(0);
+	}
+}
+
+function QosTypeChange(num,type)
+{
+	for(var i=0;i<4;i++)
+	{
+		var QoS_SelectId="QoS_Select"+i;
+		var checkboxQoSId="checkboxQoS"+i;
+		var discription="description"+i;
+		if(i==num)
+		{	
+			document.getElementById(checkboxQoSId).checked=true;
+			document.getElementById(QoS_SelectId).className="QoS_check";
+			document.getElementById(discription).style.display = "";
+			
+			
+		}
+		else
+		{
+			document.getElementById(checkboxQoSId).checked=false;
+			document.getElementById(QoS_SelectId).className="QoS_original";
+			document.getElementById(discription).style.display = "none";
+		}
+	}
+	
+}
+
+function SaveDataApp()
+{
+	SaveData(1);
+}
+
+function ChangQosStatus()//点击开启按键
+{
+	
+	var a = document.getElementById("Qos_checkEnable").checked;
+		
+	if(a)
+	{
+		
+		document.getElementById("Qos_statue").className = "checkbox_off";
+		document.getElementById("Qos_checkEnable").checked=false;
+		document.getElementById("QoSContent").style.display = "none";
+	}
+	else
+	{
+		
+		document.getElementById("Qos_statue").className = "checkbox_on";
+		document.getElementById("Qos_checkEnable").checked=true;
+		document.getElementById("QoSContent").style.display = "";
+	}
+	SaveData(0);
+}
+function toDecimal(num)//将Kb/s转成Mb/s，四舍五入，保留两位小数
+{
+	var float_num = parseFloat(num)/1024;
+	return Math.round(float_num*100)/100;
+}
+
+function CreateTableDevice(Node,Value){
+		var Table = document.getElementById(Node);
+		var Tbody = Table.getElementsByTagName('tbody')[0];
+		
+		if(Tbody == null){
+			Tbody = document.createElement('tbody');
+		}
+	
+		for(var i = 0; i < Value.length; i++){
+			var Tr = [];
+			Tr[i]  = document.createElement('tr');
+			
+	
+			if(Value[i] == undefined) continue;
+			for(var j = 0; j < Value[i].length; j++){
+				var Td = [];
+				
+				Td[j]  = document.createElement('td');
+				Td[j].innerHTML = Value[i][j];
+				
+				Td[j].id        = Node + "_" + i.toString() + j.toString();
+				Td[j].style.height= "38px";
+				if(j==0)
+				{
+					Td[j].align = "left";
+					Td[j].style.width= "330px";
+				}
+				if(j==1)
+				{
+					Td[j].style.width= "50px";
+					Td[j].align = "center";
+				}
+				Tr[i].appendChild(Td[j]);
+			}
+			Tbody.appendChild(Tr[i]);
+		}
+		Table.appendChild(Tbody);
+	}
+	
+var G_Highest_List=[];
+	
+function CreateTableListHighest()
+{
+	ClearTable("addqosdeviclist",0);
+	var TableList=[];
+	G_Highest_List=[];
+	for(var i=0;i<G_Device_list.length;i++)
+	{
+		var flag=0;
+
+		for(var j=0;j<G_Qos_Highest_Rule.length;j++)
+		{
+			if(G_Device_list[i][0].toLowerCase() == G_Qos_Highest_Rule[j][0].toLowerCase())
+			{
+				flag=1;
+				break;
+			}
+		}
+		
+		if(flag==0)
+		{
+			for(var j=0;j<G_Medium_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Medium_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+		}
+		
+		if(flag==0)
+		{
+			
+			for(var j=0;j<G_Low_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Low_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+
+		}
+		
+		if(flag==0)
+		{
+			G_Highest_List.push([G_Device_list[i][0],G_Device_list[i][1],G_Device_list[i][2]]);
+		
+		}
+
+	}
+		
+		for(var k=0;k<G_Highest_List.length;k++)
+		{
+			TableList[k]=[];
+			var outstring="<div id='devicelist"+k+"' class='other_checkbox_off' onclick='changStatueHighest("+k+")'><input type='checkbox' style='display:none;' id='list_check"+k+"'></div>"; 
+			TableList[k].push("<div class='devicename_select'>"+G_Highest_List[k][2]+"</div>");
+			TableList[k].push(outstring);
+		}
+
+
+	CreateTableDevice("addqosdeviclist", TableList);
+}
+
+
+
+function changStatueHighest(id)
+{
+	var devicelistid="devicelist"+id;
+	var devicecheboxid="list_check"+id;
+	var num=0;
+	if(document.getElementById(devicecheboxid).checked)
+	{
+	
+		document.getElementById(devicelistid).className = "other_checkbox_off";
+		document.getElementById(devicecheboxid).checked=false;
+		//G_Qos_Highest_Rule.splice(0, 1);
+	}
+	
+	else
+	{
+		for(var i=0;i<G_Highest_List.length;i++)
+		{	
+			var checkid="list_check"+i;
+			if(document.getElementById(checkid).checked)
+			{
+				num++;
+			}
+		}
+		
+		if(num>=1)
+		{
+			shake();
+			return;
+		}
+		document.getElementById(devicelistid).className = "other_checkbox_on";
+		document.getElementById(devicecheboxid).checked=true;
+		//G_Qos_Highest_Rule.push(G_Device_list[id][0]);
+	}
+
+
+}
+
+function Add_QOS_Highest_Rule()
+{
+	CreateTableListHighest();
+	if(G_Highest_List.length==0)
+	{
+		document.getElementById("device_null_tip").style.display="";
+		return ;
+		
+	}
+	document.getElementById("device_null_tip").style.display="none";
+	document.getElementById("addqostips").innerHTML=I18N("j","QoS_Select_Device_High");
+	document.getElementById("PopAddQosRule").style.display="";
+	document.getElementById("ConfirmPOPHighest").style.display="";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("select_tip").style.display="none";
+}
+
+function AddQosCancle()
+{
+	document.getElementById("PopAddQosRule").style.display="none";
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("select_tip").style.display="none";
+}
+
+function closePOPHighest()
+{
+	var checknum=0;
+	
+	for(var i=0;i<G_Highest_List.length;i++)
+	{
+		var checkid="list_check"+i;
+		if(document.getElementById(checkid).checked)
+		{
+			G_Qos_Highest_Rule.push([G_Highest_List[i][0],G_Highest_List[i][1],G_Highest_List[i][2]]);
+			checknum++;
+			break;
+			
+		}
+	}
+	
+	if(checknum==0)
+	{
+		document.getElementById("select_tip").style.display="";
+		return;
+	}
+	EvaluateHighest();
+	document.getElementById("PopAddQosRule").style.display="none";
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("select_tip").style.display="none";
+}
+
+
+function EvaluateHighest()
+{
+	
+	document.getElementById("highest_mac").innerHTML="";
+	document.getElementById("highest_name").innerHTML="";
+	document.getElementById("highest_ip").innerHTML="";
+	if(G_Qos_Highest_Rule.length>0)
+	{
+		document.getElementById("highest_mac").innerHTML=G_Qos_Highest_Rule[0][0];
+		document.getElementById("highest_name").innerHTML=G_Qos_Highest_Rule[0][2];
+		document.getElementById("highest_ip").innerHTML=G_Qos_Highest_Rule[0][1];
+		document.getElementById("add_qos_highest_rule").style.display="none";
+		document.getElementById("del_qos_highest_rule").style.display="";
+	}
+
+}
+
+
+function Del_QOS_Highest_Rule()
+{
+	G_Qos_Highest_Rule=[];
+	document.getElementById("highest_mac").innerHTML="";
+	document.getElementById("highest_name").innerHTML="";
+	document.getElementById("highest_ip").innerHTML="";
+	document.getElementById("add_qos_highest_rule").style.display="";
+	document.getElementById("del_qos_highest_rule").style.display="none";
+	document.getElementById("device_null_tip").style.display="none";
+}
+
+var G_Medium_List=[];
+function CreateTableListMedium()
+{
+	ClearTable("addqosdeviclist",0);
+	var TableList=[];
+	G_Medium_List=[];
+	for(var i=0;i<G_Device_list.length;i++)
+	{
+		var flag=0;
+
+		for(var j=0;j<G_Qos_Highest_Rule.length;j++)
+		{
+			if(G_Device_list[i][0].toLowerCase() == G_Qos_Highest_Rule[j][0].toLowerCase())
+			{
+				flag=1;
+				break;
+			}
+		}
+		
+		if(flag==0)
+		{
+			for(var j=0;j<G_Medium_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Medium_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+		}
+		
+		if(flag==0)
+		{
+			for(var j=0;j<G_Low_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Low_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+		}
+		
+		if(flag==0)
+		{
+			G_Medium_List.push([G_Device_list[i][0],G_Device_list[i][1],G_Device_list[i][2]]);
+		}
+
+	}
+		
+		for(var k=0;k<G_Medium_List.length;k++)
+		{
+			TableList[k]=[];
+			var outstring="<div id='devicelist"+k+"' class='other_checkbox_off' onclick='changStatueMidum("+k+")'><input type='checkbox' style='display:none;' id='list_check"+k+"'></div>"; 
+			TableList[k].push("<div class='devicename_select'>"+G_Medium_List[k][2]+"</div>");
+			TableList[k].push(outstring);
+		}
+
+
+	CreateTableDevice("addqosdeviclist", TableList);
+}
+
+function changStatueMidum(id)
+{
+	var devicelistid="devicelist"+id;
+	var devicecheboxid="list_check"+id;
+	var num=0;
+	if(document.getElementById(devicecheboxid).checked)
+	{
+	
+		document.getElementById(devicelistid).className = "other_checkbox_off";
+		document.getElementById(devicecheboxid).checked=false;
+
+	}
+	
+	else
+	{
+		for(var i=0;i<G_Medium_List.length;i++)
+		{	
+			var checkid="list_check"+i;
+			if(document.getElementById(checkid).checked)
+			{
+				num++;
+				document.getElementById("select_tip").style.display="none";
+			}
+		}
+		
+		var rulenum=G_Medium_Rule.length+num;
+		
+		if(rulenum>=2)
+		{
+			shake();
+			return;
+		}
+		document.getElementById(devicelistid).className = "other_checkbox_on";
+		document.getElementById(devicecheboxid).checked=true;
+
+	}
+
+
+}
+
+function Add_QOS_Medium_Rule(tag)
+{
+
+	CreateTableListMedium();
+	if(G_Medium_List.length==0)
+	{
+		document.getElementById("device_null_tip").style.display="";
+		return ;
+		
+	}
+	document.getElementById("device_null_tip").style.display="none";
+	document.getElementById("addqostips").innerHTML=I18N("j","QoS_Select_Device_Medium");
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("PopAddQosRule").style.display="";
+	document.getElementById("select_tip").style.display="none";
+}
+
+function closePOPMedium()
+{
+	var checknum=0;
+	
+	for(var i=0;i<G_Medium_List.length;i++)
+	{
+		var checkid="list_check"+i;
+		if(document.getElementById(checkid).checked)
+		{
+			G_Medium_Rule.push([G_Medium_List[i][0],G_Medium_List[i][1],G_Medium_List[i][2]]);
+			checknum++;
+		}
+	}
+	
+	if(checknum==0)
+	{
+		document.getElementById("select_tip").style.display="";
+		return;
+	}
+
+	EvaluateMedium();
+	document.getElementById("PopAddQosRule").style.display="none";
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("select_tip").style.display="none";
+}
+
+function Del_QOS_Medium_Rule(id)
+{
+	var name="medium_name"+id;
+	var ipid="medium_ip"+id;
+	var macid="medium_mac"+id;
+	var adddiv="add_qos_medium_rule"+id;
+	var deldiv="del_qos_medium_rule"+id;
+	
+	var macvalue=document.getElementById(macid).innerHTML;
+	for(var i=0;i<G_Medium_Rule.length;i++)
+	{
+		if(macvalue==G_Medium_Rule[i][0])
+		{
+			G_Medium_Rule.splice(i, 1);
+			document.getElementById(name).innerHTML="";
+			document.getElementById(ipid).innerHTML="";
+			document.getElementById(macid).innerHTML="";
+			document.getElementById(adddiv).style.display="";
+			document.getElementById(deldiv).style.display="none";
+			break;
+			
+		}
+	}
+	document.getElementById("device_null_tip").style.display="none";
+}
+
+function EvaluateMedium()
+{
+	for(var p=0;p<2;p++)
+	{
+		var name="medium_name"+p;
+		var ipid="medium_ip"+p;
+		var macid="medium_mac"+p;
+		document.getElementById(name).innerHTML="";
+		document.getElementById(ipid).innerHTML="";
+		document.getElementById(macid).innerHTML="";
+		
+	}
+	for(var t=0;t<G_Medium_Rule.length;t++)
+	{
+		var name="medium_name"+t;
+		var ipid="medium_ip"+t;
+		var macid="medium_mac"+t;
+		var adddiv="add_qos_medium_rule"+t;
+		var deldiv="del_qos_medium_rule"+t;
+		document.getElementById(name).innerHTML=G_Medium_Rule[t][2];
+		document.getElementById(ipid).innerHTML=G_Medium_Rule[t][1];
+		document.getElementById(macid).innerHTML=G_Medium_Rule[t][0];
+		document.getElementById(adddiv).style.display="none";
+		document.getElementById(deldiv).style.display="";
+	
+	}
+
+}
+
+function Add_QOS_Low_Rule(tag)
+{
+	CreateTableListLow();
+	if(G_Low_List.length==0)
+	{
+		document.getElementById("device_null_tip").style.display="";
+		return ;
+		
+	}
+	document.getElementById("device_null_tip").style.display="none";
+	document.getElementById("addqostips").innerHTML=I18N("j","QoS_Select_Device_Low");
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="";
+	document.getElementById("PopAddQosRule").style.display="";
+	document.getElementById("select_tip").style.display="none";
+
+}
+var G_Low_List=[];
+function CreateTableListLow()
+{
+	ClearTable("addqosdeviclist",0);
+	var TableList=[];
+	G_Low_List=[];
+	for(var i=0;i<G_Device_list.length;i++)
+	{
+		var flag=0;
+
+
+		for(var j=0;j<G_Qos_Highest_Rule.length;j++)
+		{
+			if(G_Device_list[i][0].toLowerCase() == G_Qos_Highest_Rule[j][0].toLowerCase())
+			{
+				flag=1;
+				break;
+			}
+		}
+		
+		if(flag==0)
+		{
+			for(var j=0;j<G_Medium_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Medium_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+		}
+		
+		if(flag==0)
+		{
+			for(var j=0;j<G_Low_Rule.length;j++)
+			{
+				if(G_Device_list[i][0].toLowerCase() == G_Low_Rule[j][0].toLowerCase())
+				{
+					flag=1;
+					break;
+				}
+			}
+		}
+		
+		
+		if(flag==0)
+		{
+			G_Low_List.push([G_Device_list[i][0],G_Device_list[i][1],G_Device_list[i][2]]);
+		}
+
+	}
+		
+		for(var k=0;k<G_Low_List.length;k++)
+		{
+			TableList[k]=[];
+			var outstring="<div id='devicelist"+k+"' class='other_checkbox_off' onclick='changStatueLow("+k+")'><input type='checkbox' style='display:none;' id='list_check"+k+"'></div>"; 
+			TableList[k].push("<div class='devicename_select'>"+G_Low_List[k][2]+"</div>");
+			TableList[k].push(outstring);
+		}
+
+
+	CreateTableDevice("addqosdeviclist", TableList);
+
+
+}
+
+function changStatueLow(id)
+{
+	var devicelistid="devicelist"+id;
+	var devicecheboxid="list_check"+id;
+	var num=0;
+	if(document.getElementById(devicecheboxid).checked)
+	{
+	
+		document.getElementById(devicelistid).className = "other_checkbox_off";
+		document.getElementById(devicecheboxid).checked=false;
+
+	}
+	
+	else
+	{
+		for(var i=0;i<G_Low_List.length;i++)
+		{	
+			var checkid="list_check"+i;
+			if(document.getElementById(checkid).checked)
+			{
+				num++;
+				document.getElementById("select_tip").style.display="none";
+			}
+		}
+		
+		var rulenum=G_Low_Rule.length+num;
+		
+		if(rulenum>=8)
+		{
+			shake();
+			return;
+		}
+		document.getElementById(devicelistid).className = "other_checkbox_on";
+		document.getElementById(devicecheboxid).checked=true;
+
+	}
+
+
+}
+
+function closePOPLow()
+{
+	var checknum=0;
+	
+	for(var i=0;i<G_Low_List.length;i++)
+	{
+		var checkid="list_check"+i;
+		if(document.getElementById(checkid).checked)
+		{
+			G_Low_Rule.push([G_Low_List[i][0],G_Low_List[i][1],G_Low_List[i][2]]);
+			checknum++;
+		}
+	}
+	
+	if(checknum==0)
+	{
+		document.getElementById("select_tip").style.display="";
+		return;
+	}
+
+	EvaluateLow();
+	document.getElementById("PopAddQosRule").style.display="none";
+	document.getElementById("ConfirmPOPHighest").style.display="none";
+	document.getElementById("ConfirmPOPMedium").style.display="none";
+	document.getElementById("ConfirmPOPLow").style.display="none";
+	document.getElementById("select_tip").style.display="none";
+}
+
+
+function EvaluateLow()
+{
+	for(var p=0;p<8;p++)
+	{
+		var name="low_name"+p;
+		var ipid="low_ip"+p;
+		var macid="low_mac"+p;
+		document.getElementById(name).innerHTML="";
+		document.getElementById(ipid).innerHTML="";
+		document.getElementById(macid).innerHTML="";
+		
+	}
+
+	for(var t=0;t<G_Low_Rule.length;t++)
+	{
+		var name="low_name"+t;
+		var ipid="low_ip"+t;
+		var macid="low_mac"+t;
+		var adddiv="add_qos_low_rule"+t;
+		var deldiv="del_qos_low_rule"+t;
+		document.getElementById(name).innerHTML=G_Low_Rule[t][2];
+		document.getElementById(ipid).innerHTML=G_Low_Rule[t][1];
+		document.getElementById(macid).innerHTML=G_Low_Rule[t][0];
+		document.getElementById(adddiv).style.display="none";
+		document.getElementById(deldiv).style.display="";
+	
+	}
+}
+
+function Del_QOS_Low_Rule(id)
+{
+	var name="low_name"+id;
+	var ipid="low_ip"+id;
+	var macid="low_mac"+id;
+	var adddiv="add_qos_low_rule"+id;
+	var deldiv="del_qos_low_rule"+id;
+	
+	var macvalue=document.getElementById(macid).innerHTML;
+	for(var i=0;i<G_Low_Rule.length;i++)
+	{
+		if(macvalue==G_Low_Rule[i][0])
+		{
+			G_Low_Rule.splice(i, 1);
+			document.getElementById(name).innerHTML="";
+			document.getElementById(ipid).innerHTML="";
+			document.getElementById(macid).innerHTML="";
+			document.getElementById(adddiv).style.display="";
+			document.getElementById(deldiv).style.display="none";
+			break;
+			
+		}
+	}
+	document.getElementById("device_null_tip").style.display="none";
+}
+function ChangeQosType(tag)
+{
+	if(tag==0)
+	{
+		 document.getElementById("qos_type_device").checked=true;
+		 document.getElementById("qos_type_bylimit").checked=false;
+		 document.getElementById("qos_type_app").checked=false;
+		 document.getElementById("qos_by_device_div").className="controlmodeactive";
+		 document.getElementById("qos_by_limit_div").className="controlmode";
+		 document.getElementById("qos_by_app_div").className="controlmode";
+		 document.getElementById("Qos_app").style.display="none";
+		 document.getElementById("QOS_Limit_RULE").style.display="none";
+		 document.getElementById("QOS_IP_RULE").style.display="";
+	}
+	
+	else if(tag==1)
+	{
+		 document.getElementById("qos_type_device").checked=false;
+		 document.getElementById("qos_type_bylimit").checked=false;
+		 document.getElementById("qos_type_app").checked=true;
+		 document.getElementById("qos_by_device_div").className="controlmode";
+		 document.getElementById("qos_by_limit_div").className="controlmode";
+		 document.getElementById("qos_by_app_div").className="controlmodeactive";
+		 document.getElementById("Qos_app").style.display="";
+		 document.getElementById("QOS_Limit_RULE").style.display="none";
+		 document.getElementById("QOS_IP_RULE").style.display="none";
+	
+	}
+	else
+	{
+		document.getElementById("qos_type_device").checked=false;
+		document.getElementById("qos_type_bylimit").checked=true;
+		document.getElementById("qos_type_app").checked=false;
+		document.getElementById("qos_by_device_div").className="controlmode";
+		document.getElementById("qos_by_limit_div").className="controlmode";//隐藏其他两种类型QoS
+		document.getElementById("qos_by_app_div").className="controlmode";
+		document.getElementById("Qos_app").style.display="none";
+		document.getElementById("QOS_Limit_RULE").style.display="";
+		document.getElementById("QOS_IP_RULE").style.display="none";
+	}
+
+}
+jQuery.fn.shake = function (intShakes /*Amount of shakes*/, intDistance /*Shake distance*/, intDuration /*Time duration*/) {
+     this.each(function () {
+        var jqNode = $(this);
+        jqNode.css({ position: 'relative' });
+        for (var x = 1; x <= intShakes; x++) {
+            jqNode.animate({ left: (intDistance * -1) }, (((intDuration / intShakes) / 4)))
+            .animate({ left: intDistance }, ((intDuration / intShakes) / 2))
+            .animate({ left: 0 }, (((intDuration / intShakes) / 4)));
+        }
+    });
+    return this;
+ }
+
+function SaveDataDevice()
+{
+	SaveData(1);
+
+}
+
+
+function shake(){
+    var $panel = $("#"+"addqostips");
+	 $panel.shake(5, 5, 300);
+}
+
+function GetDeviceHostName(macaddr)
+{
+	var hostname = macaddr;
+	for(var i=0; i<G_Device_On_Offline.length; i++)
+	{
+		if(macaddr.toLowerCase() == G_Device_On_Offline[i][0].toLowerCase())
+		{
+			hostname = G_Device_On_Offline[i][2];
+		}
+	}
+	return hostname;
+}
+
+function CreateBylimitTable()
+{
+	if(G_Bylimit_Rule.length > 0)
+	{
+		document.getElementById("trnull").style.display = "none";
+	}
+	else
+	{
+		document.getElementById("trnull").style.display = "";
+	}
+	ClearTable("qos_bylimit_rule_table", 4);
+	var BylimitTableList = [];
+	ExistMacArray=[];
+	var n = 0;
+	var used_min_upload_total = 0;
+	var used_max_upload_total = 0;
+	var used_min_download_total = 0;
+	var used_max_download_total = 0;
+	for(var i=0; i<G_Bylimit_Rule.length; i++)
+	{
+		BylimitTableList[n] = [];
+		var outstring1 = i+1;
+		var outstring2 = "<div class='subdevicename'>"+GetDeviceHostName(G_Bylimit_Rule[i][0])+"</div>";
+		var outstring3 = G_Bylimit_Rule[i][0];//MAC地址
+		var outstring4 = G_Bylimit_Rule[i][1];//最小上行
+		var outstring5 = G_Bylimit_Rule[i][2];//最大上行
+		var outstring6 = G_Bylimit_Rule[i][3];//最小下行
+		var outstring7 = G_Bylimit_Rule[i][4];//最大下行
+		var outstring8 = "<div class='delimg' onclick='deleteData("+i+")'></div>";
+		
+		BylimitTableList[n].push(outstring1);
+		BylimitTableList[n].push(outstring2);
+		BylimitTableList[n].push(outstring3);
+		BylimitTableList[n].push(outstring4);
+		BylimitTableList[n].push(outstring5);
+		BylimitTableList[n].push(outstring6);
+		BylimitTableList[n].push(outstring7);
+		BylimitTableList[n].push(outstring8);
+		ExistMacArray.push((G_Bylimit_Rule[i][0]).toLowerCase());
+		used_min_upload_total += parseInt(G_Bylimit_Rule[i][1], 10);
+		used_max_upload_total += parseInt(G_Bylimit_Rule[i][2], 10);
+		used_min_download_total += parseInt(G_Bylimit_Rule[i][3], 10);
+		used_max_download_total += parseInt(G_Bylimit_Rule[i][4], 10);
+		n++;
+	}
+	G_Left_Min_Upload = parseInt(Qos_upSpeed*1024 - used_min_upload_total, 10);
+	G_Left_Max_Upload = parseInt(Qos_upSpeed*1024, 10);
+	G_Left_Min_Download = parseInt(Qos_downSpeed*1024 - used_min_download_total, 10);
+	G_Left_Max_Download = parseInt(Qos_downSpeed*1024, 10);
+	
+	//如果left队列中的值为0，即带宽已经被其他队列分配完毕，left队列设置默认值
+	if(G_Left_Min_Upload <= 0)
+	{
+		G_Left_Min_Upload = Left_Min_Upload_Default;
+	}
+	if(G_Left_Max_Upload <= 0)
+	{
+		G_Left_Max_Upload = Left_Max_Upload_Default;
+	}
+	if(G_Left_Min_Download <= 0)
+	{
+		G_Left_Min_Download = Left_Min_Download_Default;
+	}
+	if(G_Left_Max_Download <= 0)
+	{
+		G_Left_Max_Download = Left_Max_Download_Default;
+	}
+	
+	CreateTable("qos_bylimit_rule_table", BylimitTableList);
+}
+
+function closeCreateRulePOP()
+{
+	var type=document.getElementById("bylimitmac_select").value;
+	if(type=="0")
+	{
+		var macaddr = $("#bylimit_macmanual").val();
+		for(var i=0;i<G_Device_On_Offline.length;i++)
+		{
+			if(G_Device_On_Offline[i][0].toLowerCase() == macaddr.toLowerCase())
+			{
+				var devicename = G_Device_On_Offline[i][2];
+				break;
+			}
+		}
+	}
+	else
+	{
+		var macaddr = Select_Mac_Value;
+		var devicename = document.getElementById("bylimit_device_Name").value;
+	}
+	var min_upload_value = document.getElementById("bylimit_min_upload").value;
+	var max_upload_value = document.getElementById("bylimit_max_upload").value;
+	var min_down_value = document.getElementById("bylimit_min_download").value;
+	var max_download_value = document.getElementById("bylimit_max_download").value;
+	
+	//G_Bylimit_Rule.splice(G_Bylimit_Rule.length-1, 1);//先去掉left队列
+	G_Bylimit_Rule.push([macaddr,min_upload_value,max_upload_value,min_down_value,max_download_value]);
+	CreateBylimitTable(G_Bylimit_Rule);
+
+	resetBylimitRulePOP();
+}
+	
+function resetBylimitRulePOP()
+{
+	document.getElementById("createPop_Add_Bylimit").style.display = "none";
+	$("#bylimitmac_select").selectbox('attach');
+}
+
+function AddBylimitRuleList()
+{
+	var inputResult=verifyBylimitInput();
+	if(inputResult)
+	{
+		closeCreateRulePOP();
+	}
+}
+
+function deleteData(id)
+{
+	document.getElementById("bylimtsavebutton").disabled=false;
+	G_Bylimit_Rule.splice(id,1);
+	CreateBylimitTable(G_Bylimit_Rule);
+}
+
+function selectMac()
+{
+	$("#error_bylimt_mac").hide();
+	var type=document.getElementById("bylimitmac_select").value;
+	if(type=="0")
+	{
+		document.getElementById("trmacmanual").style.display="";
+		document.getElementById("bylimit_device_Name").value="";
+		document.getElementById("space2").style.display="";
+		$(".tr_DeviceName").hide();
+	}
+	else
+	{
+		document.getElementById("trmacmanual").style.display="none";
+		document.getElementById("space2").style.display="none";
+		Select_Mac_Value=type;
+		$(".tr_DeviceName").show();
+		for(var i=0;i<G_Device_On_Offline.length;i++)
+		{
+			if(type.toLowerCase() == G_Device_On_Offline[i][0].toLowerCase())
+			{
+				document.getElementById("bylimit_device_Name").value=G_Device_On_Offline[i][2];
+				break;
+			}
+		}
+	}
+}
+function AddBylimitRuleCancle()
+{
+	document.getElementById("createPop_Add_Bylimit").style.display = "none";
+}
+
+function Add()
+{
+	hideAllBlylimitErrorInfo();
+	//点击添加默认为"手动输入MAC地址"
+	document.getElementById("bylimitmac_select").value="0";
+	$("#bylimitmac_select").selectbox('detach');
+	$("#bylimitmac_select").selectbox();
+	document.getElementById("space2").style.display="";
+	document.getElementById("trmacmanual").style.display="";
+	document.getElementById("bylimit_device_Name").value="";
+	document.getElementById("bylimit_min_upload").value="";
+	document.getElementById("bylimit_max_upload").value="";
+	document.getElementById("bylimit_min_download").value="";
+	document.getElementById("bylimit_max_download").value="";
+	$(".tr_DeviceName").hide();
+	document.getElementById("createPop_Add_Bylimit").style.display = "";
+	document.getElementById("bylimit_macmanual").value="";
+	isAddBtnClick=true;
+	document.getElementById("bylimtsavebutton").disabled=false;
+	$("#error_list_num").hide();
+	var row_num=G_Bylimit_Rule.length;
+	if(row_num >= MAX_TABLELIST_NUM)
+	{
+		showErr("error_list_num","errorinfo_list_num",I18N("j","Err_QoScontrol_Limit_ListNumRange"));
+		document.getElementById("bylimtsavebutton").disabled=true;
+	}
+	if(G_Device_list.length !=0 && $(".sbOptions a").length == G_Device_list.length+1)
+	{
+		$(".sbOptions a:gt(0)").each(function(i){//跳过手动输入
+			$(this).attr("href", G_Device_list[i][2]);//修改下拉菜单<a>中href属性
+		});
+	}
+}
+
+function hideAllBlylimitErrorInfo()
+{
+	$("#error_2").hide();
+	$("#error_bylimt_mac").hide();
+	$("#error_bylimt_min_upload").hide();
+	$("#error_bylimt_max_upload").hide();
+	$("#error_bylimt_min_download").hide();
+	$("#error_bylimt_max_download").hide();
+}
+
+function verifyBylimitInput()
+{
+	hideAllBlylimitErrorInfo();
+	var macMannualValue=$("#bylimit_macmanual").val();
+	var mac_select_input="";//当前将添加的mac
+	var mactype=document.getElementById("bylimitmac_select").value;
+	if("0"==mactype)//如果为手动
+	{
+		var MacResult=checkMacAddr(macMannualValue);
+		switch(MacResult)
+		{
+			case ERR_MAC_FORMAT:
+				showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacFormat"));
+				return false;
+			case ERR_MAC_GROUP:
+				showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacGroup"));
+				return false;
+			case ERR_MAC_ZERO:
+				showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacZero"));
+				return false;
+			case ERR_MAC_BROAD:
+				showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacBroad"));
+				return false;
+			case ERR_MAC_EMPTY:
+				showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacEmpty"));
+				return false;
+			default:
+				mac_select_input = macMannualValue;
+				break;
+		}
+	}
+	else
+	{
+		mac_select_input = Select_Mac_Value;
+	}
+	
+	var min_upload_value = document.getElementById("bylimit_min_upload").value;
+	var max_upload_value = document.getElementById("bylimit_max_upload").value;
+	var min_down_value = document.getElementById("bylimit_min_download").value;
+	var max_download_value = document.getElementById("bylimit_max_download").value;
+	
+	//与总带宽检验
+	var used_max_upload = 0;//最大上行总和
+	var used_max_download = 0;//最大下行总和
+	for(var i=0; i<G_Bylimit_Rule.length; i++)
+	{
+		used_max_upload += parseInt(G_Bylimit_Rule[i][2], 10);
+		used_max_download += parseInt(G_Bylimit_Rule[i][4], 10);
+	}
+	used_max_upload += parseInt(max_upload_value, 10);
+	used_max_download += parseInt(max_download_value, 10);
+	
+	//上传速率
+	if(min_upload_value == "")
+	{
+		showErr("error_bylimt_min_upload","errorinfo_bylimt_min_upload",I18N("j","Err_QoScontrol_Limit_Upload_Min_Empty"));
+		return false;
+	}
+	else if(parseInt(min_upload_value, 10) > MAX_BYLIMIT_INPUT)
+	{
+		showErr("error_bylimt_min_upload","errorinfo_bylimt_min_upload",I18N("j","Err_QoScontrol_Limit_Max_System"));
+		return false;
+	}
+	else if(verifyMTU(min_upload_value, 1, MAX_BYLIMIT_INPUT) != CORRECT)
+	{
+		showErr("error_bylimt_min_upload","errorinfo_bylimt_min_upload",I18N("j","Err_QoScontrol_Limit_Upload_Min_Format"));
+		return false;
+	}
+	if(max_upload_value == "")
+	{
+		showErr("error_bylimt_max_upload","errorinfo_bylimt_max_upload",I18N("j","Err_QoScontrol_Limit_Upload_Max_Empty"));
+		return false;
+	}
+	else if(parseInt(max_upload_value, 10) > MAX_BYLIMIT_INPUT)
+	{
+		showErr("error_bylimt_max_upload","errorinfo_bylimt_max_upload",I18N("j","Err_QoScontrol_Limit_Max_System"));
+		return false;
+	}
+	else if(verifyMTU(max_upload_value, 1, MAX_BYLIMIT_INPUT) != CORRECT)
+	{
+		showErr("error_bylimt_max_upload","errorinfo_bylimt_max_upload",I18N("j","Err_QoScontrol_Limit_Upload_Max_Format"));
+		return false;
+	}
+	else if(parseInt(min_upload_value, 10) > parseInt(max_upload_value, 10))
+	{
+		showErr("error_bylimt_max_upload","errorinfo_bylimt_max_upload",I18N("j","Err_QoScontrol_Limit_Upload_Max_Min"));
+		return false;
+	}
+	else if(Qos_upSpeed*1024 - used_max_upload <0)
+	{
+		showErr("error_bylimt_max_upload","errorinfo_bylimt_max_upload",I18N("j","Err_QoScontrol_Limit_Upload_Beyond_Total"));
+		return false;
+	}
+	
+	//下载速率
+	if(min_down_value == "")
+	{
+		showErr("error_bylimt_min_download","errorinfo_bylimt_min_download",I18N("j","Err_QoScontrol_Limit_Download_Min_Empty"));
+		return false;
+	}
+	else if(parseInt(min_down_value, 10) > MAX_BYLIMIT_INPUT)
+	{
+		showErr("error_bylimt_min_download","errorinfo_bylimt_min_download",I18N("j","Err_QoScontrol_Limit_Max_System"));
+		return false;
+	}
+	else if(verifyMTU(min_down_value, 1, MAX_BYLIMIT_INPUT) != CORRECT)
+	{
+		showErr("error_bylimt_min_download","errorinfo_bylimt_min_download",I18N("j","Err_QoScontrol_Limit_Download_Min_Format"));
+		return false;
+	}
+	if(max_download_value == "")
+	{
+		showErr("error_bylimt_max_download","errorinfo_bylimt_max_download",I18N("j","Err_QoScontrol_Limit_Download_Max_Empty"));
+		return false;
+	}
+	else if(parseInt(max_download_value, 10) > MAX_BYLIMIT_INPUT)
+	{
+		showErr("error_bylimt_max_download","errorinfo_bylimt_max_download",I18N("j","Err_QoScontrol_Limit_Max_System"));
+		return false;
+	}
+	else if(verifyMTU(max_download_value, 1, MAX_BYLIMIT_INPUT) != CORRECT)
+	{
+		showErr("error_bylimt_max_download","errorinfo_bylimt_max_download",I18N("j","Err_QoScontrol_Limit_Download_Max_Format"));
+		return false;
+	}
+	else if(parseInt(min_down_value, 10) > parseInt(max_download_value, 10))
+	{
+		showErr("error_bylimt_max_download","errorinfo_bylimt_max_download",I18N("j","Err_QoScontrol_Limit_Download_Max_Min"));
+		return false;
+	}
+	else if(Qos_downSpeed*1024 - used_max_download <0)
+	{
+		showErr("error_bylimt_max_download","errorinfo_bylimt_max_download",I18N("j","Err_QoScontrol_Limit_Download_Beyond_Total"));
+		return false;
+	}
+	
+	//MAC地址冲突验证
+	if(($.inArray(mac_select_input.toLowerCase(),ExistMacArray))!=-1)
+	{
+		showErr("error_bylimt_mac","errorinfo_bylimt_mac",I18N("j","Err_AdvWlanAccess_MacConflict"));
+		return false;
+	}
+
+	ExistMacArray.push(mac_select_input.toLowerCase());
+
+	return true;
+}
+</script>
+<style>
+.add_ip_rule{
+background: url("/image/but_plus.png");
+width:204px;
+height:68px;
+background-repeat: no-repeat;
+cursor:pointer;
+}
+.add_ip_rule:hover{
+background: url("/image/but_plus_pre.png");
+width:204px;
+height:68px;
+background-repeat: no-repeat;
+cursor:pointer;
+
+}
+.activeQoswin{
+    background: #fff;
+    border: 2px solid #fff;
+    margin: 0 auto;
+	padding-top:26px;
+	padding-bottom:54px;
+    position: relative;
+    top: 80px;
+	height:auto;
+	overflow-y:auto;
+	width:524px;
+}
+
+.DeviceListTable{
+width:380px;
+margin:0 auto;
+text-align:left;
+}
+
+.lefttd{
+width:500px;
+text-align:left;
+}
+.ip_rule{
+width:204px;
+border: 1px solid #b2b9c1;
+height:66px;
+background-color:#ffffff;
+position:relative;
+}
+.del_icon{
+    background: url("/image/icon_minus.png");
+    height: 18px;
+    line-height: 18px;
+    width: 18px;
+	background-repeat: no-repeat;
+	position:absolute;
+	top:5px;
+	right:5px;
+	cursor:pointer;
+
+}
+.controlmode{
+width:120px;
+height:40px;
+line-height:40px;
+background-color:#f8f8f8;
+border: 1px solid #d4d8de;
+border-radius: 2px;
+color:#82878d;
+text-align:center;
+border-bottom:none;
+}
+
+.controlmodeactive{
+background:url("image/icon_triangle.png") no-repeat scroll center bottom;
+width:120px;
+height:40px;
+line-height:40px;
+background-color:#3a4046;
+border: 1px solid #3a4046;
+border-radius: 2px;
+color:#ffffff;
+text-align:center;
+border-bottom:none;
+}
+
+.qoscontrolmode{
+color:#3a4046;
+font-size:14px;
+margin-top:24px;
+}
+.QOS_RULE
+{
+	width:100%;
+	height:auto;
+	border: 1px solid #d4d8de;
+	border-radius: 2px;
+}
+.qos_device_name{
+color:#3a4046;
+font-size:14px;
+padding-left:14px;
+text-align:left;
+padding-top:12px;
+}
+.qos_ip_text{
+color:#82878d;
+font-size:14px;
+padding-left:14px;
+text-align:left;
+padding-top:5px;
+}
+
+.qosdevicerule th{
+color:#3a4046;
+font-size:16px;
+text-align:left;
+width:50px;
+}
+
+.advance_row_qos{
+    border-bottom: 1px solid #e9ecf1;
+    color: #3a4046;
+    font-family: "微软雅黑 Bold","微软雅黑";
+    font-size: 16px;
+    font-weight: bold;
+    padding-bottom: 28px;
+    text-align: center;
+	margin-left:26px;
+	margin-right:26px;
+}
+
+.other_checkbox_on{
+    background:url("/image/but_checkbox_pre.png") no-repeat scroll 0 0;
+    height: 18px;
+    line-height: 18px;
+    width: 18px;
+}
+.other_checkbox_off {
+    background:url("/image/but_checkbox.png") no-repeat scroll 0 0;
+    height: 18px;
+    line-height: 18px;
+    width: 18px;
+}
+.devicename_select{
+	width:330px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.devicename_show{
+	width:165px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.tableheader2{
+	height:34px;
+	line-height:34px;
+}
+.tableheader2 td{
+	height:20px;
+	min-height:20px;
+}
+.subdevicename{
+	max-width:215px;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+</style>
+</head>
+<body data-spy="scroll" data-target=".bs-docs-sidebar">
+<!-------------------- Logo menu------------------------->
+<div class="wrapper"> 
+	<div id="header"></div>
+	<div class="clearboth" align="center" id="content" style="display:none; ">
+		<div class="basiccontainer" align="center" id="basiccontent">
+			<div align="left">
+		  	<table border="0" cellpadding="0" cellspacing="0" class="clearboth" align="left">
+				<tr>
+					<td align="left">		 
+					<div class="clearboth headerline" align="left"><script>I18N("h","Commom_QoS_Control");</script><!-- 智能流控 --> </div>
+		            </td>
+					<td style="vertical-align:bottom; " class="tdcheckbox">		
+						<div id="Qos_statue" class="checkbox_off" onclick="ChangQosStatus()">
+							<input type="checkbox" id="Qos_checkEnable" name="Qos_checkEnable">
+						</div>
+					</td>
+					</tr>
+			</table> 
+			</div>
+			<div class="line clearboth"></div>
+			<div class="description clearboth"><script>I18N("h","QoS_Description");</script><!-- 提供基于应用识别技术的智能流量控制。 --></div>
+ 			<div id="QoSContent" style="display:none; padding-top:64px;"> 
+				 <div class="clearboth headerline2" align="left"><script>I18N("h","QoS_Network_Status");</script><!-- 外网带宽状态 --></div>
+				<div class="line"></div>
+				
+				<table class="tableqos clearboth" style="margin-top:36px" align="left">
+					<tr>
+						<td align="left" colspan="2">
+							<span><script>I18N("h","QoS_Up_Speed");</script><!-- 上传速率 --></span>
+							<span id="upspeed_display" style="padding-left:24px; font-size:24px; font-weight:bold;color:#3a4046; "></span>
+							<span >Mb/s</span>
+							<span style="padding-left:128px; "><script>I18N("h","QoS_Down_Speed");</script><!-- 下载速率 --></span>
+							<span id="downspeed_display" style="padding-left:24px; font-size:24px; font-weight:bold; color:#3a4046;"></span>
+							<span >Mb/s</span>						
+						</td>
+					</tr>
+					<tr>
+						<td colspan="2" class="tdbutton">
+							<!-- <span><input type="button" class="styled_button_ss" value="重新测速" onclick="autoSpeedTest()"></span><span style="padding-left:24px; "><input type="button" class="styled_button_ss" value="手工修改" onclick="manualSpeedTest()" ></span> -->
+							<span style="display:none; "><input type="button" class="styled_button_ss" id="btn_auto_speed" value="" onclick="autoSpeedTest()"></span><span><input type="button" class="styled_button_ss" id="btn_manual_speed" value="" onclick="manualSpeedTest()" ></span>
+						</td>
+					</tr>
+				</table>
+				 <div class="clearboth headerline2" align="left" style="padding-top:64px; "><script>I18N("h","QoS_Smart_Distribution");</script><!-- QoS智能分配 --> </div>
+				<div class="line clearboth"></div>
+				<div align="left">
+					<table cellpadding="0" cellspacing="0" align="left" class="qoscontrolmode clearboth">
+						<tr>
+							<td><script>I18N("h","QoS_Control_Mode");</script></td>
+							<td style=" padding-left:18px; display:none;"><div class="controlmodeactive" id="qos_by_device_div"  onClick="ChangeQosType(0);"><span><script>I18N("h","QoS_Control_By_Device");</script></span><input id="qos_type_device" name="qos_type" value="by_device"  type="radio" style="display:none; "></div></td>
+							<td style=" padding-left:12px;"><div class="controlmode" id="qos_by_limit_div" onClick="ChangeQosType(2);"><span><script>I18N("h","QoS_Control_By_Limit");</script></span><input id="qos_type_bylimit" name="qos_type" value="by_app"  type="radio" style="display:none; "></div></td>
+							<td style=" padding-left:12px; display:none;"><div class="controlmode" id="qos_by_app_div" onClick="ChangeQosType(1);"><span><script>I18N("h","QoS_Control_By_App");</script></span><input id="qos_type_app" name="qos_type" value="by_app"  type="radio" style="display:none; "></div></td>
+						</tr>
+					
+					</table>
+				</div>
+				<div id="Qos_app" style="display:none; " class="clearboth QOS_RULE">
+					<div style="margin-top:24px; margin-left:40px; margin-right:40px; padding-bottom:12px;text-align:left; color:#82878d; font-size:14px; border-bottom:1px solid #d4d8de;"><script>I18N("h","QoS_Control_AppDec");</script></div>
+
+					<div class="description clearboth" style="margin-left:40px;">
+						<span id="description0" style="display:none; "><script>I18N("h","QoS_Fair_Description");</script><!-- (上网时，各类应用的优先级是相同的) --></span>
+						<span id="description1" style="display:none; "><script>I18N("h","QoS_Video_Description");</script><!-- (优先保证看视频的网速，高清也流畅) --></span>
+						<span id="description2" style="display:none; "><script>I18N("h","QoS_Game_Description");</script><!-- (优先保证打游戏的网速，不卡顿不掉线) --></span>
+						<span id="description3" style="display:none; "><script>I18N("h","QoS_Web_Description");</script><!-- (优先保证浏览网页的网速，大图秒打开) --></span>
+					</div>
+					<table class="tableqos clearboth" style="margin-top:36px;margin-left:40px;" align="left">
+					<tr>
+							<td>	
+								<div class="QoS_original" id="QoS_Select0" onClick="QosTypeChange(0)">
+								<script>I18N("h","QoS_Fair_Competition");</script><!-- 公平竞争 -->
+								</div>
+								<input type="checkbox" id="checkboxQoS0" style="display:none;">
+							</td>
+							<td>
+								<div class="QoS_original" id="QoS_Select1" onClick="QosTypeChange(1)">
+								<script>I18N("h","QoS_Video_First");</script><!-- 视频优先 -->
+								</div>
+								<input type="checkbox" id="checkboxQoS1" style="display:none;">
+							</td>
+							<td>
+								<div class="QoS_original" id="QoS_Select2" onClick="QosTypeChange(2)">
+								<script>I18N("h","QoS_Game_First");</script><!-- 游戏优先 -->
+								</div>
+								<input type="checkbox" id="checkboxQoS2" style="display:none;">
+							</td>
+							<td>
+								<div class="QoS_original" id="QoS_Select3" onClick="QosTypeChange(3)">
+								<script>I18N("h","QoS_Web_First");</script><!-- 网页优先 -->
+								</div>
+								<input type="checkbox" id="checkboxQoS3" style="display:none;">
+							</td>
+						</tr>
+					</table>
+					<div class="clearboth"> </div>
+				<table align="center" style="width:100%; margin-top:36px; margin-bottom:32px;" class="clearboth">
+				<tr align="center"><td><input type="button" id="qos_app_save_button" value="保存" class="styled_button_s" onClick="SaveDataApp();"></td></tr>
+			 </table>			
+				</div>
+				
+				<div id="QOS_Limit_RULE" class="clearboth QOS_RULE">
+					<div style="margin-top:24px; margin-left:40px; margin-right:40px; padding-bottom:12px;text-align:left; color:#82878d; font-size:14px; border-bottom:1px solid #d4d8de;"><script>I18N("h","QoS_Control_LimitDec");</script></div>
+					<table style="margin-top:12px; margin-left:40px; display:none;" cellpadding="0" cellspacing="0" id="device_max_rule_tip" align="left"  class="clearboth">
+						<tr>
+							<td><img src="image/icon_jingshi.png" height="16" width="16" style="padding-top:4px; "></td>
+							<td style="text-align:left; color:#82878d; padding-left:4px; font-size:12px;"><div><script>I18N("h","Err_QoScontrol_Limit_ListNumRange");</script></div></td>
+						</tr>
+					</table>
+					<table class="table_list clearboth" id="qos_bylimit_rule_table" align="left" cellpadding="0" cellspacing="0" style="margin-top:40px; margin-left:40px;">
+						<tbody>
+							<tr class="tableheader">
+								<td colspan="8">
+									<div style="position:relative;height:100%">
+										<span style="text-align:center;"><script>I18N("h","QoS_Control_Limit_Tablehead");</script></span>
+										<div onClick="Add();" class="addbutton" style="right:32px;"></div>
+									</div>
+								</td>
+							</tr>
+							<tr class="tableheader2">
+								<td rowspan="2" style="width:55px;"><script>I18N("h","Commom_Sequence_Number");</script></td>
+								<td rowspan="2" style="width:230px;"><script>I18N("h","AdvWlanAccess_Device_Name");</script></td>
+								<td rowspan="2" style="width:180px;"><script>I18N("h","MacAuthen_MAC_Address");</script></td>
+								<td colspan="2" style="width:200px;"><script>I18N("h","QoS_Control_Limit_Upload");</script></td>
+								<td colspan="2" style="width:200px;"><script>I18N("h","QoS_Control_Limit_Download");</script></td>
+								<td rowspan="2" style="width:86px;"><script>I18N("h","Commom_Operation");</script></td>
+							</tr>
+							<tr class="tableheader2">
+								<td style="width:100px;"><script>I18N("h","QoS_Control_Limit_Min");</script></td>
+								<td style="width:100px;"><script>I18N("h","QoS_Control_Limit_Max");</script></td>
+								<td style="width:100px;"><script>I18N("h","QoS_Control_Limit_Min");</script></td>
+								<td style="width:100px;"><script>I18N("h","QoS_Control_Limit_Max");</script></td>
+							</tr>
+							<tr id="trnull">
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+								<td>&nbsp;</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="clearboth"></div>
+					<table align="center" style="width:100%; margin-top:36px; margin-bottom:32px;" class="clearboth">
+						<tr align="center"><td><input type="button" value="保存" class="styled_button_s" onClick="SaveDataApp();"></td></tr>
+					</table>
+				</div>
+
+				<div id="QOS_IP_RULE" class="clearboth QOS_RULE">
+				<div style="margin-top:24px; margin-left:40px; margin-right:40px; padding-bottom:12px;text-align:left; color:#82878d; font-size:14px; border-bottom:1px solid #d4d8de;"><script>I18N("h","QoS_Control_DeviceDec");</script></div>
+				<table style="margin-top:12px; margin-left:40px; display:none;" cellpadding="0" cellspacing="0" id="device_null_tip" align="left"  class="clearboth">
+				<tr>
+					<td><img src="image/icon_jingshi.png" height="16" width="16" style="padding-top:4px; "></td>
+					<td style="text-align:left; color:#82878d; padding-left:4px; font-size:12px;"><div><script>I18N("h","Err_QoScontrol_Device_Empty");</script></div></td>
+				</tr>
+			</table>
+				 
+				 <table cellspacing="0" border="0" id="qos_ip_highest_rule" class="clearboth qosdevicerule" style="display:block; margin-left:40px;margin-top:24px;" align="left">
+				 <tbody>
+				 	<tr>
+						<th style="width:50px; text-align: left;"><script>I18N("h","Err_QoS_Priority_High");</script></th>
+						<td>
+							<div class="add_ip_rule" onClick="Add_QOS_Highest_Rule()" id="add_qos_highest_rule"></div>
+							<div class="ip_rule" id="del_qos_highest_rule" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Highest_Rule();"></div>
+								<div class="qos_device_name"><div id="highest_name" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="highest_ip"></span></div>
+								<div id="highest_mac" style="display:none; "></div>
+							</div>
+						</td>
+					</tr>
+					
+				 </tbody>
+				
+				</table>
+
+				 <table cellspacing="0" border="0" id="qos_ip_medium_rule" class="clearboth qosdevicerule" style="display:block; margin-top:34px; margin-left:40px;" align="left">
+				 <tbody>
+				 	<tr>
+						<th><script>I18N("h","Err_QoS_Priority_Medium");</script></th>
+						<td style="width:232px; text-align:left;">
+							<div class="add_ip_rule" onClick="Add_QOS_Medium_Rule(0)" id="add_qos_medium_rule0"></div>
+							<div class="ip_rule" id="del_qos_medium_rule0" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Medium_Rule(0);"></div>
+								<div class="qos_device_name"><div id="medium_name0" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="medium_ip0"></span></div>
+								<div id="medium_mac0" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Medium_Rule(1)" id="add_qos_medium_rule1"></div>
+							<div class="ip_rule" id="del_qos_medium_rule1" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Medium_Rule(1);"></div>
+								<div class="qos_device_name"><div id="medium_name1" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="medium_ip1"></span></div>
+								<div id="medium_mac1" style="display:none; "></div>
+							</div>
+						</td>
+					</tr>
+					
+				 </tbody>
+				
+				</table>
+				
+				
+				 <table cellspacing="0" border="0" id="qos_ip_low_rule" class="clearboth qosdevicerule" style="display:block; margin-top:34px; margin-left:40px; width:978px;" align="left">
+				 <tbody>
+				 	<tr>
+						<th style="width:50px; text-align:left; "><script>I18N("h","Err_QoS_Priority_Low");</script></th>
+						<td style="width:232px; text-align:left;">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(0)" id="add_qos_low_rule0"></div>
+							<div class="ip_rule" id="del_qos_low_rule0" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(0);"></div>
+								<div class="qos_device_name"><div id="low_name0" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip0"></span></div>
+								<div id="low_mac0" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(1)" id="add_qos_low_rule1"></div>
+							<div class="ip_rule" id="del_qos_low_rule1" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(1);"></div>
+								<div class="qos_device_name"><div id="low_name1" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip1"></span></div>
+								<div id="low_mac1" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(2)" id="add_qos_low_rule2"></div>
+							<div class="ip_rule" id="del_qos_low_rule2" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(2);"></div>
+								<div class="qos_device_name"><div id="low_name2" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip2"></span></div>
+								<div id="low_mac2" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(3)" id="add_qos_low_rule3"></div>
+							<div class="ip_rule" id="del_qos_low_rule3" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(3);"></div>
+								<div class="qos_device_name"><div id="low_name3" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip3"></span></div>
+								<div id="low_mac3" style="display:none; "></div>
+							</div>
+						</td>
+					</tr>
+					<tr><td colspan="5" style="height:14px; ">&nbsp;</td></tr>
+					<tr>
+						<th style="width:50px; ">&nbsp;</th>
+						<td style="width:232px; text-align:left;">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(4)" id="add_qos_low_rule4"></div>
+							<div class="ip_rule" id="del_qos_low_rule4" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(4);"></div>
+								<div class="qos_device_name"><div id="low_name4" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip4"></span></div>
+								<div id="low_mac4" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(5)" id="add_qos_low_rule5"></div>
+							<div class="ip_rule" id="del_qos_low_rule5" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(5);"></div>
+								<div class="qos_device_name"><div id="low_name5" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip5"></span></div>
+								<div id="low_mac5" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(6)" id="add_qos_low_rule6"></div>
+							<div class="ip_rule" id="del_qos_low_rule6" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(6);"></div>
+								<div class="qos_device_name"><div id="low_name6" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip6"></span></div>
+								<div id="low_mac6" style="display:none; "></div>
+							</div>
+						</td>
+						<td style="width:232px; text-align:left; ">
+							<div class="add_ip_rule" onClick="Add_QOS_Low_Rule(7)" id="add_qos_low_rule7"></div>
+							<div class="ip_rule" id="del_qos_low_rule7" style="display:none; ">
+								<div class="del_icon" onClick="Del_QOS_Low_Rule(7);"></div>
+								<div class="qos_device_name"><div id="low_name7" class="devicename_show"></div></div>
+								<div class="qos_ip_text"><span>IP:</span><span id="low_ip7"></span></div>
+								<div id="low_mac7" style="display:none; "></div>
+							</div>
+						</td>
+					</tr>
+					
+				 </tbody>
+				
+				</table>
+				<div class="clearboth"> </div>
+				<table align="center" style="width:100%; margin-top:36px; margin-bottom:32px;" class="clearboth">
+				<tr align="center"><td><input type="button" id="btn_save" value="保存" class="styled_button_s" onClick="SaveDataDevice();"></td></tr>
+			 </table>			
+					
+				</div>
+				
+				<div class="clearboth"> </div>
+			</div>
+	</div>
+	</div>
+	
+	<div class="CreateTransparentBg" id="PopAddQosRule" style="display:none; ">
+		<div style="max-height:500px;" class="activeQoswin" id="PopAddParenetcontrol">
+			<div class="advance_row_qos">
+				<span><script>I18N("h","QoS_Select_Device");</script></span>
+			</div>
+			<div align="center" style="margin-top:12px; ">
+			<table>
+				<tr>
+					<td><img src="image/icon_jingshi.png" height="16" width="16" style="padding-top:4px; "></td>
+					<td style="text-align:left; color:#82878d; padding-left:4px; font-size:12px;"><div id="addqostips"><script>I18N("h","QoS_Select_Device_High");</script></div></td>
+				</tr>
+				<tr id="select_tip" style="display:none; ">
+					<td><img src="image/icon_jingshi.png" height="16" width="16" style=""></td>
+					<td style="text-align:left; color:#82878d; padding-left:3px; font-size:12px;"><div><script>I18N("h","QoS_Select_Tip");</script></div></td>
+				</tr>
+			</table>
+		</div>
+			<table id="addqosdeviclist" class="DeviceListTable" cellpadding="0" cellspacing="0" style="margin-top:30px; ">
+				<tbody>
+				</tbody>
+			</table>
+			<div class="clearboth moreline2"  style="margin-top:36px; "></div>
+			<div align="center" style="margin-top:28px;" class="clearboth">
+					<span>
+						<!-- <input type="button" value="取消" id="cancelbutton" class="styled_button_ss" onClick="AddCancle();"> -->
+						<input type="button" value="取消" id="cancelbutton" class="styled_button_ss" onClick="AddQosCancle();">
+					</span>
+					<span style="margin-left:20px; ">
+						<!-- <input type="button" value="确定" id="savebutton" class="styled_button_ss" onClick="closeCreateRulePOP();"> -->
+						<input type="button" value="确定" id="ConfirmPOPHighest" class="styled_button_ss" onClick="closePOPHighest();" style="display:none; ">
+						<input type="button" value="确定" id="ConfirmPOPMedium" class="styled_button_ss" onClick="closePOPMedium();" style="display:none; ">
+						<input type="button" value="确定" id="ConfirmPOPLow" class="styled_button_ss" onClick="closePOPLow();" style="display:none; ">
+					</span>
+			</div>
+	
+		</div>
+	</div>
+	
+	<div style=" display:none;" id="createPop">
+	  <div style="width:500px;top:50%; margin-top:-172px;" class="dialogBox2">
+		<div class="advance_row"><span ><script>I18N("h","QoS_Set_Speed_Value");</script><!-- 手工设置外网带宽 --></span></div>
+		<div class="moredescription" style="margin-left:9px;text-align:justify;"><span><script>I18N("h","QoS_Network_ManualInput_Tips");</script><!-- 温馨提示：若填写的带宽低于实际值，则最大网速会受到限制；若高于实际值，则QoS智能分配规则可能无法生效。如不清楚实际带宽值，请联系宽带运营商。 --></span></div>
+		<table cellspacing="0" border="0" id="tblWlanAccess" class="block" style="width:428px;margin:0 auto; margin-top:32px; ">
+		  <tbody>
+			<tr>
+			  <th><script>I18N("h","QoS_DialogBox_Up");</script><!-- 上传（Mb/s） --></th>
+			  <td>
+				<input type="text" maxlength="7" id="upSpeed_Manual" size="32" name="upSpeed_Manual" class="styled-text">
+			  </td>
+			</tr>
+			<tr id="error_1" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td><div class="ic-sign ic"></div></td>
+								<td id="errorinfo_1" style="line-height:20px;"></td>
+							</tr>
+						</tbody>
+					</table>
+				</td>
+			</tr>			
+			<tr class="space"></tr>			
+			<tr>
+			  <th><script>I18N("h","QoS_DialogBox_Down");</script><!-- 下载（Mb/s） --></th>
+			  <td>
+				<input type="text" maxlength="7" id="downSpeed_Manual" size="32" name="downSpeed_Manual" class="styled-text">
+			  </td>
+			</tr>			
+			<tr id="error_2" style="display:none; ">
+			  	<td>&nbsp;</td>
+			  	<td class="errorinfo">
+					<table>
+						<tbody>
+							<tr>
+								<td><div class="ic-sign ic"></div></td>
+								<td id="errorinfo_2" style="line-height:20px;"></td>
+							</tr>
+						</tbody>
+					</table>
+				</td>
+			 </tr>			
+			<tr class="space"></tr>
+			</tbody>
+		</table>
+		<div align="center" style="margin-top:32px;">
+			<!-- <span><input type="button" value="取消" class="styled_button_ss" onClick="modifyCancle();"></span> -->
+			<span><input type="button" id="btn_modify_cancel" value="" class="styled_button_ss" onClick="modifyCancle();"></span>
+			<span style="margin-left:20px; ">
+				<!-- <input type="button" value="确定" class="styled_button_ss" onClick="modifyConfirm();"> -->
+				<input type="button" id="btn_modify_confirm" value="" class="styled_button_ss" onClick="modifyConfirm();">
+			</span>
+		</div>
+	  </div>
+	</div>	
+ <div class="footer_placeholder"></div> 
+ 
+ <div id="CreatePopAlertMessage2" style="display:none;">
+	<div id="SpeedTestFailed" style="display:none;width:656px;top:50%; margin-top:-145px;padding-left:0px;padding-right:0px;" class="dialogBox2" align="center">
+		<div>
+			<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+			<div class="words" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","QoS_Auto_Speed_Fail");</script><!-- 自动测速失败，请检查网络设置！ --></div>
+		</div>
+		<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+		<div align="center" style="margin-top:26px;">
+			<!-- <input type="button" value="确认" style="width:280px" class="styled_button_ss" onClick="SpeedTestFailed();"> -->
+			<input type="button" id="btn_fail_confirm" value="" style="width:280px" class="styled_button_ss" onClick="SpeedTestFailed();">
+		</div>
+	</div>
+	<div id="SpeedTestFailedZero" style="display:none;width:656px;top:50%; margin-top:-145px;padding-left:0px;padding-right:0px" class="dialogBox2" align="center">
+		<div>
+			<img src="image/icon_peizhi_sb-.png" class="Backup_img">
+			<div class="words" style="margin-bottom:34px;margin-top:26px"><script>I18N("h","QoS_Auto_Speed_Zero");</script><!-- 外网带宽速率为0，请检查外网连通性后重试！ --></div>
+		</div>
+		<div class="advance_rowBackup" style="padding-bottom:0px;margin:0"></div>
+		<div align="center" style="margin-top:26px;">
+			<!-- <input type="button" value="确认" style="width:280px" class="styled_button_ss" onClick="SpeedTestFailed();"> -->
+			<input type="button" id="btn_zero_confirm" value="" style="width:280px" class="styled_button_ss" onClick="SpeedTestFailed();">
+		</div>
+	</div>
+	<div id="SpeedTestRunning" style="display:none;width:656px;top:50%; margin-top:-196px;padding-top:21px;" class="dialogBox2" align="center">
+		<div class="advance_rowBackup" style="font-size:20px;padding-bottom:21px;margin:0px;">
+			<span><script>I18N("h","QoS_Network_Speed");</script><!-- 网络测速 --></span>
+		</div>
+		<div style="margin-top:38px;" align="center">
+			<img src="image/icon_speed.png" style="width:112px;height:112px"/>
+			<div class="words" style="color:#3a4046;margin-bottom:16px;margin-top:14px;">
+				<script>I18N("h","QoS_Auto_Speed_Testing");</script><!-- 正在测速，请稍等...... -->
+			</div>
+			<img src="image/progress-bar.gif" style="width:318px;height:8px;margin-bottom:54px;"/>
+		</div>
+	</div>
+</div>
+	<div style="display:none;" id="createPop_SpeedTest_Result" class="createPopRecovery">
+		<div class="dialogBoxBackup" style="height:auto;top:50%;margin-top:-183px;">
+			<div class="advance_rowBackup">
+				<span><script>I18N("h","QoS_Auto_SpeedTest_Result");</script><!-- 测速结果 --></span>
+			</div>
+			<div class="tableqos" style="text-align:center;margin:50px 0;">
+				<span><script>I18N("h","QoS_Up_Speed");</script><!-- 上传速率 --></span>
+				<span id="upspeed_display_pop" style="padding-left:24px;font-size:24px;font-weight:bold;color:#3a4046;">50</span>
+				<span>Mb/s</span>
+				<span style="padding-left:50px;"><script>I18N("h","QoS_Down_Speed");</script><!-- 下载速率 --></span>
+				<span id="downspeed_display_pop" style="padding-left:24px;font-size:24px;font-weight:bold;color:#3a4046;">50</span>
+				<span>Mb/s</span>
+			</div>
+			<div style="color:#82878d;font-size:14px;"><script>I18N("h","QoS_Auto_SpeedTest_Result_Apply");</script><!-- 是否将当前测速结果应用于QoS智能分配功能？ --></div>
+			<div class="advance_rowBackup" style="margin:0px"></div>
+			<div align="center" style="margin-bottom:48px;margin-top:24px">
+				<input type="button" id="btn_speedtest_calcel" value="取消" class="styled_button_ss" style="margin-left:45px;" onClick="SpeedTestPopCancel();">
+				<input type="button" id="btn_speedtest_apply" value="确定" class="styled_button_ss" style="margin-left:18px;margin-right:45px;" onClick="SpeedTestPopConfirm();">
+			</div>
+		</div>
+	</div>
+	
+	<div style="display:none;" id="createPop_Add_Bylimit" class="createPopRecovery">
+		<div style="width:628px;overflow-y:visible;" class="dialogBox2">
+			<div class="advance_row">
+				<span ><script>I18N("h","QoS_Control_Limit_Rule");</script></span>
+			</div>
+			<div align="center" id="error_list_num" class="errorinfo" style="display:none;">
+				<table>
+					<tbody>
+						<tr>
+							<td><div class="ic-sign ic"></div></td>
+							<td id="errorinfo_list_num"></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div style="line-height:20px;color:#82878d;font-size:14px;margin-top:10px;"><script>I18N("h","QoS_Control_Limit_Input_Tips");</script></div>
+			<table cellspacing="0" border="0" class="block clearboth" style="width:428px; margin:0 auto;margin-top:36px;" align="center">
+				<tbody>
+					<tr class="tr_DeviceName" style="display:none;">
+						<th>
+							<script>I18N("h","AdvWlanAccess_Device_Name");</script><!-- 设备名称 -->
+						</th>
+						<td>
+							<input type="text" maxlength="64" id="bylimit_device_Name" size="32" name="bylimit_device_Name" class="styled-text" readonly="readonly" style="background-color:#f5f6f9;">
+						</td>
+					</tr>
+					<tr class="tr_DeviceName space" style="display:none;"></tr>
+					<tr>
+						<th><script>I18N("h","AdvWlanAccess_MAC_Address");</script><!-- MAC地址 --></th>
+						<td>
+							<select name="bylimitmac_select" id="bylimitmac_select" onChange="selectMac();">
+								<option id="option_manual" value="0"></option>
+							</select>
+						</td>
+					</tr>
+					<tr class="space" id="space2"></tr>
+					<tr id="trmacmanual">
+						<th><script>I18N("h","AdvWlanAccess_Manual_MAC");</script></th>
+						<td>
+							<input type="text" maxlength="17" id="bylimit_macmanual" size="32" name="bylimit_macmanual" class="styled-text">
+						</td>
+					</tr>
+					<tr id="error_bylimt_mac" style="display:none;">
+						<td>&nbsp;</td>
+						<td class="errorinfo">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic"></div></td>
+										<td id="errorinfo_bylimt_mac"></td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					<tr class="space"></tr>
+					<tr>
+						<th><script>I18N("h","QoS_Control_Limit_MinUpInput");</script></th>
+						<td>
+							<input type="text" maxlength="7" id="bylimit_min_upload" size="32" name="bylimit_min_upload" class="styled-text">
+						</td>
+					</tr>
+					<tr id="error_bylimt_min_upload" style="display:none;">
+						<td>&nbsp;</td>
+						<td class="errorinfo">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic"></div></td>
+										<td id="errorinfo_bylimt_min_upload"></td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					<tr class="space"></tr>
+					<tr>
+						<th><script>I18N("h","QoS_Control_Limit_MaxUpInput");</script></th>
+						<td>
+							<input type="text" maxlength="7" id="bylimit_max_upload" size="32" name="bylimit_max_upload" class="styled-text">
+						</td>
+					</tr>
+					<tr id="error_bylimt_max_upload" style="display:none;">
+						<td>&nbsp;</td>
+						<td class="errorinfo">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic"></div></td>
+										<td id="errorinfo_bylimt_max_upload"></td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					<tr class="space"></tr>
+					<tr>
+						<th><script>I18N("h","QoS_Control_Limit_MinDownInput");</script></th>
+						<td>
+							<input type="text" maxlength="7" id="bylimit_min_download" size="32" name="bylimit_min_download" class="styled-text">
+						</td>
+					</tr>
+					<tr id="error_bylimt_min_download" style="display:none;">
+						<td>&nbsp;</td>
+						<td class="errorinfo">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic"></div></td>
+										<td id="errorinfo_bylimt_min_download"></td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+					<tr class="space"></tr>
+					<tr>
+						<th><script>I18N("h","QoS_Control_Limit_MaxDownInput");</script></th>
+						<td>
+							<input type="text" maxlength="7" id="bylimit_max_download" size="32" name="bylimit_max_download" class="styled-text">
+						</td>
+					</tr>
+					<tr id="error_bylimt_max_download" style="display:none;">
+						<td>&nbsp;</td>
+						<td class="errorinfo">
+							<table>
+								<tbody>
+									<tr>
+										<td><div class="ic-sign ic"></div></td>
+										<td id="errorinfo_bylimt_max_download"></td>
+									</tr>
+								</tbody>
+							</table>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+			<div align="center" style="margin-top:32px;">
+				<span>
+					<input type="button" id="btn_bylimit_cancel" value="取消" class="styled_button_ss" onClick="AddBylimitRuleCancle();">
+				</span>
+				<span style="margin-left:20px; ">
+					<input type="button" value="保存" id="bylimtsavebutton" class="styled_button_ss" onClick="AddBylimitRuleList();">
+				</span>
+			</div>
+		</div>
+	</div>
+</div>	
+	<div id="footer"></div>
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+diff -uNr a/src/lease.c b/src/lease.c
+--- a/src/lease.c	2018-03-30 15:40:01.847755500 +0800
++++ b/src/lease.c	2018-03-30 15:12:34.552198100 +0800
+@@ -977,7 +977,7 @@
+ 	    }
+ 	  else
+ 	    {
+-	      if (!new_name || !lease_tmp->hostname || !hostname_isequal(lease_tmp->hostname, new_name) )
++	      //if (!new_name || !lease_tmp->hostname || !hostname_isequal(lease_tmp->hostname, new_name) )
+ 		continue; 
+ 	    }
+ 

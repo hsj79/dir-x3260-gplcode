@@ -1,0 +1,103 @@
+Index: mt7622_mt_wifi/mt_wifi/embedded/common/rt_channel.c
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/common/rt_channel.c
++++ mt7622_mt_wifi/mt_wifi/embedded/common/rt_channel.c
+@@ -453,7 +453,64 @@ COUNTRY_REGION_CH_DESC Country_Region_Ch
+ 
+ UINT16 const Country_Region_GroupNum_5GHZ = sizeof(Country_Region_ChDesc_5GHZ) / sizeof(COUNTRY_REGION_CH_DESC);
+ 
++CH_DESC Country_Region0_ChDesc_6GHZ[] = {
++	{1, 25, CHANNEL_DEFAULT_PROP},
++	{101, 5, CHANNEL_DEFAULT_PROP},
++	{121, 17, CHANNEL_DEFAULT_PROP},
++	{189, 12, CHANNEL_DEFAULT_PROP},
++	{}
++};
+ 
++CH_DESC Country_Region1_ChDesc_6GHZ[] = {
++	{1, 25, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region2_ChDesc_6GHZ[] = {
++	{101, 5, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region3_ChDesc_6GHZ[] = {
++	{121, 17, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region4_ChDesc_6GHZ[] = {
++	{189, 12, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region5_ChDesc_6GHZ[] = {
++	{1, 25, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region6_ChDesc_6GHZ[] = {
++	{1, 25, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++CH_DESC Country_Region7_ChDesc_6GHZ[] = {
++	{1, 25, CHANNEL_DEFAULT_PROP},
++	{101, 3, CHANNEL_DEFAULT_PROP},
++	{}
++};
++
++
++COUNTRY_REGION_CH_DESC Country_Region_ChDesc_6GHZ[] = {
++	{REGION_0_A_BAND_6GHZ, Country_Region0_ChDesc_6GHZ},
++	{REGION_1_A_BAND_6GHZ, Country_Region1_ChDesc_6GHZ},
++	{REGION_2_A_BAND_6GHZ, Country_Region2_ChDesc_6GHZ},
++	{REGION_3_A_BAND_6GHZ, Country_Region3_ChDesc_6GHZ},
++	{REGION_4_A_BAND_6GHZ, Country_Region4_ChDesc_6GHZ},
++	{REGION_5_A_BAND_6GHZ, Country_Region5_ChDesc_6GHZ},
++	{REGION_6_A_BAND_6GHZ, Country_Region6_ChDesc_6GHZ},
++	{REGION_7_A_BAND_6GHZ, Country_Region7_ChDesc_6GHZ},
++	{}
++};
++
++UINT16 const Country_Region_GroupNum_6GHZ = sizeof(Country_Region_ChDesc_6GHZ) / sizeof(COUNTRY_REGION_CH_DESC);
+ 
+ CH_GROUP_DESC Channel_GRP[] = {
+ 	{36, 4},
+Index: mt7622_mt_wifi/mt_wifi/embedded/include/rtmp_def.h
+===================================================================
+--- mt7622_mt_wifi.orig/mt_wifi/embedded/include/rtmp_def.h
++++ mt7622_mt_wifi/mt_wifi/embedded/include/rtmp_def.h
+@@ -1874,8 +1874,29 @@ enum {
+ #define REGION_20_A_BAND                  20
+ #define REGION_21_A_BAND                  21
+ #define REGION_22_A_BAND                  22
++#define REGION_23_A_BAND                  23
++#define REGION_24_A_BAND                  24
++#define REGION_25_A_BAND				  25
++#define REGION_26_A_BAND				  26
++#define REGION_27_A_BAND				  27
++#define REGION_28_A_BAND			 	  28
++#define REGION_29_A_BAND				  29
++#define REGION_30_A_BAND				  30
++#define REGION_31_A_BAND				  31
++#define REGION_32_A_BAND 				  32
++#define REGION_33_A_BAND 				  33
++#define REGION_34_A_BAND				  34
+ #define REGION_MAXIMUM_A_BAND             37
+ 
++#define REGION_0_A_BAND_6GHZ                0
++#define REGION_1_A_BAND_6GHZ                1
++#define REGION_2_A_BAND_6GHZ                2
++#define REGION_3_A_BAND_6GHZ                3
++#define REGION_4_A_BAND_6GHZ                4
++#define REGION_5_A_BAND_6GHZ                5
++#define REGION_6_A_BAND_6GHZ                6
++#define REGION_7_A_BAND_6GHZ                7
++#define REGION_MAXIMUM_A_BAND_6GHZ          7
+ 
+ #ifdef HW_COEXISTENCE_SUPPORT
+ #endif /* HW_COEXISTENCE_SUPPORT */

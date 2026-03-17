@@ -1,0 +1,41 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+if [ -f "/tmp/ban_button" ];then
+	touch /tmp/ban_button_reset
+	return
+fi
+
+OVERLAY="$( grep ' /overlay ' /proc/mounts )"
+
+case "$ACTION" in
+pressed)
+	[ -z "$OVERLAY" ] && return 0
+	ubus -t 1 call ledmon_interface ledmon_msg '{"ledmon_type": "led", "ledmon_flage": 999 , "ledmon_value": ""}'
+	/etc/init.d/LedmonMon stop
+	return 5
+;;
+timeout)
+	. /etc/diag.sh
+	set_state failsafe
+;;
+released)
+	if [ "$SEEN" -lt 1 ]
+	then
+		uci set system.@ledStatus[0].LedPowerStatus=0
+		uci set system.@ledStatus[0].Led24GStatus=0
+		uci set system.@ledStatus[0].Led5GStatus=0
+		uci set system.@ledStatus[0].LedInternetStatus=0
+		uci commit
+		/etc/init.d/LedmonMon restart
+		echo "please held 1s, so reset" > /dev/console
+	elif [ "$SEEN" -ge 1 -a -n "$OVERLAY" ]
+	then
+		echo "FACTORY RESET" > /dev/console
+		protest --restore &
+	fi
+;;
+esac
+
+return 0

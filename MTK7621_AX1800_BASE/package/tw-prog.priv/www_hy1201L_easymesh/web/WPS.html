@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html id="html">
+<head>
+<meta name="viewport" content="width=1200">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta http-equiv="Pragma" content="No-cache" />
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+<meta http-equiv="Expires" content="-1" />
+<link rel=stylesheet type="text/css" href="css/jquery.selectbox.css" media="all" />
+<link href="css/stylish-select.css" type="text/css" rel="stylesheet" />
+<link href="css/style_page.css" type="text/css" rel="stylesheet" />
+<!-- <link rel="shortcut icon" href="image/favicon.ico" type="image/x-icon" /> -->
+<title></title>
+<!-- <script type="text/javascript" charset="utf-8" src="js/localization/zh-cn.js"></script> -->
+<script type="text/javascript" charset="utf-8" src="js/header.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery-1.12.0.min.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/jquery.selectbox-0.2_new.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/SOAP/SOAPAction.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/initialJS.js"></script>
+<script type="text/javascript" charset="utf-8" src="js/verify/verify.js"></script>
+<script type="text/javascript">
+
+var HNAP = new HNAP_XML();
+var isTKIPEncryption=false;
+$(document).ready( function() {
+document.getElementById("right_content").style.display="none";
+document.getElementById("CreateOnloadMessage").style.display="";
+MoreContainMiniheight();
+ GetXML();
+	if(G_Language == "en-us")
+	{
+		$("#div_pbc_btn").css("margin-left","16px");
+	}
+});
+
+function GetXML()	
+{	
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetMultipleHNAPs/GetWPSPBCSettings");
+		result_xml.Set("GetMultipleHNAPs/GetWPSPBCEnable");
+		HNAP.SetXMLAsync("GetMultipleHNAPs", result_xml, function(xml)	{	GetResult_2nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetXML");	}	}
+
+}
+
+function GetResult_2nd(result_xml)
+{
+	var GetResult_2nd = result_xml.Get("GetMultipleHNAPsResponse/GetMultipleHNAPsResult");
+	if (GetResult_2nd == "OK"){
+	
+		var check24g = result_xml.Get("GetMultipleHNAPsResponse/GetWPSPBCSettingsResponse/wl(0)_wps_index");
+		var check5g = result_xml.Get("GetMultipleHNAPsResponse/GetWPSPBCSettingsResponse/wl(1)_wps_index");
+		
+		var wpsenalbe=result_xml.Get("GetMultipleHNAPsResponse/GetWPSPBCEnableResponse/wl(0)_wps_enable");
+		
+		if(wpsenalbe=="1")
+		{
+			document.getElementById("wps_statue").className = "checkbox_on";
+			document.getElementById("wps_enable").checked=true;
+			document.getElementById("wpscontent").style.display = "";
+		
+		}
+		else
+		{
+			document.getElementById("wps_statue").className = "checkbox_off";
+			document.getElementById("wps_enable").checked=false;
+			document.getElementById("wpscontent").style.display = "none";
+			if(result_xml.Get("GetMultipleHNAPsResponse/GetWPSPBCEnableResponse/wl(0)_wps_enable") == "2")
+			{
+				document.getElementById("error_tkip_encryption").style.display = "";
+				isTKIPEncryption = true;
+			}
+		}
+		
+		for(var i=0;i<4;i++)
+		{
+			var wpsforid="forwps24ra"+i;
+			var wpsraid="wps_2.4G_"+i;
+			document.getElementById(wpsforid).className = "ic-radio";
+			document.getElementById(wpsraid).checked=false;
+		}
+		
+		for(var i=0;i<4;i++)
+		{
+			var wpsforid="forwps5ra"+i;
+			var wpsraid="wps_5G_"+i;
+			document.getElementById(wpsforid).className = "ic-radio";
+			document.getElementById(wpsraid).checked=false;
+		}
+		
+		if(check24g=="0")
+		{
+			document.getElementById("forwps24ra0").className = "ic-radio-press";
+			document.getElementById("wps_2.4G_0").checked=true;
+		}
+		else if(check24g=="1")
+		{
+			document.getElementById("forwps24ra1").className = "ic-radio-press";
+			document.getElementById("wps_2.4G_1").checked=true;
+		}
+		else if(check24g=="2")
+		{
+			document.getElementById("forwps24ra2").className = "ic-radio-press";
+			document.getElementById("wps_2.4G_2").checked=true;
+		}
+		else if(check24g=="3")
+		{
+			document.getElementById("forwps24ra3").className = "ic-radio-press";
+			document.getElementById("wps_2.4G_3").checked=true;
+		}
+
+		if(check5g=="0")
+		{
+			document.getElementById("forwps5ra0").className = "ic-radio-press";
+			document.getElementById("wps_5G_0").checked=true;
+		}
+		
+		else if(check5g=="1")
+		{
+			document.getElementById("forwps5ra1").className = "ic-radio-press";
+			document.getElementById("wps_5G_1").checked=true;
+		}
+		
+		else if(check5g=="2")
+		{
+			document.getElementById("forwps5ra2").className = "ic-radio-press";
+			document.getElementById("wps_5G_2").checked=true;
+		}
+		else if(check5g=="3")
+		{
+			document.getElementById("forwps5ra3").className = "ic-radio-press";
+			document.getElementById("wps_5G_3").checked=true;
+		}
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+				
+	} else {
+		document.getElementById("right_content").style.display="";
+		document.getElementById("CreateOnloadMessage").style.display="none";
+		if (DebugMode == 1)	{	
+			alert("[!!GetXML Error!!] Function: GetResult_2nd");
+		}
+	}
+}
+
+
+function WPSRa24G(tag)
+{
+		var checkewpsfor="forwps24ra"+tag;
+		var checkewpsraid="wps_2.4G_"+tag;
+		var ischecked=document.getElementById(checkewpsraid).checked;
+		
+		
+		for(var i=0;i<4;i++)
+		{
+			var wpsforid="forwps24ra"+i;
+			var wpsraid="wps_2.4G_"+i;
+			document.getElementById(wpsforid).className = "ic-radio";
+			document.getElementById(wpsraid).checked=false;
+		}
+		
+		if(ischecked)
+		{
+			document.getElementById(checkewpsfor).className = "ic-radio";
+			document.getElementById(checkewpsraid).checked=false;
+		}
+		else
+		{
+		
+			document.getElementById(checkewpsfor).className = "ic-radio-press";
+			document.getElementById(checkewpsraid).checked=true;
+		}
+
+}
+
+function WPSRa5G(tag)
+{
+		var checkewpsfor="forwps5ra"+tag;
+		var checkewpsraid="wps_5G_"+tag;
+		var ischecked=document.getElementById(checkewpsraid).checked;
+		for(var i=0;i<4;i++)
+		{
+			var wpsforid="forwps5ra"+i;
+			var wpsraid="wps_5G_"+i;
+			document.getElementById(wpsforid).className = "ic-radio";
+			document.getElementById(wpsraid).checked=false;
+		}
+		if(ischecked)
+		{
+			document.getElementById(checkewpsfor).className = "ic-radio";
+			document.getElementById(checkewpsraid).checked=false;
+		}
+		else
+		{
+			document.getElementById(checkewpsfor).className = "ic-radio-press";
+			document.getElementById(checkewpsraid).checked=true;
+		}
+
+}
+
+function PBC()
+{
+	var checke24G="";
+	var checke5g="";
+	for(var i=0;i<4;i++)
+	{
+		var wpsifcheck24="wps_2.4G_"+i;
+		if(document.getElementById(wpsifcheck24).checked)
+		{
+			checke24G=document.getElementById(wpsifcheck24).value;
+			break;
+		}
+	
+	}
+	
+	for(var i=0;i<4;i++)
+	{
+		var wpsifcheck5="wps_5G_"+i;
+		if(document.getElementById(wpsifcheck5).checked)
+		{
+			checke5g=document.getElementById(wpsifcheck5).value;
+			break;
+		}
+	
+	}
+	
+	if(checke24G==""&&checke5g=="")
+	{
+		showErr("error_1","errorinfo_1",I18N("j","Err_WPS_NULL"));
+		return false;
+	
+	}
+	document.getElementById("error_1").style.display = "none";
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXML(checke24G,checke5g);
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});	
+
+}
+
+function SetXML(a,b) {
+	document.getElementById("createPop_WPS").style.display = "";
+	SetResult_1st(a,b);
+}
+
+function SetResult_1st(a,b) {
+	var result_xml = new StringDoc();
+	if (result_xml != null) {
+		
+		if(a!="")
+		result_xml.Set("SetWPSPBCSettings/wl(0)_wps_index", a);
+		if(b!="")
+		result_xml.Set("SetWPSPBCSettings/wl(1)_wps_index", b);
+
+		HNAP.SetXMLAsync("SetWPSPBCSettings", result_xml, function(xml)	{	SetResult_2nd(xml);	});
+	} else {	
+		if (DebugMode == 1)	{	
+			alert("[!!SetXML Error!!] Function: SetResult_1st");	
+		}	
+	}
+}
+
+function SetResult_2nd(result_xml)
+{
+	var SetResult_2nd = result_xml.Get("SetWPSPBCSettingsResponse/SetWPSPBCSettingsResult");
+	if (SetResult_2nd == "OK") {
+		setTimeout("GetWpsStatue()", 5000);
+	}
+	if (SetResult_2nd == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_2nd");
+		}
+		window.location.reload();
+	}
+
+}
+
+function GetWpsStatue()
+{
+	var result_xml = new StringDoc();
+	if (result_xml != null)
+	{
+		result_xml.Set("GetWPSPBCStatus");
+		HNAP.SetXMLAsync("GetWPSPBCStatus", result_xml, function(xml)	{	GetResult_1nd(xml);	});
+	}
+	else	{	if (DebugMode == 1)	{	alert("[!!GetXML Error!!] Function: GetWpsStatue");	}	}
+
+}
+
+function GetResult_1nd(result_xml)
+{
+	var GetResult_1nd = result_xml.Get("GetWPSPBCStatusResponse/GetWPSPBCStatusResult");
+	if(GetResult_1nd=="OK")
+	{
+		var wpsstatue=result_xml.Get("GetWPSPBCStatusResponse/wl(0)_wps_status");
+		if(wpsstatue=="0")
+		{
+			setTimeout("GetWpsStatue()", 1000);
+		}
+		else if(wpsstatue=="1")
+		{
+			document.getElementById("wpsresult").innerHTML=I18N("j","WPS_succed");
+			document.getElementById("createPop_WPS").style.display = "none";
+			document.getElementById("wpsresultimg").src="/image/icon_peizhi_cg.png";
+			document.getElementById("createPop_Result").style.display = "";
+		}
+		
+		else if(wpsstatue=="2")
+		{
+			document.getElementById("wpsresult").innerHTML=I18N("j","WPS_conflic");
+			document.getElementById("createPop_WPS").style.display = "none";
+			document.getElementById("wpsresultimg").src="/image/icon_peizhi_sb-.png";
+			document.getElementById("createPop_Result").style.display = "";
+		
+		}
+		
+		else if(wpsstatue=="3")
+		{
+			document.getElementById("wpsresult").innerHTML=I18N("j","WPS_Fail");
+			document.getElementById("createPop_WPS").style.display = "none";
+			document.getElementById("wpsresultimg").src="/image/icon_peizhi_sb-.png";
+			document.getElementById("createPop_Result").style.display = "";
+		
+		}
+	
+	}
+	else {	
+		setTimeout("GetWpsStatue()", 1000);
+	}
+
+}
+
+function CloseWPSPop()
+{
+	document.getElementById("createPop_WPS").style.display = "none";
+
+}
+
+function CloseWPSPopResult()
+{
+	document.getElementById("createPop_Result").style.display = "none";
+}
+
+function ChangWpsEnable()
+{
+	if(isTKIPEncryption == true)
+	{
+		return;
+	}
+		var a = document.getElementById("wps_enable").checked;
+
+		if(a)
+		{
+			document.getElementById("wps_statue").className = "checkbox_off";
+			document.getElementById("wps_enable").checked=false;
+			document.getElementById("wpscontent").style.display = "none";
+
+		}
+		else
+		{
+			document.getElementById("wps_statue").className = "checkbox_on";
+			document.getElementById("wps_enable").checked=true;
+			document.getElementById("wpscontent").style.display = "";
+
+		}
+		
+		
+		$.ajax({
+			cache: false,
+			url: "./js/CheckConnection",
+			timeout: 5000,
+			type: "GET",
+			success: function(data) {
+				SetXMLWPSEnalbe();
+			},
+			error: function() {
+				document.getElementById("DetectRouterConnection").style.display = "inline";
+			}
+		});		
+
+
+}
+
+function SetXMLWPSEnalbe()
+{
+		document.getElementById("CreatePopAlertMessage").style.display = "inline";
+		document.getElementById("waitSettingFinish").style.display = "inline";
+		SetResult_WpsEnalbe();
+}
+
+function SetResult_WpsEnalbe()
+{
+		var result_xml = new StringDoc();
+		if (result_xml != null) {
+			
+			if(document.getElementById("wps_enable").checked==true)//点击打开时
+			{
+				result_xml.Set("SetWPSPBCEnable/wl(0)_wps_enable", "1");
+				result_xml.Set("SetWPSPBCEnable/wl(1)_wps_enable", "1");
+			}
+			else//点击关闭时
+			{
+				result_xml.Set("SetWPSPBCEnable/wl(0)_wps_enable", "0");
+				result_xml.Set("SetWPSPBCEnable/wl(1)_wps_enable", "0");
+			}
+			
+	
+			HNAP.SetXMLAsync("SetWPSPBCEnable", result_xml, function(xml)	{	SetResult_WpsEnalbe_nd(xml);	});
+		} else {	
+			if (DebugMode == 1)	{	
+				alert("[!!SetXML Error!!] Function: SetResult_WpsEnalbe");	
+			}	
+		}
+
+}
+
+function SetResult_WpsEnalbe_nd(result_xml)
+{
+	var SetResult_WpsEnalbe_nd = result_xml.Get("SetWPSPBCEnableResponse/SetWPSPBCEnableResult");
+	if (SetResult_WpsEnalbe_nd == "OK") {
+		setTimeout("waitSettingFinished()", 1000);
+	}
+	if (SetResult_WpsEnalbe_nd == "ERROR") {
+		if (DebugMode == 1) {
+		alert("[!!SetXML Error!!] Function: SetResult_WpsEnalbe_nd");
+		}
+		window.location.reload();
+	}
+}
+function waitSettingFinished() 
+{
+	window.location.reload();
+}
+</script>
+<style>
+.pbcimg{
+background-image:url("/image/but_wps.png");
+background-repeat:no-repeat;
+width:42px;
+height:42px;
+cursor:pointer;
+}
+.pbcimg:hover{
+background-image:url("/image/but_wps_pre.png");
+background-repeat:no-repeat;
+width:42px;
+height:42px;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+<!-------------------- Logo menu------------------------->
+	<div class="wrapper">  
+		<div id="header"></div>
+		<div class="clearboth" align="center" id="content">
+			<div class="morecontent" align="center" id="basiccontent">
+		 		<div class="pull-left" id="sub_menu_container">
+				<script>initialLeftMenu();</script>
+				 </div>
+				<div id="right_content" class="pull-left" style="display:none;">
+					<table border="0" class="clearboth tablemoreheader" cellpadding="0" cellspacing="0" align="left" >
+						<tr>
+							<th><script>I18N("h","WPS_Headline");</script></th>
+							<td class="tdcheckbox" style="display:none;">
+								 <div id="wps_statue" class="checkbox_on" onclick="ChangWpsEnable();">
+                       				 <input type="checkbox" id="wps_enable" name="wps_enable" checked>
+                      			</div>
+							</td>
+						</tr>
+					</table>
+					<div class="clearboth moreline1"></div>
+					<div align="left" id="error_tkip_encryption" class="errorinfo" style="margin-top:5px;display:none;">
+						<table>
+							<tbody>
+								<tr>
+									<td><div class="ic-sign ic"></div></td>
+									<td><script>I18N("h","WPS_TKIP_Tips");</script></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div id="wpscontent">
+					<div class="moredescription" style="text-align:justify;"><span class="inlineblock"><script>I18N("h","Wps_Description");</script></span></div>
+					 <div  class="clearboth headerline2" style="padding-top:38px; padding-bottom:12px; " align="left">
+						<span class="inlineblock"><script>I18N("h","WPS_Add_Device");</script></span>
+					  </div>
+					  <div class="clearboth moreline1"></div>
+					 <table border="0" class="clearboth block" cellpadding="0" cellspacing="0" align="left" style="margin-top:36px;">
+					 <tr>
+					 <td style="text-align:right; color:#3a4046; font-size:16px; font-weight:bold; ">
+						 2.4G
+					  </td>
+					 <td style="padding-left:14px; ">
+					
+						  <div class="pull-left" style="position:relative; margin-right:10px;">
+							<input style="visibility:hidden;" id="wps_2.4G_0" name="wps_2.4G" value="0"  type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa24G(0);" id="forwps24ra0"></div>
+						  </div>
+						  <div class="pull-left words2">
+							SSID1
+						  </div>
+	
+						  <div class="pull-left" style="display:none;position:relative; margin-right:10px; margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_2.4G_1" name="wps_2.4G" value="1" type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa24G(1);" id="forwps24ra1"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID2
+						  </div>
+
+
+					 	 <div class="pull-left" style="display:none;position:relative; margin-right:10px;margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_2.4G_2" name="wps_2.4G" value="2" type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa24G(2);" id="forwps24ra2"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID3
+						  </div>
+	
+						  <div class="pull-left" style="display:none;position:relative; margin-right:10px;margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_2.4G_3" name="wps_2.4G" value="3" type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa24G(3);" id="forwps24ra3"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID4
+						  </div>
+
+					 
+					  </td>
+					  </tr>
+					  
+					 <tr>
+					 <td style="text-align:right; color:#3a4046; font-size:16px; font-weight:bold; ">
+						 5G
+					 </td>
+					 <td style="padding-left:14px; ">
+						  <div class="pull-left" style="position:relative; margin-right:10px;">
+							<input style="visibility:hidden;" id="wps_5G_0" name="wps_5G" value="0"  type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa5G(0);" id="forwps5ra0"></div>
+						  </div>
+						  <div class="pull-left words2">
+							SSID1
+						  </div>
+	
+						  <div class="pull-left" style="display:none;position:relative; margin-right:10px; margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_5G_1" name="wps_5G" value="1" type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa5G(1);" id="forwps5ra1"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID2
+						  </div>
+
+
+					 	 <div class="pull-left" style="display:none;position:relative; margin-right:10px;margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_5G_2" name="wps_5G" value="2"  type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa5G(2);" id="forwps5ra2"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID3
+						  </div>
+	
+						  <div class="pull-left" style="display:none;position:relative; margin-right:10px;margin-left:14px;">
+							<input style="visibility:hidden;" id="wps_5G_3" name="wps_5G" value="allow" type="radio">
+							<div style="position:absolute; left:0; top:12px;" class="ic-radio" onClick="WPSRa5G(3);" id="forwps5ra3"></div>
+						  </div>
+						  <div class="pull-left words2" style="display:none;">
+							SSID4
+						  </div>
+						</td>
+					</tr>
+					<tr id="error_1" style="display:none; ">
+							<td class="errorinfo" colspan="2">
+								<table>
+									<tbody>
+										<tr>
+											<td>
+											<div class="ic-sign ic"></div>
+										  </td>
+										  <td id="errorinfo_1"></td>
+										</tr>
+									</tbody>
+								  </table>
+							</td>
+						 </tr>
+					 </table>
+					 <table style="margin-left:162px; margin-top:36px;" class="clearboth" align="left">
+					 	<tr>
+					 		<td>
+								<div>
+									<div id="div_pbc_btn" class="pbcimg" onClick="PBC();" style="text-align:center; margin-left:8px; "></div>
+									<div style="color:#82878d; font-size:14px; margin-top:10px;"><script>I18N("h","WPS_PBC");</script></div>
+								</div>
+							</td>
+						 </tr>
+					 </table>
+					</div>
+				</div><!--end right_content -->
+			</div>
+	   </div>
+ 	   <div class="footer_placeholder"></div>  
+   </div>
+	
+	<div id="footer"></div>
+
+	<div id="CreatePopAlertMessage" style=" display:none;"></div>
+	<div style=" display:none;" id="DetectRouterConnection"></div>
+	<div id="CreateOnloadMessage" style="display:none;"><div class="OnLoadPopRect"></div></div>
+	<div style=" display:none;" id="createPop_WPS" class="createPopRecovery">
+		<div style="border: 2px solid #fff; background-color:#FFFFFF; margin:0 auto;width:708px; height:376px; top:150px; position:relative;overflow:auto;">
+			<div style=" position:absolute;right:20px; top:16px; cursor:pointer;" onClick="CloseWPSPop();"><img src="image/but_del.png" width="24" height="24"></div>
+			<div style="margin-top:54px;color:#3a4046; font-size:18px; font-weight:bold; text-align:center; "><script>I18N("h","WPS_Connectting");</script></div>
+			<div style="margin-top:18px;color:#82878d; font-size:14px; text-align:center; "><script>I18N("h","WPS_Start_Client");</script></div>
+			<div style=" margin:0 auto;margin-top:30px; width:68px; height:68px;"><img src="/image/icon_authentication.png" width="68" height="68"></div>
+			<div style=" margin-top:30px; text-align:center;"><img src="/image/dynamic_authentication.gif" width="318" height="8"></div>
+		</div>
+	</div>
+	
+	<div style=" display:none;" id="createPop_Result" class="createPopRecovery">
+		<div style="border: 2px solid #fff; background-color:#FFFFFF; margin:0 auto;width:708px; height:376px; top:150px; position:relative;overflow:auto;">
+				<div style=" position:absolute;right:20px; top:16px; cursor:pointer;" onClick="CloseWPSPopResult();"><img src="image/but_del.png" width="24" height="24"></div>
+				<div style="text-align:center; margin-top:98px;"><img src="image/icon_peizhi_sb-.png" width="68" height="68" id="wpsresultimg"></div>
+				<div style="margin:24px 0px; text-align:center;" id="wpsresult"><script>I18N("h","WPS_Fail");</script></div>
+		</div>
+	</div>
+    <script type="text/javascript">
+        Initial();
+    </script>
+</body>
+</html>

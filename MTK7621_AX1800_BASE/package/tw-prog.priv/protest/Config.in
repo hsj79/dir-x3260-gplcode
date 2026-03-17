@@ -1,0 +1,10 @@
+if PACKAGE_protest
+menu protest
+config QSDK_9531_PROTEST
+        bool "9531 protest tools"
+	default n
+config QSDK_9533_PROTEST
+	bool "9533 protest tools"
+	default n
+endmenu 
+endif
